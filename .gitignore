@@ -8,6 +8,7 @@ screenshot.png
 # shipgen CLI output
 out_designs/
 out_sprites/
+out_aircraft/
 fuzz_out/
 
 # release.bat output
