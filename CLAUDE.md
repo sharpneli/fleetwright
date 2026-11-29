@@ -205,7 +205,8 @@ Three configurations:
 
 - **Debug** - the everyday build: console, Tracy.
 - **Release** - what players get: optimized, no console window (`WinExe`), no Tracy (`TracyWrapper` isn't referenced
-  and `ProfilerStubs.cs` stands in for its calls as no-ops). Console output goes nowhere; there's no log file yet.
+  and `ProfilerStubs.cs` stands in for its calls as no-ops). Console output goes to the log file alone (`AppLog`), and a
+  crash shows a message box saying where the report, the log and the replay are.
 - **DevRelease** - for us: optimized like Release, with the console and Tracy (the `TRACY` define).
 
 ```bash

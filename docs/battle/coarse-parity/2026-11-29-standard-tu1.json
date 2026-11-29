@@ -1,0 +1,5598 @@
+{
+  "date": "2026-11-29 16:39",
+  "commit": "e3d43914",
+  "panel": "standard",
+  "runs": 300,
+  "seeds": 48,
+  "coarse_speed": 1000,
+  "fine_s": 10717,
+  "coarse_s": 3971.8,
+  "rows": [
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.08236111111111107,
+        "se": 0.0018429019296189678
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.07897222222222221,
+        "se": 0.001703612397851709
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.5687777777777758,
+        "se": 0.000769451638467213
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.5383333333333319,
+        "se": 0.0006883324492990882
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 151.36887666666675,
+        "se": 6.09058817831047
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 148.2275600000001,
+        "se": 6.109455723159244
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 299,
+        "mean": 178.56540468227425,
+        "se": 7.404146431489378
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 180.78787666666662,
+        "se": 7.418276999054315
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she zigzags",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.06522222222222222,
+        "se": 0.0019182527541929892
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.060555555555555536,
+        "se": 0.0016834593139044079
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she zigzags",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.5668888888888869,
+        "se": 0.001658234584776153
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.5366666666666655,
+        "se": 0.0016166788301135737
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she zigzags",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 164.4213366666666,
+        "se": 7.268874849713089
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 167.59681333333336,
+        "se": 7.973949160918267
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she zigzags",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 298,
+        "mean": 192.0334630872482,
+        "se": 8.542929800813885
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 200.2434966666667,
+        "se": 8.93638438821327
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she turns",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.049638888888888934,
+        "se": 0.0014512486952644715
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.04591666666666669,
+        "se": 0.0013701739851782906
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she turns",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.5325833333333321,
+        "se": 0.0006818743431482997
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.5058888888888886,
+        "se": 0.0008878431232226877
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she turns",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 299,
+        "mean": 154.23703010033452,
+        "se": 6.871832864100477
+      },
+      "coarse": {
+        "n": 298,
+        "mean": 151.1774865771813,
+        "se": 6.915038524238516
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, she turns",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 293,
+        "mean": 185.6457406143345,
+        "se": 9.051591174856753
+      },
+      "coarse": {
+        "n": 294,
+        "mean": 182.98182993197273,
+        "se": 8.291945311078994
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, own turn",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.09805555555555553,
+        "se": 0.002069803084703259
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.08861111111111108,
+        "se": 0.001966220895214531
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, own turn",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.5385555555555542,
+        "se": 0.0010537203628478615
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.5045555555555554,
+        "se": 0.0007498847235135424
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, own turn",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 152.04905666666673,
+        "se": 6.252383927241158
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 148.43242666666671,
+        "se": 6.05666301122146
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 16 kyd, own turn",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 179.83964000000003,
+        "se": 7.448066543592558
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 183.45190999999994,
+        "se": 7.751377132334381
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 7 km in 8 km haze",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.42233333333333345,
+        "se": 0.003680928986195211
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.4016111111111113,
+        "se": 0.003662321615024407
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 7 km in 8 km haze",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.8323333333333365,
+        "se": 0.0019681912475215074
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.798666666666671,
+        "se": 0.0015562455336580394
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 7 km in 8 km haze",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 57.27816333333336,
+        "se": 1.3277718506883829
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 58.360893333333344,
+        "se": 1.6454668996635482
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "battleship v battleship, 7 km in 8 km haze",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 57.542493333333354,
+        "se": 1.3329349944005182
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 59.03426333333334,
+        "se": 1.6956508188632669
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.2357037037037039,
+        "se": 0.007621128394847088
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.20225925925925953,
+        "se": 0.006979193049268553
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 1.6457777777777782,
+        "se": 0.0048614705853531354
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 1.535333333333333,
+        "se": 0.004703563738626129
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 296,
+        "mean": 277.1980439189187,
+        "se": 7.3065687260015
+      },
+      "coarse": {
+        "n": 295,
+        "mean": 288.61776271186443,
+        "se": 7.596089910490339
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 295,
+        "mean": 283.3153830508474,
+        "se": 7.369455193521582
+      },
+      "coarse": {
+        "n": 295,
+        "mean": 297.2969762711866,
+        "se": 7.814668716522842
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km, zigzag",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.21344444444444463,
+        "se": 0.013403433236180833
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.17855555555555583,
+        "se": 0.012605966877827874
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km, zigzag",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 1.6601481481481473,
+        "se": 0.013818376522488325
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 1.5440000000000005,
+        "se": 0.01410283721381586
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km, zigzag",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 285,
+        "mean": 289.5570315789472,
+        "se": 8.663244038562667
+      },
+      "coarse": {
+        "n": 281,
+        "mean": 297.9193914590748,
+        "se": 9.370231671808453
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "secondaries v destroyer, 6 km, zigzag",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 279,
+        "mean": 304.35113261648723,
+        "se": 9.008835969428693
+      },
+      "coarse": {
+        "n": 276,
+        "mean": 317.44917391304364,
+        "se": 10.002321011699026
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "light cruiser v destroyer, 8 km, zigzag",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.07582222222222215,
+        "se": 0.00603331872216723
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.0760888888888888,
+        "se": 0.006700647203273044
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "duels",
+      "case": "light cruiser v destroyer, 8 km, zigzag",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 1.6581777777777755,
+        "se": 0.01118008144273132
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 1.5679555555555547,
+        "se": 0.011125062664200215
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "light cruiser v destroyer, 8 km, zigzag",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 294,
+        "mean": 122.40222789115643,
+        "se": 8.803349679939052
+      },
+      "coarse": {
+        "n": 295,
+        "mean": 135.40215254237293,
+        "se": 9.90775731504084
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "duels",
+      "case": "light cruiser v destroyer, 8 km, zigzag",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 273,
+        "mean": 196.7298534798534,
+        "se": 12.58887817851322
+      },
+      "coarse": {
+        "n": 275,
+        "mean": 196.15929818181812,
+        "se": 12.397658053033277
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "duels",
+      "case": "main battery v torpedo boat, 5 km, zigzag",
+      "name": "hits a gun a minute",
+      "floor": 0.005,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.28916666666666674,
+        "se": 0.008844110433480223
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.2569444444444445,
+        "se": 0.008664975799571971
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "main battery v torpedo boat, 5 km, zigzag",
+      "name": "rounds a gun a minute",
+      "floor": 0.03,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.8915555555555579,
+        "se": 0.0034461522240503903
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.8497777777777815,
+        "se": 0.003239073556758201
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "main battery v torpedo boat, 5 km, zigzag",
+      "name": "first straddle, s after the track",
+      "floor": 20,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 62.74602333333338,
+        "se": 2.242305430135692
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 69.48622333333331,
+        "se": 2.8191306073572044
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "duels",
+      "case": "main battery v torpedo boat, 5 km, zigzag",
+      "name": "first hit, s after the track",
+      "floor": 30,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 63.95332333333338,
+        "se": 2.420830644649474
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 70.95837666666661,
+        "se": 2.8573701980922572
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "battleship v light cruiser, 12 km",
+      "name": "out of the fight, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 1,
+        "se": 0
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.9966666666666667,
+        "se": 0.0033333333333333236
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "battleship v light cruiser, 12 km",
+      "name": "going down, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.5233333333333333,
+        "se": 0.028884243402038656
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.41,
+        "se": 0.02844345443743517
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "battleship v light cruiser, 12 km",
+      "name": "minutes to out of the fight",
+      "floor": 2,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 9.626777777777773,
+        "se": 0.31935250120454634
+      },
+      "coarse": {
+        "n": 299,
+        "mean": 10.600278706800438,
+        "se": 0.36460668387643613
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "battleship v light cruiser, 12 km",
+      "name": "hits",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 19.10333333333333,
+        "se": 0.34414673484168423
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 16.336666666666666,
+        "se": 0.3431280571732256
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "light cruiser v destroyer, 7 km, zigzag",
+      "name": "out of the fight, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.6066666666666667,
+        "se": 0.028250090846760882
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.56,
+        "se": 0.028706798281217742
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "light cruiser v destroyer, 7 km, zigzag",
+      "name": "going down, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 0.03333333333333333,
+        "se": 0.010381070730216622
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 0.02,
+        "se": 0.008096409047527358
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "light cruiser v destroyer, 7 km, zigzag",
+      "name": "minutes to out of the fight",
+      "floor": 2,
+      "absolute": false,
+      "fine": {
+        "n": 182,
+        "mean": 15.466575091575097,
+        "se": 0.6161203994760736
+      },
+      "coarse": {
+        "n": 168,
+        "mean": 16.51914682539683,
+        "se": 0.620815613484186
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "light cruiser v destroyer, 7 km, zigzag",
+      "name": "hits",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 300,
+        "mean": 20.273333333333333,
+        "se": 1.0859679994026046
+      },
+      "coarse": {
+        "n": 300,
+        "mean": 16.77,
+        "se": 0.8363477031059051
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "hit % on G101-like large torpedo boat (1914)",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.158853903006986,
+        "se": 0.2395608899319155
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 4.538191115372324,
+        "se": 0.5153470263244578
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "hit % on King George V-like (1912)",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.8358608385370205,
+        "se": 0.7911901537844817
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.58682634730539,
+        "se": 2.3944496030073927
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "hit % on Orion-like (1912)",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 4.087193460490464,
+        "se": 2.0544029678829165
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.363636363636363,
+        "se": 2.9016161142498884
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "hit % on V25-like torpedo boat (1914)",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.0331898029950843,
+        "se": 0.2704905472030147
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.7174957867798515,
+        "se": 0.6488722625757121
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 36.083333333333336,
+        "se": 1.7523624715447674
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 39.791666666666664,
+        "se": 2.2790594546075216
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.0998317643268782,
+        "se": 0.19800532598796103
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.036388566606898,
+        "se": 0.36919563299082075
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.041666666666667,
+        "se": 0.16296872751105385
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.3125,
+        "se": 0.12332656441076148
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.8400346301208371,
+        "se": 0.027101700288263968
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.8845048629531392,
+        "se": 0.020731997324555614
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.2083333333333333,
+        "se": 0.2808269408115597
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.9791666666666666,
+        "se": 0.33618845943911774
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.8978494623655915,
+        "se": 0.7337844644983968
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.51872399445215,
+        "se": 1.8562102489059447
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2,
+        "se": 0.21879748724684184
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.1666666666666665,
+        "se": 0.24432083700494941
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.029147663515556043
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.10416666666666667,
+        "se": 0.04455834621587846
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4791666666666667,
+        "se": 0.07286915878889004
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.5625,
+        "se": 0.07236046734262122
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Flotilla",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2.776388888888889,
+        "se": 0.2806751231531333
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.3510416666666667,
+        "se": 0.28414932831629985
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "hit % on B97-like large torpedo boat (1915)",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.806097384770987,
+        "se": 0.31035426243299313
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.1741529632490897,
+        "se": 0.2713702706156688
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "hit % on Iron Duke-like (1914)",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.9917055469155,
+        "se": 2.5933901068349305
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 8.221797323135755,
+        "se": 3.985309359140282
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "hit % on Wiesbaden-like (1915)",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 9.178541492036882,
+        "se": 1.0958922635273178
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.980733208455981,
+        "se": 0.8703469640287972
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 43.729166666666664,
+        "se": 5.342501504506116
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 26.833333333333332,
+        "se": 3.78937172384364
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 7.392146504666315,
+        "se": 0.8724745910017117
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.8947686725128516,
+        "se": 0.4933400735107455
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.1666666666666667,
+        "se": 0.08595177052156613
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.1666666666666667,
+        "se": 0.134260957571933
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5721903941686016,
+        "se": 0.033540442802999455
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.4189383159839238,
+        "se": 0.05170422609131332
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.5416666666666667,
+        "se": 1.040815254883909
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.8958333333333334,
+        "se": 0.5098668155722131
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.8361845515811304,
+        "se": 2.4451135007936173
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 8.221797323135755,
+        "se": 3.985309359140282
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 45,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 35,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.029147663515556036
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.08333333333333333,
+        "se": 0.04031495390390807
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "dodging",
+      "case": "Running fight",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2.8767361111111107,
+        "se": 0.028035475384884684
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.873958333333333,
+        "se": 0.04879837179592183
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5,
+        "se": 0.08421519210665189
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.2708333333333333,
+        "se": 0.08283316209294914
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.12309016928932565,
+        "se": 0.02073743077291828
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.06785905338105247,
+        "se": 0.02064168447388069
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 152.3125,
+        "se": 12.965931773168249
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 227.54166666666666,
+        "se": 35.61201185826744
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 10.27995331767882,
+        "se": 0.6489724212484548
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 11.98060637971129,
+        "se": 1.3971870755729374
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.0625,
+        "se": 0.04618658197582853
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.22916666666666666,
+        "se": 0.10833844777889093
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.16666666666666666,
+        "se": 0.07493101634438097
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4375,
+        "se": 0.0888572546398304
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.6041666666666666,
+        "se": 0.12181976911229189
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.08736577677568431,
+        "se": 0.01799012855201781
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.11989004789260543,
+        "se": 0.02423617790855276
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 276.125,
+        "se": 40.994189877632714
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 253.02083333333334,
+        "se": 34.27092063840224
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 10.570389510957986,
+        "se": 1.2162307180700545
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 8.988107132020454,
+        "se": 0.9557043803024866
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.8541666666666666,
+        "se": 0.21051604808465793
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.7708333333333334,
+        "se": 0.21725149521911438
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4166666666666667,
+        "se": 0.14837576092563115
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.4166666666666667,
+        "se": 0.13259993332119316
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 37,
+        "mean": 0.5649132670648328,
+        "se": 0.07946093836079637
+      },
+      "coarse": {
+        "n": 30,
+        "mean": 0.3241589961157929,
+        "se": 0.0855873536494749
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "fights",
+      "case": "Squadrons",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.694791666666666,
+        "se": 0.112422984155949
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.768055555555556,
+        "se": 0.10982541456211531
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.6875,
+        "se": 0.07965044420724436
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.6666666666666666,
+        "se": 0.10023612783760685
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.34375,
+        "se": 0.03982522210362218
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3333333333333333,
+        "se": 0.05011806391880343
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 72.39583333333333,
+        "se": 8.46094173786864
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 79.6875,
+        "se": 17.240120931280536
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 47.40791268758527,
+        "se": 4.228923430780645
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 61.60412304718956,
+        "se": 4.941251033530719
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.6875,
+        "se": 0.06761023307918171
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.6666666666666667,
+        "se": 0.07493101634438097
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.9375,
+        "se": 0.13116448582000212
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.8333333333333334,
+        "se": 0.12033247873019254
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.5625,
+        "se": 0.1485934347986082
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.0208333333333333,
+        "se": 0.1280291942733704
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.26041666666666663,
+        "se": 0.024765572466434703
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.17013888888888892,
+        "se": 0.021338199045561734
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 42.979166666666664,
+        "se": 4.693296258756593
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 44.875,
+        "se": 8.213713720669011
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 49.4605610165428,
+        "se": 3.512817329703953
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 55.429747812660835,
+        "se": 4.926745593813872
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.1666666666666665,
+        "se": 0.20699927479001792
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.125,
+        "se": 0.23373508978880678
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.25,
+        "se": 0.21980810457505753
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.9583333333333334,
+        "se": 0.17093384865104166
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 43,
+        "mean": 0.31970416063688983,
+        "se": 0.04143914052487091
+      },
+      "coarse": {
+        "n": 39,
+        "mean": 0.39583126363161375,
+        "se": 0.05702714296404931
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.029147663515556036
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.125,
+        "se": 0.04824031156174748
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Night in the Dover Strait",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.6986111111111106,
+        "se": 0.07816545774073916
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.4861111111111107,
+        "se": 0.12446727827918255
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Russia: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2.5,
+        "se": 0.26962016886908313
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.0625,
+        "se": 0.2314122729479186
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Russia: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.3272114961092351,
+        "se": 0.040703222036762764
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3919964028776978,
+        "se": 0.03550779846629302
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Russia: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 838.9583333333334,
+        "se": 90.48198342633516
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 811.375,
+        "se": 70.43786322252123
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Russia: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 26.82181178774336,
+        "se": 1.7500046785369978
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 30.129271330543155,
+        "se": 1.5060451999675148
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Russia: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.25,
+        "se": 0.08680703308435211
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.25,
+        "se": 0.08154100913168028
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Russia: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.0625,
+        "se": 0.035308292679127
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.22916666666666666,
+        "se": 0.08011285995999186
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Ottoman Empire: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5833333333333334,
+        "se": 0.08333333333333334
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.7083333333333334,
+        "se": 0.1029629027274458
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Ottoman Empire: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.25311976244261464,
+        "se": 0.048728031757665054
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3284687305172986,
+        "se": 0.05761822116184642
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Ottoman Empire: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 335.6041666666667,
+        "se": 34.657042354144956
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 427.25,
+        "se": 39.3635480926163
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Ottoman Empire: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 37.7295296983324,
+        "se": 2.902406119085995
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 39.28434602712436,
+        "se": 2.9844092372465325
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Ottoman Empire: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.4791666666666667,
+        "se": 0.0787174639155474
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.6041666666666667,
+        "se": 0.08283316209294914
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "Ottoman Empire: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.25,
+        "se": 0.07591054832839592
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.5,
+        "se": 0.1114062274638653
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "the exchange: Russia\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 46,
+        "mean": 0.7130140672390562,
+        "se": 0.051954842127951754
+      },
+      "coarse": {
+        "n": 47,
+        "mean": 0.712338400408096,
+        "se": 0.04944670970596477
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.08333333333333333,
+        "se": 0.04031495390390809
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.125,
+        "se": 0.04824031156174748
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Cape Sarych",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.656944444444444,
+        "se": 0.13399182965772558
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.532638888888887,
+        "se": 0.19410196007657593
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.0625,
+        "se": 0.12060077890436871
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.9791666666666666,
+        "se": 0.12090667864472313
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.267720858605564,
+        "se": 0.03932918553364802
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.23788484730252193,
+        "se": 0.03733249022617731
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 151.375,
+        "se": 10.426908086007211
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 181.39583333333334,
+        "se": 17.461628133636996
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 13.112683173319859,
+        "se": 0.486126295021705
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 16.322054550567064,
+        "se": 0.8624687547800013
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.08333333333333333,
+        "se": 0.04031495390390807
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.16666666666666666,
+        "se": 0.054360672754453505
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.029147663515556036
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.0625,
+        "se": 0.04618658197582853
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.4583333333333333,
+        "se": 0.1574349278310948
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.5833333333333333,
+        "se": 0.17823338486351384
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.23367671635555165,
+        "se": 0.03560671937922331
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3069389110225765,
+        "se": 0.03893260146158497
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 161.54166666666666,
+        "se": 13.081948417914795
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 135.91666666666666,
+        "se": 13.200373185855879
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 8.827112006648225,
+        "se": 0.45268155707253904
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 9.670772742769897,
+        "se": 0.5559638942659313
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5,
+        "se": 0.08932370012631205
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.6458333333333334,
+        "se": 0.10935652917321961
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.10416666666666667,
+        "se": 0.04455834621587846
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.08333333333333333,
+        "se": 0.050118063918803434
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 41,
+        "mean": 0.4593976104821146,
+        "se": 0.04773161757001422
+      },
+      "coarse": {
+        "n": 39,
+        "mean": 0.3319958945467897,
+        "se": 0.046780664839110246
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.029147663515556036
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.020833333333333332,
+        "se": 0.020833333333333332
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Coronel",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.842361111111111,
+        "se": 0.19497413394382537
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.107291666666666,
+        "se": 0.24493434929273492
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "France: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5416666666666666,
+        "se": 0.14874872111415594
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.2916666666666667,
+        "se": 0.1029629027274458
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "France: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.06509003024206306,
+        "se": 0.018256176278394848
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.03683695225803186,
+        "se": 0.013744571216224183
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "France: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 173.16666666666666,
+        "se": 24.04250324269378
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 106.22916666666667,
+        "se": 18.365894028345096
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "France: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 6.5490072486605735,
+        "se": 0.7174363401452859
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 4.598831126664021,
+        "se": 0.5622068608015853
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "France: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.1458333333333333,
+        "se": 0.24550856056295192
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.7708333333333334,
+        "se": 0.22722419828974214
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "France: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.3125,
+        "se": 0.1159154512736401
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.10416666666666667,
+        "se": 0.0535907738345802
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "Italy: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5416666666666666,
+        "se": 0.13952278511057548
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3125,
+        "se": 0.12332656441076148
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "Italy: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.10037970592987559,
+        "se": 0.025709176106447455
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.04083314689834321,
+        "se": 0.017338672008006095
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "Italy: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 120.22916666666667,
+        "se": 20.124859357760037
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 91.6875,
+        "se": 17.848484555582054
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "Italy: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.770596058275921,
+        "se": 0.8268081015937854
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 4.338781868012697,
+        "se": 0.6853182078452564
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "Italy: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.8958333333333334,
+        "se": 0.21104179137520562
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.6458333333333334,
+        "se": 0.18945981285111407
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "Italy: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.22916666666666666,
+        "se": 0.08546692432552079
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.2708333333333333,
+        "se": 0.11036521951451463
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "the exchange: France\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 23,
+        "mean": 0.39362295165212813,
+        "se": 0.09098232836180202
+      },
+      "coarse": {
+        "n": 15,
+        "mean": 0.5122129403714992,
+        "se": 0.12148512058829626
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The prizes\u0027 war, 1920",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 6.879166666666666,
+        "se": 0.04727738052409269
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.957986111111111,
+        "se": 0.03180598623336683
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Finland: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 7.0625,
+        "se": 0.44002563795390104
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 7.833333333333333,
+        "se": 0.4663626162488963
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Finland: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5653067516185387,
+        "se": 0.0372792284977679
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.6083072140581646,
+        "se": 0.038888407197577954
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Finland: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 478.3125,
+        "se": 36.974463540697116
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 458.0416666666667,
+        "se": 38.826103012254585
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Finland: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 20.758964899907774,
+        "se": 0.7817813924181485
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 24.95799845615947,
+        "se": 1.1746304765632956
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Finland: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.666666666666667,
+        "se": 0.3816878033107916
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.791666666666667,
+        "se": 0.33416341679677564
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Finland: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.16666666666666666,
+        "se": 0.054360672754453505
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.7083333333333333,
+        "se": 0.31784727661717516
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Sweden: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2.7916666666666665,
+        "se": 0.3261074059096563
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.3333333333333335,
+        "se": 0.2829889438066173
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Sweden: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.33950578415257077,
+        "se": 0.041555298773478536
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.31329979496968735,
+        "se": 0.04197942804128447
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Sweden: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 395,
+        "se": 34.837846258270524
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 424.375,
+        "se": 25.0286648608413
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Sweden: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 20.711578165452302,
+        "se": 1.088433206687423
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 26.9351810223997,
+        "se": 1.193468372517753
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Sweden: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2.5625,
+        "se": 0.09371305418575736
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.5416666666666665,
+        "se": 0.11894308987428234
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "Sweden: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.16666666666666666,
+        "se": 0.06198070316648416
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.375,
+        "se": 0.09705321345084228
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "the exchange: Finland\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 48,
+        "mean": 0.5463896648392513,
+        "se": 0.04695494035833136
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.5620159423970208,
+        "se": 0.040400349601957576
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.020833333333333332,
+        "se": 0.020833333333333336
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.08333333333333333,
+        "se": 0.040314953903908074
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "The battle for \u00C5land, 1921",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 10.54652777777778,
+        "se": 0.3766034665060466
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 9.687152777777778,
+        "se": 0.4127159748092141
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Russia: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 9.041666666666666,
+        "se": 0.2776521583567993
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 9.1875,
+        "se": 0.255534917323702
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Russia: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5651671901790482,
+        "se": 0.03216810090646329
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.561253583776035,
+        "se": 0.031374606804702006
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Russia: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1749.6458333333333,
+        "se": 107.13805755794804
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1688.0208333333333,
+        "se": 82.84350093274509
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Russia: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 18.40219118049849,
+        "se": 0.7558031406850294
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 19.053587553615774,
+        "se": 0.6178479803252779
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Russia: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.1458333333333333,
+        "se": 0.23817714839781026
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.625,
+        "se": 0.19665870280786182
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Russia: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.10416666666666667,
+        "se": 0.04455834621587847
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.5,
+        "se": 0.11531640100361064
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Japan: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.8125,
+        "se": 0.29423577232605835
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.479166666666667,
+        "se": 0.3050833849120745
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Japan: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4110525779964429,
+        "se": 0.020722323447026875
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.47731042473502555,
+        "se": 0.024615247268604562
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Japan: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1299.875,
+        "se": 108.74085771060618
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 973.5,
+        "se": 57.98234324050361
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Japan: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 20.979754607415575,
+        "se": 1.0638320782374966
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 21.0186355519371,
+        "se": 0.7796143065501248
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Japan: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4166666666666667,
+        "se": 0.12573660036518722
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3958333333333333,
+        "se": 0.1218197691122919
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "Japan: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.14583333333333334,
+        "se": 0.07286915878889003
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.25,
+        "se": 0.1245559488630034
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "the exchange: Russia\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 48,
+        "mean": 0.5083750539398952,
+        "se": 0.01926548602391112
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.4828433204482702,
+        "se": 0.016504775943299736
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.0625,
+        "se": 0.035308292679127
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "scenarios",
+      "case": "Tsushima",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 16.23402777777778,
+        "se": 0.7719325525107883
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 17.855902777777782,
+        "se": 0.6678112385035934
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 49.270833333333336,
+        "se": 11.048319870959578
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.520833333333333,
+        "se": 2.541323296768785
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 23.46230158730159,
+        "se": 1.8481990660428216
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 41.51193633952255,
+        "se": 8.478617548914356
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 270.8125,
+        "se": 21.543656325730915
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 176,
+        "se": 25.690206346537188
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 33,
+        "mean": 82.9046292929293,
+        "se": 2.3514633288031814
+      },
+      "coarse": {
+        "n": 7,
+        "mean": 81.55930000000001,
+        "se": 6.021922589854595
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 0
+      },
+      "coarse": {
+        "n": 0
+      },
+      "verdict": "-"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Russia: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.920507399577167,
+        "se": 0.015845001716480546
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.8402555910543131,
+        "se": 0.06660650084101766
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4166666666666667,
+        "se": 0.1024233554186963
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.10416666666666667,
+        "se": 0.044558346215878473
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.052083333333333336,
+        "se": 0.012802919427337037
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.013020833333333334,
+        "se": 0.005569793276984809
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.2708333333333333,
+        "se": 0.23204988331208795
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.6875,
+        "se": 1.2003088587455224
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 100,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 91.01123595505618,
+        "se": 9.928259848902842
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.3125,
+        "se": 0.13367503864763536
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.10416666666666667,
+        "se": 0.053590773834580205
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.04166666666666667
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.020833333333333332,
+        "se": 0.020833333333333336
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 2,
+        "mean": 99.36931666666666,
+        "se": 13.108150000000002
+      },
+      "coarse": {
+        "n": 4,
+        "mean": 85.27538333333334,
+        "se": 5.385110780885331
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 7,
+        "mean": 104.59030238095238,
+        "se": 3.898021260896674
+      },
+      "coarse": {
+        "n": 4,
+        "mean": 89.55632916666667,
+        "se": 6.585834259674093
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "Japan: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "the exchange: Russia\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 15,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 5,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Tsushima 1905",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.998263888888889,
+        "se": 0.0012395726759513006
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.9944444444444445,
+        "se": 0.0046108761226403205
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4791666666666667,
+        "se": 0.10309734835955134
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.4375,
+        "se": 0.09832935140393091
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.12147715472481825,
+        "se": 0.026069256769369994
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.10913421599169261,
+        "se": 0.024575887333653828
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 94.3125,
+        "se": 10.39653329129236
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 103.6875,
+        "se": 17.01251511195206
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 74.65369393139841,
+        "se": 2.942350362808814
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 82.46893123446561,
+        "se": 2.730522384560107
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.4375,
+        "se": 0.12242471271637906
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.4375,
+        "se": 0.1544443540911687
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.9375,
+        "se": 0.3759223291023433
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.5416666666666667,
+        "se": 0.26289160815045776
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 6.916666666666667,
+        "se": 0.8509659370413885
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.7083333333333335,
+        "se": 0.5648999890564116
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 46,
+        "mean": 28.222428985507246,
+        "se": 2.1885115705369196
+      },
+      "coarse": {
+        "n": 44,
+        "mean": 30.521493939393938,
+        "se": 1.5519893695117901
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 24.289138194444437,
+        "se": 1.7538800532046364
+      },
+      "coarse": {
+        "n": 45,
+        "mean": 25.593815185185182,
+        "se": 0.7478707413677861
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Britain: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.3121272365805169,
+        "se": 0.040458410490735106
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.11894715692184046,
+        "se": 0.025372252912408765
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.3958333333333333,
+        "se": 0.18047313539824367
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.0416666666666667,
+        "se": 0.15169939635935262
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.2772386495768096,
+        "se": 0.036637744254399085
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.2047183012898515,
+        "se": 0.030328592870328883
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 243.89583333333334,
+        "se": 29.240826281355833
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 215.25,
+        "se": 43.80886617249012
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 59.06361939357247,
+        "se": 2.6624759915525784
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 63.28168065168126,
+        "se": 3.965889164631304
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 4.833333333333333,
+        "se": 0.06876141641725288
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 4.291666666666667,
+        "se": 0.20184945704582088
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.8541666666666666,
+        "se": 0.16031214933555812
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.5833333333333334,
+        "se": 0.12216041850247471
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1,
+        "se": 0.48286232858734623
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.25,
+        "se": 0.5453705877787913
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 178.125,
+        "se": 9.697491130176822
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 193.83333333333334,
+        "se": 7.165058371410595
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 23.342119097222227,
+        "se": 1.8153240217624735
+      },
+      "coarse": {
+        "n": 45,
+        "mean": 27.83989037037037,
+        "se": 1.607812004732913
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 24.440094097222218,
+        "se": 1.7630083268255392
+      },
+      "coarse": {
+        "n": 45,
+        "mean": 28.14524037037038,
+        "se": 1.44650983216638
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "Germany: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.07884171862987956,
+        "se": 0.02020599498657938
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.12156407278358498,
+        "se": 0.02168073651936947
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 40,
+        "mean": 0.2517087289855807,
+        "se": 0.054999874534357014
+      },
+      "coarse": {
+        "n": 36,
+        "mean": 0.2837993085500574,
+        "se": 0.06268407671275149
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.020833333333333332,
+        "se": 0.02083333333333334
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Southampton, Jutland 1916",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.9829861111111111,
+        "se": 0.017013888888888884
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.9986111111111111,
+        "se": 0.001388888888888888
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 4.854166666666667,
+        "se": 0.3108407486803961
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 3.9166666666666665,
+        "se": 0.22837953148627665
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4856531495216596,
+        "se": 0.03113759832563281
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3871734924217995,
+        "se": 0.0228409114528559
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 85.72916666666667,
+        "se": 7.875513018487972
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 181.70833333333334,
+        "se": 19.096664294450513
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 83.23220064724919,
+        "se": 1.5513491757139655
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 77.53578095830741,
+        "se": 2.6760219350916565
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 6.25,
+        "se": 0.3491377423318301
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 7.333333333333333,
+        "se": 0.3425153790269516
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 4.333333333333333,
+        "se": 0.3964976694650965
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 4.083333333333333,
+        "se": 0.42924283218645765
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.5416666666666665,
+        "se": 0.6880169451291662
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.4166666666666665,
+        "se": 0.6709745567396447
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 34.63912222222222,
+        "se": 0.6229381414523252
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 31.48018055555554,
+        "se": 0.20933669369854405
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 34.33693645833333,
+        "se": 0.5608477701859581
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 31.40921354166667,
+        "se": 0.2239894770525919
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Britain: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.18493317132442286,
+        "se": 0.03173185150612328
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.21394175647787206,
+        "se": 0.02387060721035379
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.0833333333333333,
+        "se": 0.1257366003651872
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.2708333333333333,
+        "se": 0.14507146482143674
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.16527538697456864,
+        "se": 0.02146328954719317
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.19116317189958965,
+        "se": 0.026294059604702158
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 184.52083333333334,
+        "se": 12.071264072054811
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 155.58333333333334,
+        "se": 15.28702438858558
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 67.37410619199757,
+        "se": 2.868117285439342
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 63.796343755339144,
+        "se": 1.8985145405821517
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 5.625,
+        "se": 0.15363503312804447
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.541666666666667,
+        "se": 0.09856386008759208
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2.875,
+        "se": 0.2606337747472631
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.5833333333333335,
+        "se": 0.3019342686752745
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.7083333333333335,
+        "se": 0.9634077801364401
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.916666666666667,
+        "se": 1.8849519185444983
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 94.97916666666667,
+        "se": 3.902682472566591
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 79.79166666666667,
+        "se": 2.8507430805162204
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 31.879798263888883,
+        "se": 0.08749197989845868
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 33.19258263888889,
+        "se": 0.11064990984852804
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 31.978150694444434,
+        "se": 0.4754049723979784
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 32.28969791666667,
+        "se": 0.1143031479693088
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "Germany: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4456362199390313,
+        "se": 0.03334011343215808
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.44255490091055166,
+        "se": 0.029889156237644692
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 48,
+        "mean": 0.4411701767475859,
+        "se": 0.05127869850504016
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.3993854655122553,
+        "se": 0.05257971601409643
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 4th Flotilla, Jutland 1916",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.125,
+        "se": 0.04824031156174748
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.375,
+        "se": 0.070616585358254
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.125,
+        "se": 0.04824031156174748
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.375,
+        "se": 0.070616585358254
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 76.375,
+        "se": 26.30450479514356
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 87.29166666666667,
+        "se": 8.898659071693425
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 88.85118759088706,
+        "se": 1.90753431702931
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 90.88937093275487,
+        "se": 1.1903302421856097
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 3.4375,
+        "se": 0.4763058291768026
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 5.1875,
+        "se": 0.6099472785611175
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 38,
+        "mean": 43.50153596491228,
+        "se": 0.18499388946666764
+      },
+      "coarse": {
+        "n": 45,
+        "mean": 43.48503185185186,
+        "se": 0.10040573586764888
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 0
+      },
+      "coarse": {
+        "n": 0
+      },
+      "verdict": "-"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Britain: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.4582651391162029,
+        "se": 0.16835561555029244
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.15035799522673032,
+        "se": 0.028220224463082238
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.08333333333333333,
+        "se": 0.040314953903908074
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.029191932254696285,
+        "se": 0.014122456838569051
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 38.729166666666664,
+        "se": 5.992810377974538
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 80.10416666666667,
+        "se": 12.01034717845103
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 79.75117975117975,
+        "se": 2.018416668310129
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 73.14057447213239,
+        "se": 3.6624502388267652
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.5,
+        "se": 0.12632278815997783
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.2083333333333335,
+        "se": 0.10296290272744582
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.5208333333333334,
+        "se": 0.09410639507164541
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.1875,
+        "se": 0.17014868862596252
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.0625,
+        "se": 0.0625
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.04166666666666667
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.3125,
+        "se": 0.9607345418631923
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 6.895833333333333,
+        "se": 1.4010632940802183
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 38,
+        "mean": 43.65391973684211,
+        "se": 0.38587355647772564
+      },
+      "coarse": {
+        "n": 47,
+        "mean": 43.40283510638299,
+        "se": 0.2566135543505037
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 47,
+        "mean": 43.298546099290775,
+        "se": 0.08394155341372282
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 44.504861111111104,
+        "se": 1.4443578032241773
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "Germany: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.08284023668639054,
+        "se": 0.062176097753264103
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.04187256176853056,
+        "se": 0.019177472200781063
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 6,
+        "mean": 1,
+        "se": 0
+      },
+      "coarse": {
+        "n": 21,
+        "mean": 0.8265629566633176,
+        "se": 0.0813678288501918
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.125,
+        "se": 0.04824031156174748
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.375,
+        "se": 0.070616585358254
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: Black Prince, Jutland 1916",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.9493055555555554,
+        "se": 0.0223251807420858
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.7569444444444446,
+        "se": 0.05359153968511125
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.625,
+        "se": 0.12849717826744303
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 1.375,
+        "se": 0.25720986546712593
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0.07860617188506636,
+        "se": 0.016039989825315216
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.1752432031954645,
+        "se": 0.03279247103022516
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 9.791666666666666,
+        "se": 2.400125279925626
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 20.645833333333332,
+        "se": 5.69336817007089
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 13.742690058479532,
+        "se": 1.1405922514441047
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 21.59041394335512,
+        "se": 1.8520917279005886
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 1.75,
+        "se": 0.2535213001808528
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.25,
+        "se": 0.26879689925600964
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.020833333333333332,
+        "se": 0.020833333333333336
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 6.645833333333333,
+        "se": 2.067455005070375
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2.9583333333333335,
+        "se": 0.7323322874189129
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 39,
+        "mean": 43.653782478632486,
+        "se": 1.3933685789245154
+      },
+      "coarse": {
+        "n": 35,
+        "mean": 45.08297238095237,
+        "se": 1.2850544197921103
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 30,
+        "mean": 45.91248333333333,
+        "se": 3.0525204571761555
+      },
+      "coarse": {
+        "n": 33,
+        "mean": 44.52163838383838,
+        "se": 1.814699894185163
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Britain: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: ships lost",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.041666666666666664,
+        "se": 0.029147663515556043
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: tonnage lost, share",
+      "floor": 0.05,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.006935157794257361,
+        "se": 0.004851447499543186
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: shell hits made",
+      "floor": 3,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 43.833333333333336,
+        "se": 8.77902144285397
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 74.5625,
+        "se": 15.731003016190355
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: hit %",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 4.50921560222889,
+        "se": 0.39371038269767744
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 8.278398445631808,
+        "se": 0.9014510740604618
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: ships firing torpedoes",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: torpedo hits",
+      "floor": 0.5,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: beams out, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 19.666666666666668,
+        "se": 5.9570220002205065
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 39.8125,
+        "se": 8.202320650365873
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: star shell, ship-minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: first salvo, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 47,
+        "mean": 42.738779787234044,
+        "se": 1.1292630001552406
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 41.89205694444444,
+        "se": 0.4480767546135133
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: first torpedoes, minutes",
+      "floor": 1,
+      "absolute": false,
+      "fine": {
+        "n": 0
+      },
+      "coarse": {
+        "n": 0
+      },
+      "verdict": "-"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "Germany: hits on ships lit, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0.006705783738474434,
+        "se": 0.006160364973284718
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "the exchange: Britain\u0027s share of the tonnage lost",
+      "floor": 0.1,
+      "absolute": true,
+      "fine": {
+        "n": 21,
+        "mean": 1,
+        "se": 0
+      },
+      "coarse": {
+        "n": 25,
+        "mean": 0.9510185479184053,
+        "se": 0.03408388541234856
+      },
+      "verdict": "noisy"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "decided, share",
+      "floor": 0.1,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 0,
+        "se": 0
+      },
+      "verdict": "ok"
+    },
+    {
+      "layer": "night",
+      "case": "Night: the 12th Flotilla, Jutland 1916",
+      "name": "the end, hours",
+      "floor": 0.25,
+      "absolute": false,
+      "fine": {
+        "n": 48,
+        "mean": 2,
+        "se": 0
+      },
+      "coarse": {
+        "n": 48,
+        "mean": 2,
+        "se": 0
+      },
+      "verdict": "ok"
+    }
+  ]
+}

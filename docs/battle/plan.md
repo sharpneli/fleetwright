@@ -9,9 +9,13 @@ against it, agree the step's details with the user, then build. Most steps grew 
 where it and this file differ; the step's section here says what was done and what changed. **Keep "Status" below up to
 date** when a step or a sub-plan starts or finishes, and take stock against it from time to time (the user, 2026-10-30).
 
-## Status (2026-11-10)
+## Status (2026-11-29)
 
-**Now: the road to the playtest alpha** (the user's stock-take, 2026-11-10: back on track). The balance round
+**Now: the alpha's release window** (from the start of December 2026). The road below is walked: BL3, BL5, BL6 and P11
+done, the alpha's diagnostics in (2026-11-21), torpedo use TU0-TU1 (2026-11-22); the user has been playtesting with no
+oddities seen (2026-11-29); the balance and coarse panels after TU1 decide what tuning the window needs.
+
+**The road to the playtest alpha** (the user's stock-take, 2026-11-10: back on track). The balance round
 (`docs/battle/balance.md`) is the road: BL0-BL2 done, BL4 done (`explosions.md` PM, 2026-11-08), so
 
 1. **BL3, the damage leftovers that move a scenario**, through the loss bench (`loss-stock-take.md`): the bench re-read
@@ -79,7 +83,7 @@ twice (fc-history 9 → 5 of 23, all HIGH: the degraders come as their own syste
 | 6.1 Aims: reach, sink merchants, stop | A0-A6 done 2026-10-31 (benches set for balance) | `aims.md` | the user's scenario investigation |
 | The balance round | BL0-BL2 done 2026-10-30 to 11-03; BL4 (PM) 2026-11-08 | `balance.md` | BL3 started 2026-11-10 (the losses are the volume of fire: fights run all day); BL5 under way: outmatched runs, the rearguard and the swing built 2026-11-11 (6 of 14 in band; the tempers for BL6); a reach held to the end 2026-11-13 (doctrine's HoldReach); open: the Jutland's own cause; BL6 (tempers, the reach scenarios, Tsushima's reach), then the playtest alpha |
 | Shell consumption | SC1 built 2026-11-18: the fire spread by each ship's share (the pile-on gone; the volume unmoved, the Jutland deadlier); `scenario --play --ammo`; SC4 the same day: slow fire in fire for effect, rapid fire only at point blank (the user); SC2 whose salvo: no free pass for salvos, the window by the fall-of-shot clock, misreads from the other's fall, dye read ; SC3 the same day: the hold rises as the magazines empty, below a third only straddling or close in | `shell-consumption.md` | sequence firing; how long fights last (BL5) |
-| Torpedo use | TU0, TU1 built 2026-11-22: `scenario --play --torpedo-use`, every spread by why and at what (baseline: 83% at will, 63% at ships under 6,000 t for under 100 t struck a torpedo); at will by the torpedo's worth against the heaviest enemy held and a floor on the matchup's forecast: a third fewer torpedoes, more hits | `torpedo-use.md` | TU2: attacks only when sent |
+| Torpedo use | TU0, TU1 built 2026-11-22: `scenario --play --torpedo-use`, every spread by why and at what (baseline: 83% at will, 63% at ships under 6,000 t for under 100 t struck a torpedo); at will by the torpedo's worth against the heaviest enemy held and a floor on the matchup's forecast: a third fewer torpedoes, more hits; the balance and coarse panels after it 2026-11-29 (6 of 14 in band, the two out at their edges; coarse 12 fails, 27 at BL6) | `torpedo-use.md` | TU2: attacks only when sent |
 | 6 Missions | replays recorded 2026-11-21 for the alpha (`Sim.Missions/Replay.cs`: every scenario world, `shipgen replay`, `-replay=FILE@HH:MM`), with the log and crash reports (`AppLog`) and the Controls page | `docs/missions/plan.md` | 6.1 file and objectives, 6.2 UI, 6.3 saves (replays done), 6.4 generator |
 
 Beside the steps: the designer's tabs (speed, hull, fire control, crew left: `docs/designer-ui/`), the VFX plans

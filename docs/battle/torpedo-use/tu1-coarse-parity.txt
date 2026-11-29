@@ -1,0 +1,352 @@
+the coarse tier against the fine one: the standard panel (duels, dodging, fights, scenarios, night); 300 runs a duel, 48 seeds a scenario; coarse at 1000x asked
+  playing 14 scenarios (1344 plays) on 32 threads...
+
+duels:
+  battleship v battleship, 16 kyd
+    hits a gun a minute                          fine 0.082 ±0.002     coarse 0.079 ±0.002     -0.003 (-4%)       band ±0.012   ok
+    rounds a gun a minute                        fine 0.569 ±0.001     coarse 0.538 ±0.001     -0.030 (-5%)       band ±0.085   ok
+    first straddle, s after the track            fine 151 ±6.09        coarse 148 ±6.11        -3.14 (-2%)        band ±22.7    ok
+    first hit, s after the track                 fine 179 ±7.40        coarse 181 ±7.42        +2.22 (+1%)        band ±30.0    ok
+  battleship v battleship, 16 kyd, she zigzags
+    hits a gun a minute                          fine 0.065 ±0.002     coarse 0.061 ±0.002     -0.005 (-7%)       band ±0.010   ok
+    rounds a gun a minute                        fine 0.567 ±0.002     coarse 0.537 ±0.002     -0.030 (-5%)       band ±0.085   ok
+    first straddle, s after the track            fine 164 ±7.27        coarse 168 ±7.97        +3.18 (+2%)        band ±24.7    ok
+    first hit, s after the track                 fine 192 ±8.54        coarse 200 ±8.94        +8.21 (+4%)        band ±30.0    ok
+  battleship v battleship, 16 kyd, she turns
+    hits a gun a minute                          fine 0.050 ±0.001     coarse 0.046 ±0.001     -0.004 (-7%)       band ±0.007   ok
+    rounds a gun a minute                        fine 0.533 ±0.001     coarse 0.506 ±0.001     -0.027 (-5%)       band ±0.080   ok
+    first straddle, s after the track            fine 154 ±6.87        coarse 151 ±6.92        -3.06 (-2%)        band ±23.1    ok
+    first hit, s after the track                 fine 186 ±9.05        coarse 183 ±8.29        -2.66 (-1%)        band ±30.0    ok
+  battleship v battleship, 16 kyd, own turn
+    hits a gun a minute                          fine 0.098 ±0.002     coarse 0.089 ±0.002     -0.009 (-10%)      band ±0.015   ok
+    rounds a gun a minute                        fine 0.539 ±0.001     coarse 0.505 ±0.001     -0.034 (-6%)       band ±0.081   ok
+    first straddle, s after the track            fine 152 ±6.25        coarse 148 ±6.06        -3.62 (-2%)        band ±22.8    ok
+    first hit, s after the track                 fine 180 ±7.45        coarse 183 ±7.75        +3.61 (+2%)        band ±30.0    ok
+  battleship v battleship, 7 km in 8 km haze
+    hits a gun a minute                          fine 0.422 ±0.004     coarse 0.402 ±0.004     -0.021 (-5%)       band ±0.063   ok
+    rounds a gun a minute                        fine 0.832 ±0.002     coarse 0.799 ±0.002     -0.034 (-4%)       band ±0.125   ok
+    first straddle, s after the track            fine 57.3 ±1.33       coarse 58.4 ±1.65       +1.08 (+2%)        band ±20.0    ok
+    first hit, s after the track                 fine 57.5 ±1.33       coarse 59.0 ±1.70       +1.49 (+3%)        band ±30.0    ok
+  secondaries v destroyer, 6 km
+    hits a gun a minute                          fine 0.236 ±0.008     coarse 0.202 ±0.007     -0.033 (-14%)      band ±0.035   ok
+    rounds a gun a minute                        fine 1.65 ±0.005      coarse 1.54 ±0.005      -0.110 (-7%)       band ±0.247   ok
+    first straddle, s after the track            fine 277 ±7.31        coarse 289 ±7.60        +11.4 (+4%)        band ±41.6    ok
+    first hit, s after the track                 fine 283 ±7.37        coarse 297 ±7.81        +14.0 (+5%)        band ±42.5    ok
+  secondaries v destroyer, 6 km, zigzag
+    hits a gun a minute                          fine 0.213 ±0.013     coarse 0.179 ±0.013     -0.035 (-16%)      band ±0.032   noisy (×1.6 the runs)
+    rounds a gun a minute                        fine 1.66 ±0.014      coarse 1.54 ±0.014      -0.116 (-7%)       band ±0.249   ok
+    first straddle, s after the track            fine 290 ±8.66        coarse 298 ±9.37        +8.36 (+3%)        band ±43.4    ok
+    first hit, s after the track                 fine 304 ±9.01        coarse 317 ±10.0        +13.1 (+4%)        band ±45.7    ok
+  light cruiser v destroyer, 8 km, zigzag
+    hits a gun a minute                          fine 0.076 ±0.006     coarse 0.076 ±0.007     0.000 (0%)         band ±0.011   noisy (×3.1 the runs)
+    rounds a gun a minute                        fine 1.66 ±0.011      coarse 1.57 ±0.011      -0.090 (-5%)       band ±0.249   ok
+    first straddle, s after the track            fine 122 ±8.80        coarse 135 ±9.91        +13.0 (+11%)       band ±20.0    noisy (×2.2 the runs)
+    first hit, s after the track                 fine 197 ±12.6        coarse 196 ±12.4        -0.571 (0%)        band ±30.0    noisy (×1.6 the runs)
+  main battery v torpedo boat, 5 km, zigzag
+    hits a gun a minute                          fine 0.289 ±0.009     coarse 0.257 ±0.009     -0.032 (-11%)      band ±0.043   ok
+    rounds a gun a minute                        fine 0.892 ±0.003     coarse 0.850 ±0.003     -0.042 (-5%)       band ±0.134   ok
+    first straddle, s after the track            fine 62.7 ±2.24       coarse 69.5 ±2.82       +6.74 (+11%)       band ±20.0    ok
+    first hit, s after the track                 fine 64.0 ±2.42       coarse 71.0 ±2.86       +7.01 (+11%)       band ±30.0    ok
+
+fights:
+  battleship v light cruiser, 12 km
+    out of the fight, share                      fine 1.00 ±0.000      coarse 0.997 ±0.003     -0.003 (0%)        band ±0.150   ok
+    going down, share                            fine 0.523 ±0.029     coarse 0.410 ±0.028     -0.113 (-22%)      band ±0.100   noisy
+    minutes to out of the fight                  fine 9.63 ±0.319      coarse 10.6 ±0.365      +0.974 (+10%)      band ±2.00    ok
+    hits                                         fine 19.1 ±0.344      coarse 16.3 ±0.343      -2.77 (-14%)       band ±2.87    ok
+  light cruiser v destroyer, 7 km, zigzag
+    out of the fight, share                      fine 0.607 ±0.028     coarse 0.560 ±0.029     -0.047 (-8%)       band ±0.100   ok
+    going down, share                            fine 0.033 ±0.010     coarse 0.020 ±0.008     -0.013 (-40%)      band ±0.100   ok
+    minutes to out of the fight                  fine 15.5 ±0.616      coarse 16.5 ±0.621      +1.05 (+7%)        band ±2.32    ok
+    hits                                         fine 20.3 ±1.09       coarse 16.8 ±0.836      -3.50 (-17%)       band ±3.04    noisy (×1.1 the runs)
+  Squadrons
+    Britain: ships lost                          fine 0.500 ±0.084     coarse 0.271 ±0.083     -0.229 (-46%)      band ±0.500   ok
+    Britain: tonnage lost, share                 fine 0.123 ±0.021     coarse 0.068 ±0.021     -0.055 (-45%)      band ±0.050   noisy (×1.5 the runs)
+    Britain: shell hits made                     fine 152 ±13.0        coarse 228 ±35.6        +75.2 (+49%)       band ±22.8    noisy (×21.9 the runs)
+    Britain: hit %                               fine 10.3 ±0.649      coarse 12.0 ±1.40       +1.70 (+17%)       band ±1.54    noisy (×7.4 the runs)
+    Britain: ships firing torpedoes              fine 0.063 ±0.046     coarse 0.229 ±0.108     +0.167 (+267%)     band ±0.500   ok
+    Britain: torpedo hits                        fine 0.000 ±0.000     coarse 0.167 ±0.075     +0.167             band ±0.500   ok
+    Germany: ships lost                          fine 0.438 ±0.089     coarse 0.604 ±0.122     +0.167 (+38%)      band ±0.500   ok
+    Germany: tonnage lost, share                 fine 0.087 ±0.018     coarse 0.120 ±0.024     +0.033 (+37%)      band ±0.050   noisy (×2.1 the runs)
+    Germany: shell hits made                     fine 276 ±41.0        coarse 253 ±34.3        -23.1 (-8%)        band ±41.4    noisy (×8.8 the runs)
+    Germany: hit %                               fine 10.6 ±1.22       coarse 8.99 ±0.956      -1.58 (-15%)       band ±1.59    noisy (×5.3 the runs)
+    Germany: ships firing torpedoes              fine 0.854 ±0.211     coarse 0.771 ±0.217     -0.083 (-10%)      band ±0.500   noisy (×1.7 the runs)
+    Germany: torpedo hits                        fine 0.417 ±0.148     coarse 0.417 ±0.133     0.000 (0%)         band ±0.500   ok
+    the exchange: Britain's share of the tonnage lost fine 0.565 ±0.079     coarse 0.324 ±0.086     -0.241             band ±0.100   noisy (×6.6 the runs)
+    decided, share                               fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    the end, hours                               fine 5.69 ±0.112      coarse 5.77 ±0.110      +0.073 (+1%)       band ±0.854   ok
+
+dodging:
+  Flotilla
+    hit % on G101-like large torpedo boat (1914) fine 3.16 ±0.240      coarse 4.54 ±0.515      +1.38 (+44%)       band ±0.500   noisy (×9.6 the runs)
+    hit % on King George V-like (1912)           fine 3.84 ±0.791      coarse 6.59 ±2.39       +2.75 (+72%)       band ±0.575   noisy (×155.9 the runs)
+    hit % on Orion-like (1912)                   fine 4.09 ±2.05       coarse 6.36 ±2.90       +2.28 (+56%)       band ±0.613   noisy (×201.6 the runs)
+    hit % on V25-like torpedo boat (1914)        fine 3.03 ±0.270      coarse 5.72 ±0.649      +2.68 (+88%)       band ±0.500   FAIL
+    Britain: ships lost                          fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Britain: tonnage lost, share                 fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.050   ok
+    Britain: shell hits made                     fine 36.1 ±1.75       coarse 39.8 ±2.28       +3.71 (+10%)       band ±5.41    noisy (×1.6 the runs)
+    Britain: hit %                               fine 3.10 ±0.198      coarse 5.04 ±0.369      +1.94 (+62%)       band ±0.500   FAIL
+    Britain: ships firing torpedoes              fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Britain: torpedo hits                        fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Germany: ships lost                          fine 5.04 ±0.163      coarse 5.31 ±0.123      +0.271 (+5%)       band ±0.756   ok
+    Germany: tonnage lost, share                 fine 0.840 ±0.027     coarse 0.885 ±0.021     +0.044 (+5%)       band ±0.126   ok
+    Germany: shell hits made                     fine 1.21 ±0.281      coarse 0.979 ±0.336     -0.229 (-19%)      band ±3.00    ok
+    Germany: hit %                               fine 3.90 ±0.734      coarse 6.52 ±1.86       +2.62 (+67%)       band ±0.585   noisy (×90.7 the runs)
+    Germany: ships firing torpedoes              fine 2.00 ±0.219      coarse 2.17 ±0.244      +0.167 (+8%)       band ±0.500   noisy (×2.1 the runs)
+    Germany: torpedo hits                        fine 0.042 ±0.029     coarse 0.104 ±0.045     +0.063 (+150%)     band ±0.500   ok
+    the exchange: Britain's share of the tonnage lost fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    decided, share                               fine 0.479 ±0.073     coarse 0.563 ±0.072     +0.083 (+17%)      band ±0.100   noisy (×4.8 the runs)
+    the end, hours                               fine 2.78 ±0.281      coarse 2.35 ±0.284      -0.425 (-15%)      band ±0.416   noisy (×4.2 the runs)
+  Running fight
+    hit % on B97-like large torpedo boat (1915)  fine 1.81 ±0.310      coarse 2.17 ±0.271      +0.368 (+20%)      band ±0.500   noisy (×3.5 the runs)
+    hit % on Iron Duke-like (1914)               fine 3.99 ±2.59       coarse 8.22 ±3.99       +4.23 (+106%)      band ±0.599   noisy (×398.7 the runs)
+    hit % on Wiesbaden-like (1915)               fine 9.18 ±1.10       coarse 5.98 ±0.870      -3.20 (-35%)       band ±1.38    noisy (×5.7 the runs)
+    Britain: ships lost                          fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Britain: tonnage lost, share                 fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.050   ok
+    Britain: shell hits made                     fine 43.7 ±5.34       coarse 26.8 ±3.79       -16.9 (-39%)       band ±6.56    noisy (×6 the runs)
+    Britain: hit %                               fine 7.39 ±0.872      coarse 3.89 ±0.493      -3.50 (-47%)       band ±1.11    FAIL
+    Britain: ships firing torpedoes              fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Britain: torpedo hits                        fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Germany: ships lost                          fine 1.17 ±0.086      coarse 1.17 ±0.134      0.000 (0%)         band ±0.500   ok
+    Germany: tonnage lost, share                 fine 0.572 ±0.034     coarse 0.419 ±0.052     -0.153 (-27%)      band ±0.086   noisy (×3.3 the runs)
+    Germany: shell hits made                     fine 1.54 ±1.04       coarse 0.896 ±0.510     -0.646 (-42%)      band ±3.00    noisy (×1.1 the runs)
+    Germany: hit %                               fine 3.84 ±2.45       coarse 8.22 ±3.99       +4.39 (+114%)      band ±0.575   noisy (×431.7 the runs)
+    Germany: ships firing torpedoes              fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Germany: torpedo hits                        fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    the exchange: Britain's share of the tonnage lost fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    decided, share                               fine 0.042 ±0.029     coarse 0.083 ±0.040     +0.042 (+100%)     band ±0.100   noisy (×1.5 the runs)
+    the end, hours                               fine 2.88 ±0.028      coarse 2.87 ±0.049      -0.003 (0%)        band ±0.432   ok
+
+scenarios:
+  Night in the Dover Strait
+    Britain: ships lost                          fine 0.688 ±0.080     coarse 0.667 ±0.100     -0.021 (-3%)       band ±0.500   ok
+    Britain: tonnage lost, share                 fine 0.344 ±0.040     coarse 0.333 ±0.050     -0.010 (-3%)       band ±0.052   noisy (×8.5 the runs)
+    Britain: shell hits made                     fine 72.4 ±8.46       coarse 79.7 ±17.2       +7.29 (+10%)       band ±10.9    noisy (×22.7 the runs)
+    Britain: hit %                               fine 47.4 ±4.23       coarse 61.6 ±4.94       +14.2 (+30%)       band ±7.11    noisy (×4.3 the runs)
+    Britain: ships firing torpedoes              fine 1.69 ±0.068      coarse 1.67 ±0.075      -0.021 (-1%)       band ±0.500   ok
+    Britain: torpedo hits                        fine 0.938 ±0.131     coarse 0.833 ±0.120     -0.104 (-11%)      band ±0.500   ok
+    Germany: ships lost                          fine 1.56 ±0.149      coarse 1.02 ±0.128      -0.542 (-35%)      band ±0.500   noisy
+    Germany: tonnage lost, share                 fine 0.260 ±0.025     coarse 0.170 ±0.021     -0.090 (-35%)      band ±0.050   noisy (×2.2 the runs)
+    Germany: shell hits made                     fine 43.0 ±4.69       coarse 44.9 ±8.21       +1.90 (+4%)        band ±6.45    noisy (×14.6 the runs)
+    Germany: hit %                               fine 49.5 ±3.51       coarse 55.4 ±4.93       +5.97 (+12%)       band ±7.42    noisy (×4 the runs)
+    Germany: ships firing torpedoes              fine 3.17 ±0.207      coarse 3.13 ±0.234      -0.042 (-1%)       band ±0.500   noisy (×2 the runs)
+    Germany: torpedo hits                        fine 1.25 ±0.220      coarse 0.958 ±0.171     -0.292 (-23%)      band ±0.500   noisy (×1.7 the runs)
+    the exchange: Britain's share of the tonnage lost fine 0.320 ±0.041     coarse 0.396 ±0.057     +0.076             band ±0.100   noisy (×2.9 the runs)
+    decided, share                               fine 0.042 ±0.029     coarse 0.125 ±0.048     +0.083 (+200%)     band ±0.100   noisy (×2.1 the runs)
+    the end, hours                               fine 3.70 ±0.078      coarse 3.49 ±0.124      -0.213 (-6%)       band ±0.555   ok
+  Cape Sarych
+    Russia: ships lost                           fine 2.50 ±0.270      coarse 3.06 ±0.231      +0.563 (+22%)      band ±0.500   noisy (×2.6 the runs)
+    Russia: tonnage lost, share                  fine 0.327 ±0.041     coarse 0.392 ±0.036     +0.065 (+20%)      band ±0.050   noisy (×6 the runs)
+    Russia: shell hits made                      fine 839 ±90.5        coarse 811 ±70.4        -27.6 (-3%)        band ±126     noisy (×4.7 the runs)
+    Russia: hit %                                fine 26.8 ±1.75       coarse 30.1 ±1.51       +3.31 (+12%)       band ±4.02    noisy (×1.7 the runs)
+    Russia: ships firing torpedoes               fine 0.250 ±0.087     coarse 0.250 ±0.082     0.000 (0%)         band ±0.500   ok
+    Russia: torpedo hits                         fine 0.063 ±0.035     coarse 0.229 ±0.080     +0.167 (+267%)     band ±0.500   ok
+    Ottoman Empire: ships lost                   fine 0.583 ±0.083     coarse 0.708 ±0.103     +0.125 (+21%)      band ±0.500   ok
+    Ottoman Empire: tonnage lost, share          fine 0.253 ±0.049     coarse 0.328 ±0.058     +0.075 (+30%)      band ±0.050   noisy (×12 the runs)
+    Ottoman Empire: shell hits made              fine 336 ±34.7        coarse 427 ±39.4        +91.6 (+27%)       band ±50.3    noisy (×5.5 the runs)
+    Ottoman Empire: hit %                        fine 37.7 ±2.90       coarse 39.3 ±2.98       +1.55 (+4%)        band ±5.66    noisy (×2.5 the runs)
+    Ottoman Empire: ships firing torpedoes       fine 1.48 ±0.079      coarse 1.60 ±0.083      +0.125 (+8%)       band ±0.500   ok
+    Ottoman Empire: torpedo hits                 fine 0.250 ±0.076     coarse 0.500 ±0.111     +0.250 (+100%)     band ±0.500   ok
+    the exchange: Russia's share of the tonnage lost fine 0.713 ±0.052     coarse 0.712 ±0.049     -0.001             band ±0.100   noisy (×2.4 the runs)
+    decided, share                               fine 0.083 ±0.040     coarse 0.125 ±0.048     +0.042 (+50%)      band ±0.100   noisy (×2.1 the runs)
+    the end, hours                               fine 5.66 ±0.134      coarse 5.53 ±0.194      -0.124 (-2%)       band ±0.849   ok
+  Coronel
+    Britain: ships lost                          fine 1.06 ±0.121      coarse 0.979 ±0.121     -0.083 (-8%)       band ±0.500   ok
+    Britain: tonnage lost, share                 fine 0.268 ±0.039     coarse 0.238 ±0.037     -0.030 (-11%)      band ±0.050   noisy (×5.6 the runs)
+    Britain: shell hits made                     fine 151 ±10.4        coarse 181 ±17.5        +30.0 (+20%)       band ±22.7    noisy (×5.3 the runs)
+    Britain: hit %                               fine 13.1 ±0.486      coarse 16.3 ±0.862      +3.21 (+24%)       band ±1.97    noisy (×1.7 the runs)
+    Britain: ships firing torpedoes              fine 0.083 ±0.040     coarse 0.167 ±0.054     +0.083 (+100%)     band ±0.500   ok
+    Britain: torpedo hits                        fine 0.042 ±0.029     coarse 0.063 ±0.046     +0.021 (+50%)      band ±0.500   ok
+    Germany: ships lost                          fine 1.46 ±0.157      coarse 1.58 ±0.178      +0.125 (+9%)       band ±0.500   noisy (×1.1 the runs)
+    Germany: tonnage lost, share                 fine 0.234 ±0.036     coarse 0.307 ±0.039     +0.073 (+31%)      band ±0.050   noisy (×5.5 the runs)
+    Germany: shell hits made                     fine 162 ±13.1        coarse 136 ±13.2        -25.6 (-16%)       band ±24.2    noisy (×2.7 the runs)
+    Germany: hit %                               fine 8.83 ±0.453      coarse 9.67 ±0.556      +0.844 (+10%)      band ±1.32    noisy (×1.6 the runs)
+    Germany: ships firing torpedoes              fine 0.500 ±0.089     coarse 0.646 ±0.109     +0.146 (+29%)      band ±0.500   ok
+    Germany: torpedo hits                        fine 0.104 ±0.045     coarse 0.083 ±0.050     -0.021 (-20%)      band ±0.500   ok
+    the exchange: Britain's share of the tonnage lost fine 0.459 ±0.048     coarse 0.332 ±0.047     -0.127             band ±0.100   noisy (×2.1 the runs)
+    decided, share                               fine 0.042 ±0.029     coarse 0.021 ±0.021     -0.021 (-50%)      band ±0.100   ok
+    the end, hours                               fine 5.84 ±0.195      coarse 5.11 ±0.245      -0.735 (-13%)      band ±0.876   ok
+  The prizes' war, 1920
+    France: ships lost                           fine 0.542 ±0.149     coarse 0.292 ±0.103     -0.250 (-46%)      band ±0.500   ok
+    France: tonnage lost, share                  fine 0.065 ±0.018     coarse 0.037 ±0.014     -0.028 (-43%)      band ±0.050   noisy (×1.2 the runs)
+    France: shell hits made                      fine 173 ±24.0        coarse 106 ±18.4        -66.9 (-39%)       band ±26.0    noisy (×7.7 the runs)
+    France: hit %                                fine 6.55 ±0.717      coarse 4.60 ±0.562      -1.95 (-30%)       band ±0.982   noisy (×4.8 the runs)
+    France: ships firing torpedoes               fine 1.15 ±0.246      coarse 0.771 ±0.227     -0.375 (-33%)      band ±0.500   noisy (×2.2 the runs)
+    France: torpedo hits                         fine 0.313 ±0.116     coarse 0.104 ±0.054     -0.208 (-67%)      band ±0.500   ok
+    Italy: ships lost                            fine 0.542 ±0.140     coarse 0.313 ±0.123     -0.229 (-42%)      band ±0.500   ok
+    Italy: tonnage lost, share                   fine 0.100 ±0.026     coarse 0.041 ±0.017     -0.060 (-59%)      band ±0.050   noisy (×2.4 the runs)
+    Italy: shell hits made                       fine 120 ±20.1        coarse 91.7 ±17.8       -28.5 (-24%)       band ±18.0    noisy (×11.2 the runs)
+    Italy: hit %                                 fine 5.77 ±0.827      coarse 4.34 ±0.685      -1.43 (-25%)       band ±0.866   noisy (×8.2 the runs)
+    Italy: ships firing torpedoes                fine 0.896 ±0.211     coarse 0.646 ±0.189     -0.250 (-28%)      band ±0.500   noisy (×1.6 the runs)
+    Italy: torpedo hits                          fine 0.229 ±0.085     coarse 0.271 ±0.110     +0.042 (+18%)      band ±0.500   ok
+    the exchange: France's share of the tonnage lost fine 0.394 ±0.091     coarse 0.512 ±0.121     +0.119             band ±0.100   noisy (×13.3 the runs)
+    decided, share                               fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    the end, hours                               fine 6.88 ±0.047      coarse 6.96 ±0.032      +0.079 (+1%)       band ±1.03    ok
+  The battle for Åland, 1921
+    Finland: ships lost                          fine 7.06 ±0.440      coarse 7.83 ±0.466      +0.771 (+11%)      band ±1.06    noisy (×1.7 the runs)
+    Finland: tonnage lost, share                 fine 0.565 ±0.037     coarse 0.608 ±0.039     +0.043 (+8%)       band ±0.085   noisy (×1.9 the runs)
+    Finland: shell hits made                     fine 478 ±37.0        coarse 458 ±38.8        -20.3 (-4%)        band ±71.7    noisy (×2.6 the runs)
+    Finland: hit %                               fine 20.8 ±0.782      coarse 25.0 ±1.17       +4.20 (+20%)       band ±3.11    noisy (×1.3 the runs)
+    Finland: ships firing torpedoes              fine 5.67 ±0.382      coarse 6.79 ±0.334      +1.13 (+20%)       band ±0.850   noisy (×1.8 the runs)
+    Finland: torpedo hits                        fine 0.167 ±0.054     coarse 1.71 ±0.318      +1.54 (+925%)      band ±0.500   FAIL
+    Sweden: ships lost                           fine 2.79 ±0.326      coarse 3.33 ±0.283      +0.542 (+19%)      band ±0.500   noisy (×3.8 the runs)
+    Sweden: tonnage lost, share                  fine 0.340 ±0.042     coarse 0.313 ±0.042     -0.026 (-8%)       band ±0.051   noisy (×6.1 the runs)
+    Sweden: shell hits made                      fine 395 ±34.8        coarse 424 ±25.0        +29.4 (+7%)        band ±59.3    noisy (×3.1 the runs)
+    Sweden: hit %                                fine 20.7 ±1.09       coarse 26.9 ±1.19       +6.22 (+30%)       band ±3.11    noisy (×1.3 the runs)
+    Sweden: ships firing torpedoes               fine 2.56 ±0.094      coarse 2.54 ±0.119      -0.021 (-1%)       band ±0.500   ok
+    Sweden: torpedo hits                         fine 0.167 ±0.062     coarse 0.375 ±0.097     +0.208 (+125%)     band ±0.500   ok
+    the exchange: Finland's share of the tonnage lost fine 0.546 ±0.047     coarse 0.562 ±0.040     +0.016             band ±0.100   noisy (×2 the runs)
+    decided, share                               fine 0.021 ±0.021     coarse 0.083 ±0.040     +0.063 (+300%)     band ±0.100   noisy (×1.5 the runs)
+    the end, hours                               fine 10.5 ±0.377      coarse 9.69 ±0.413      -0.859 (-8%)       band ±1.58    ok
+  Tsushima
+    Russia: ships lost                           fine 9.04 ±0.278      coarse 9.19 ±0.256      +0.146 (+2%)       band ±1.36    ok
+    Russia: tonnage lost, share                  fine 0.565 ±0.032     coarse 0.561 ±0.031     -0.004 (-1%)       band ±0.085   noisy (×1.3 the runs)
+    Russia: shell hits made                      fine 1750 ±107        coarse 1688 ±82.8       -61.6 (-4%)        band ±262     noisy (×1.5 the runs)
+    Russia: hit %                                fine 18.4 ±0.756      coarse 19.1 ±0.618      +0.651 (+4%)       band ±2.76    ok
+    Russia: ships firing torpedoes               fine 1.15 ±0.238      coarse 1.63 ±0.197      +0.479 (+42%)      band ±0.500   noisy (×2 the runs)
+    Russia: torpedo hits                         fine 0.104 ±0.045     coarse 0.500 ±0.115     +0.396 (+380%)     band ±0.500   ok
+    Japan: ships lost                            fine 5.81 ±0.294      coarse 6.48 ±0.305      +0.667 (+11%)      band ±0.872   noisy (×1.1 the runs)
+    Japan: tonnage lost, share                   fine 0.411 ±0.021     coarse 0.477 ±0.025     +0.066 (+16%)      band ±0.062   noisy (×1.4 the runs)
+    Japan: shell hits made                       fine 1300 ±109        coarse 974 ±58.0        -326 (-25%)        band ±195     noisy (×2.8 the runs)
+    Japan: hit %                                 fine 21.0 ±1.06       coarse 21.0 ±0.780      +0.039 (0%)        band ±3.15    noisy (×1 the runs)
+    Japan: ships firing torpedoes                fine 0.417 ±0.126     coarse 0.396 ±0.122     -0.021 (-5%)       band ±0.500   ok
+    Japan: torpedo hits                          fine 0.146 ±0.073     coarse 0.250 ±0.125     +0.104 (+71%)      band ±0.500   ok
+    the exchange: Russia's share of the tonnage lost fine 0.508 ±0.019     coarse 0.483 ±0.017     -0.026             band ±0.100   ok
+    decided, share                               fine 0.063 ±0.035     coarse 0.000 ±0.000     -0.063 (-100%)     band ±0.100   noisy (×1.1 the runs)
+    the end, hours                               fine 16.2 ±0.772      coarse 17.9 ±0.668      +1.62 (+10%)       band ±2.44    ok
+
+night:
+  Night: Tsushima 1905
+    Russia: ships lost                           fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Russia: tonnage lost, share                  fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.050   ok
+    Russia: shell hits made                      fine 49.3 ±11.0       coarse 6.52 ±2.54       -42.8 (-87%)       band ±7.39    FAIL
+    Russia: hit %                                fine 23.5 ±1.85       coarse 41.5 ±8.48       +18.0 (+77%)       band ±3.52    noisy (×52.2 the runs)
+    Russia: ships firing torpedoes               fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Russia: torpedo hits                         fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Russia: beams out, ship-minutes              fine 271 ±21.5        coarse 176 ±25.7        -94.8 (-35%)       band ±40.6    noisy (×3.6 the runs)
+    Russia: star shell, ship-minutes             fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Russia: first salvo, minutes                 fine 82.9 ±2.35       coarse 81.6 ±6.02       -1.35 (-2%)        band ±12.4    noisy (×2.1 the runs)
+    Russia: first torpedoes, minutes             fine -                coarse -                                   band ±-       -
+    Russia: hits on ships lit, share             fine 0.921 ±0.016     coarse 0.840 ±0.067     -0.080 (-9%)       band ±0.138   noisy (×2.1 the runs)
+    Japan: ships lost                            fine 0.417 ±0.102     coarse 0.104 ±0.045     -0.313 (-75%)      band ±0.500   ok
+    Japan: tonnage lost, share                   fine 0.052 ±0.013     coarse 0.013 ±0.006     -0.039 (-75%)      band ±0.050   ok
+    Japan: shell hits made                       fine 0.271 ±0.232     coarse 1.69 ±1.20       +1.42 (+523%)      band ±3.00    noisy (×1.4 the runs)
+    Japan: hit %                                 fine 100 ±0.000       coarse 91.0 ±9.93       -8.99 (-9%)        band ±15.0    noisy (×3.9 the runs)
+    Japan: ships firing torpedoes                fine 0.313 ±0.134     coarse 0.104 ±0.054     -0.208 (-67%)      band ±0.500   ok
+    Japan: torpedo hits                          fine 0.042 ±0.042     coarse 0.021 ±0.021     -0.021 (-50%)      band ±0.500   ok
+    Japan: beams out, ship-minutes               fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Japan: star shell, ship-minutes              fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Japan: first salvo, minutes                  fine 99.4 ±13.1       coarse 85.3 ±5.39       -14.1 (-14%)       band ±14.9    noisy (×7 the runs)
+    Japan: first torpedoes, minutes              fine 105 ±3.90        coarse 89.6 ±6.59       -15.0 (-14%)       band ±15.7    noisy (×1.6 the runs)
+    Japan: hits on ships lit, share              fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    the exchange: Russia's share of the tonnage lost fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    decided, share                               fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    the end, hours                               fine 2.00 ±0.001      coarse 1.99 ±0.005      -0.004 (0%)        band ±0.300   ok
+  Night: Southampton, Jutland 1916
+    Britain: ships lost                          fine 0.479 ±0.103     coarse 0.438 ±0.098     -0.042 (-9%)       band ±0.500   ok
+    Britain: tonnage lost, share                 fine 0.121 ±0.026     coarse 0.109 ±0.025     -0.012 (-10%)      band ±0.050   noisy (×2.4 the runs)
+    Britain: shell hits made                     fine 94.3 ±10.4       coarse 104 ±17.0        +9.38 (+10%)       band ±14.1    noisy (×13 the runs)
+    Britain: hit %                               fine 74.7 ±2.94       coarse 82.5 ±2.73       +7.82 (+10%)       band ±11.2    ok
+    Britain: ships firing torpedoes              fine 3.44 ±0.122      coarse 3.44 ±0.154      0.000 (0%)         band ±0.516   ok
+    Britain: torpedo hits                        fine 1.94 ±0.376      coarse 1.54 ±0.263      -0.396 (-20%)      band ±0.500   noisy (×5.1 the runs)
+    Britain: beams out, ship-minutes             fine 6.92 ±0.851      coarse 3.71 ±0.565      -3.21 (-46%)       band ±1.04    FAIL
+    Britain: star shell, ship-minutes            fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Britain: first salvo, minutes                fine 28.2 ±2.19       coarse 30.5 ±1.55       +2.30 (+8%)        band ±4.23    noisy (×2.4 the runs)
+    Britain: first torpedoes, minutes            fine 24.3 ±1.75       coarse 25.6 ±0.748      +1.30 (+5%)        band ±3.64    noisy (×2.1 the runs)
+    Britain: hits on ships lit, share            fine 0.312 ±0.040     coarse 0.119 ±0.025     -0.193 (-62%)      band ±0.100   noisy (×1.5 the runs)
+    Germany: ships lost                          fine 1.40 ±0.180      coarse 1.04 ±0.152      -0.354 (-25%)      band ±0.500   noisy (×1.2 the runs)
+    Germany: tonnage lost, share                 fine 0.277 ±0.037     coarse 0.205 ±0.030     -0.073 (-26%)      band ±0.050   noisy (×4.8 the runs)
+    Germany: shell hits made                     fine 244 ±29.2        coarse 215 ±43.8        -28.6 (-12%)       band ±36.6    noisy (×12.9 the runs)
+    Germany: hit %                               fine 59.1 ±2.66       coarse 63.3 ±3.97       +4.22 (+7%)        band ±8.86    noisy (×1.8 the runs)
+    Germany: ships firing torpedoes              fine 4.83 ±0.069      coarse 4.29 ±0.202      -0.542 (-11%)      band ±0.725   ok
+    Germany: torpedo hits                        fine 0.854 ±0.160     coarse 0.583 ±0.122     -0.271 (-32%)      band ±0.500   ok
+    Germany: beams out, ship-minutes             fine 1.00 ±0.483      coarse 1.25 ±0.545      +0.250 (+25%)      band ±1.00    noisy (×2.7 the runs)
+    Germany: star shell, ship-minutes            fine 178 ±9.70        coarse 194 ±7.17        +15.7 (+9%)        band ±26.7    noisy (×1.2 the runs)
+    Germany: first salvo, minutes                fine 23.3 ±1.82       coarse 27.8 ±1.61       +4.50 (+19%)       band ±3.50    noisy (×2.4 the runs)
+    Germany: first torpedoes, minutes            fine 24.4 ±1.76       coarse 28.1 ±1.45       +3.71 (+15%)       band ±3.67    noisy (×2.1 the runs)
+    Germany: hits on ships lit, share            fine 0.079 ±0.020     coarse 0.122 ±0.022     +0.043 (+54%)      band ±0.100   ok
+    the exchange: Britain's share of the tonnage lost fine 0.252 ±0.055     coarse 0.284 ±0.063     +0.032             band ±0.100   noisy (×3.5 the runs)
+    decided, share                               fine 0.021 ±0.021     coarse 0.000 ±0.000     -0.021 (-100%)     band ±0.100   ok
+    the end, hours                               fine 1.98 ±0.017      coarse 2.00 ±0.001      +0.016 (+1%)       band ±0.297   ok
+  Night: the 4th Flotilla, Jutland 1916
+    Britain: ships lost                          fine 4.85 ±0.311      coarse 3.92 ±0.228      -0.938 (-19%)      band ±0.728   noisy (×1.6 the runs)
+    Britain: tonnage lost, share                 fine 0.486 ±0.031     coarse 0.387 ±0.023     -0.098 (-20%)      band ±0.073   noisy (×1.6 the runs)
+    Britain: shell hits made                     fine 85.7 ±7.88       coarse 182 ±19.1        +96.0 (+112%)      band ±12.9    FAIL
+    Britain: hit %                               fine 83.2 ±1.55       coarse 77.5 ±2.68       -5.70 (-7%)        band ±12.5    ok
+    Britain: ships firing torpedoes              fine 6.25 ±0.349      coarse 7.33 ±0.343      +1.08 (+17%)       band ±0.938   noisy (×1.2 the runs)
+    Britain: torpedo hits                        fine 4.33 ±0.396      coarse 4.08 ±0.429      -0.250 (-6%)       band ±0.650   noisy (×3.9 the runs)
+    Britain: beams out, ship-minutes             fine 3.54 ±0.688      coarse 2.42 ±0.671      -1.13 (-32%)       band ±1.00    noisy (×4.3 the runs)
+    Britain: star shell, ship-minutes            fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Britain: first salvo, minutes                fine 34.6 ±0.623      coarse 31.5 ±0.209      -3.16 (-9%)        band ±5.20    ok
+    Britain: first torpedoes, minutes            fine 34.3 ±0.561      coarse 31.4 ±0.224      -2.93 (-9%)        band ±5.15    ok
+    Britain: hits on ships lit, share            fine 0.185 ±0.032     coarse 0.214 ±0.024     +0.029 (+16%)      band ±0.100   ok
+    Germany: ships lost                          fine 1.08 ±0.126      coarse 1.27 ±0.145      +0.188 (+17%)      band ±0.500   ok
+    Germany: tonnage lost, share                 fine 0.165 ±0.021     coarse 0.191 ±0.026     +0.026 (+16%)      band ±0.050   noisy (×2.5 the runs)
+    Germany: shell hits made                     fine 185 ±12.1        coarse 156 ±15.3        -28.9 (-16%)       band ±27.7    noisy (×2.7 the runs)
+    Germany: hit %                               fine 67.4 ±2.87       coarse 63.8 ±1.90       -3.58 (-5%)        band ±10.1    ok
+    Germany: ships firing torpedoes              fine 5.63 ±0.154      coarse 5.54 ±0.099      -0.083 (-1%)       band ±0.844   ok
+    Germany: torpedo hits                        fine 2.88 ±0.261      coarse 2.58 ±0.302      -0.292 (-10%)      band ±0.500   noisy (×3.3 the runs)
+    Germany: beams out, ship-minutes             fine 3.71 ±0.963      coarse 6.92 ±1.88       +3.21 (+87%)       band ±1.00    noisy (×32 the runs)
+    Germany: star shell, ship-minutes            fine 95.0 ±3.90       coarse 79.8 ±2.85       -15.2 (-16%)       band ±14.2    noisy
+    Germany: first salvo, minutes                fine 31.9 ±0.087      coarse 33.2 ±0.111      +1.31 (+4%)        band ±4.78    ok
+    Germany: first torpedoes, minutes            fine 32.0 ±0.475      coarse 32.3 ±0.114      +0.312 (+1%)       band ±4.80    ok
+    Germany: hits on ships lit, share            fine 0.446 ±0.033     coarse 0.443 ±0.030     -0.003 (-1%)       band ±0.100   noisy (×1 the runs)
+    the exchange: Britain's share of the tonnage lost fine 0.441 ±0.051     coarse 0.399 ±0.053     -0.042             band ±0.100   noisy (×2.5 the runs)
+    decided, share                               fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    the end, hours                               fine 2.00 ±0.000      coarse 2.00 ±0.000      0.000 (0%)         band ±0.300   ok
+  Night: Black Prince, Jutland 1916
+    Britain: ships lost                          fine 0.125 ±0.048     coarse 0.375 ±0.071     +0.250 (+200%)     band ±0.500   ok
+    Britain: tonnage lost, share                 fine 0.125 ±0.048     coarse 0.375 ±0.071     +0.250 (+200%)     band ±0.050   FAIL
+    Britain: shell hits made                     fine 76.4 ±26.3       coarse 87.3 ±8.90       +10.9 (+14%)       band ±11.5    noisy (×47.4 the runs)
+    Britain: hit %                               fine 88.9 ±1.91       coarse 90.9 ±1.19       +2.04 (+2%)        band ±13.3    ok
+    Britain: ships firing torpedoes              fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Britain: torpedo hits                        fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Britain: beams out, ship-minutes             fine 3.44 ±0.476      coarse 5.19 ±0.610      +1.75 (+51%)       band ±1.00    noisy (×3.3 the runs)
+    Britain: star shell, ship-minutes            fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Britain: first salvo, minutes                fine 43.5 ±0.185      coarse 43.5 ±0.100      -0.017 (0%)        band ±6.53    ok
+    Britain: first torpedoes, minutes            fine -                coarse -                                   band ±-       -
+    Britain: hits on ships lit, share            fine 0.458 ±0.168     coarse 0.150 ±0.028     -0.308 (-67%)      band ±0.100   noisy (×25.5 the runs)
+    Germany: ships lost                          fine 0.000 ±0.000     coarse 0.083 ±0.040     +0.083             band ±0.500   ok
+    Germany: tonnage lost, share                 fine 0.000 ±0.000     coarse 0.029 ±0.014     +0.029             band ±0.050   ok
+    Germany: shell hits made                     fine 38.7 ±5.99       coarse 80.1 ±12.0       +41.4 (+107%)      band ±5.81    FAIL
+    Germany: hit %                               fine 79.8 ±2.02       coarse 73.1 ±3.66       -6.61 (-8%)        band ±12.0    ok
+    Germany: ships firing torpedoes              fine 1.50 ±0.126      coarse 2.21 ±0.103      +0.708 (+47%)      band ±0.500   noisy
+    Germany: torpedo hits                        fine 0.521 ±0.094     coarse 1.19 ±0.170      +0.667 (+128%)     band ±0.500   noisy (×1 the runs)
+    Germany: beams out, ship-minutes             fine 0.063 ±0.063     coarse 0.042 ±0.042     -0.021 (-33%)      band ±1.00    ok
+    Germany: star shell, ship-minutes            fine 1.31 ±0.961      coarse 6.90 ±1.40       +5.58 (+425%)      band ±1.00    FAIL
+    Germany: first salvo, minutes                fine 43.7 ±0.386      coarse 43.4 ±0.257      -0.251 (-1%)       band ±6.55    ok
+    Germany: first torpedoes, minutes            fine 43.3 ±0.084      coarse 44.5 ±1.44       +1.21 (+3%)        band ±6.49    ok
+    Germany: hits on ships lit, share            fine 0.083 ±0.062     coarse 0.042 ±0.019     -0.041 (-49%)      band ±0.100   noisy (×3.5 the runs)
+    the exchange: Britain's share of the tonnage lost fine 1.00 ±0.000      coarse 0.827 ±0.081     -0.173             band ±0.100   noisy (×6 the runs)
+    decided, share                               fine 0.125 ±0.048     coarse 0.375 ±0.071     +0.250 (+200%)     band ±0.100   noisy (×4.5 the runs)
+    the end, hours                               fine 1.95 ±0.022      coarse 1.76 ±0.054      -0.192 (-10%)      band ±0.292   ok
+  Night: the 12th Flotilla, Jutland 1916
+    Britain: ships lost                          fine 0.625 ±0.128     coarse 1.38 ±0.257      +0.750 (+120%)     band ±0.500   noisy (×2.4 the runs)
+    Britain: tonnage lost, share                 fine 0.079 ±0.016     coarse 0.175 ±0.033     +0.097 (+123%)     band ±0.050   noisy (×3.9 the runs)
+    Britain: shell hits made                     fine 9.79 ±2.40       coarse 20.6 ±5.69       +10.9 (+111%)      band ±3.00    noisy (×32.4 the runs)
+    Britain: hit %                               fine 13.7 ±1.14       coarse 21.6 ±1.85       +7.85 (+57%)       band ±2.06    FAIL
+    Britain: ships firing torpedoes              fine 1.75 ±0.254      coarse 2.25 ±0.269      +0.500 (+29%)      band ±0.500   noisy (×2.6 the runs)
+    Britain: torpedo hits                        fine 0.000 ±0.000     coarse 0.021 ±0.021     +0.021             band ±0.500   ok
+    Britain: beams out, ship-minutes             fine 6.65 ±2.07       coarse 2.96 ±0.732      -3.69 (-55%)       band ±1.00    noisy (×38.5 the runs)
+    Britain: star shell, ship-minutes            fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Britain: first salvo, minutes                fine 43.7 ±1.39       coarse 45.1 ±1.29       +1.43 (+3%)        band ±6.55    ok
+    Britain: first torpedoes, minutes            fine 45.9 ±3.05       coarse 44.5 ±1.81       -1.39 (-3%)        band ±6.89    noisy (×1.8 the runs)
+    Britain: hits on ships lit, share            fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    Germany: ships lost                          fine 0.000 ±0.000     coarse 0.042 ±0.029     +0.042             band ±0.500   ok
+    Germany: tonnage lost, share                 fine 0.000 ±0.000     coarse 0.007 ±0.005     +0.007             band ±0.050   ok
+    Germany: shell hits made                     fine 43.8 ±8.78       coarse 74.6 ±15.7       +30.7 (+70%)       band ±6.58    noisy (×51.5 the runs)
+    Germany: hit %                               fine 4.51 ±0.394      coarse 8.28 ±0.901      +3.77 (+84%)       band ±0.676   FAIL
+    Germany: ships firing torpedoes              fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Germany: torpedo hits                        fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.500   ok
+    Germany: beams out, ship-minutes             fine 19.7 ±5.96       coarse 39.8 ±8.20       +20.1 (+102%)      band ±2.95    noisy (×69.6 the runs)
+    Germany: star shell, ship-minutes            fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±1.00    ok
+    Germany: first salvo, minutes                fine 42.7 ±1.13       coarse 41.9 ±0.448      -0.847 (-2%)       band ±6.41    ok
+    Germany: first torpedoes, minutes            fine -                coarse -                                   band ±-       -
+    Germany: hits on ships lit, share            fine 0.000 ±0.000     coarse 0.007 ±0.006     +0.007             band ±0.100   ok
+    the exchange: Britain's share of the tonnage lost fine 1.00 ±0.000      coarse 0.951 ±0.034     -0.049             band ±0.100   noisy (×1 the runs)
+    decided, share                               fine 0.000 ±0.000     coarse 0.000 ±0.000     0.000              band ±0.100   ok
+    the end, hours                               fine 2.00 ±0.000      coarse 2.00 ±0.000      0.000 (0%)         band ±0.300   ok
+
+311 measures: 158 ok, 12 FAIL, 138 noisy, 3 with nothing either way
+time: 1253 s in all; the runs' own, summed over threads: fine 10717 s, coarse 3972 s
+kept in docs/battle/coarse-parity/2026-11-29-standard-tu1.json

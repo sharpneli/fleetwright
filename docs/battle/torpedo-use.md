@@ -138,5 +138,11 @@ read alone (71, 61, 100 and 60 hits across the runs below), so the totals are gi
 4. **Losses** move little; the biggest: Åland's Finns 6.5 → 4.2 of 13 lost (the Swedes' cruisers no longer throw their
    torpedoes away at 5 km), the Heligoland Bight's Germans 6.2 → 4.5 of 16, Cape Sarych's Russians 1.7 → 3.0 of 7. The
    balance panel is TU5's.
+
+**The panel after TU1** (2026-11-29, `torpedo-use/tu1-panel.txt`, before TU2-TU4): 6 of 14 sides within 2x against 8
+at the last run (2026-11-21, `allocation/way-home/`), the two out at their bands' edges and within their seeds (Coronel's
+Britain 0.8 of 3 against 1.0, the Jutland's Britain 33.8 against 28.0 of a band to 28, four seeds 23-43); the record's loser
+lost more in 26 of 44 (25); the Jutland's torpedo hits 11.5 v 8.0 (18.3 v 11.0). The coarse panel the same day
+(coarse.md's parity log): 12 fails (27 at BL6), one TU1's own: Åland's Finnish torpedo hits 1.71 coarse against 0.17 fine.
 5. **Not touched yet:** the escorts (TU3): the Jutland's screens still fire at will within the gate; and the flotillas'
    own attacks (TU2).
