@@ -11,7 +11,7 @@ namespace Fleetwright.Shipgen.Cli;
 /// it, each battery's hit chance and out chance a hit on the other side's classes at the range, the engagement at each
 /// candidate (either side's gun range, either side's torpedo attack) and A's judgement: the range and style the faster
 /// side picks, and A's confidence (the share of B's tonnage it puts out of the fight for the share of its own).</summary>
-static class MatchupBench
+static partial class MatchupBench
 {
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
