@@ -2,7 +2,7 @@
 
 Proposed 2026-12-23, after the cache counters (docs/profiling.md "Cache misses") put the captains first among the sim thread's
 L2 misses. Follows docs/battle/storage.md: ids and rows, a ship's turn a few big reads, no passes over every ship to look for
-the few with something to do. Nothing here is built.
+the few with something to do. The steps' table says what's built.
 
 ## What a think does today
 
@@ -41,8 +41,8 @@ thinking once a second.
 
 | Step | What | Status |
 |---|---|---|
-| CL1 | **The star shell asked only in the dark**, in the preparation and the think (one burning at dawn still put out). | - |
-| CL2 | **An index, not a search**: a captain's row found by his ship's slot, her entity checked. The list in entity order stays, as ids, for the hash. | - |
+| CL1 | **The star shell asked only in the dark**, in the preparation and the think (one burning at dawn still put out). | done 2026-12-23 |
+| CL2 | **An index, not a search**: a captain's row found by his ship's slot, her entity checked. The list in entity order stays, as ids, for the hash. | done 2026-12-23 |
 | CL3 | **Who's due, listed**: each phase's ships kept as a list, made again when ships come or go, so a tick reads its dozen. The counts the passes make (captains active, lights held, ships engaged) kept as they change; who fires on whom listed by target when a target changes, and the range to her nearest enemy battery worked out for the ships that think. | - |
 | CL4 | **A candidate a row**: one array of rows in place of thirteen, the captain's scratch taken once a think and handed on. With nobody in reach the guns' think ends there. | - |
 | CL5 | **The record in two**: what every think reads (his order, his fire order, what he holds to) in the first lines, the rest (the end's watch on her water, fleeing, a signal, zigzags, the tools') in a row beside it. For its shape: it saves little. | - |

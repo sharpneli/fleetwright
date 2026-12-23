@@ -383,21 +383,38 @@ public sealed class StarShellSystem : IWorldSystem
             int b = cls.Mounts[m].Battery, load = b >= 0 && cond.MountWorks[m] ? combat.LoadOf(slot, m, ShellKind.Star) : -1;
             if (load < 0)
                 continue;
-            int ti = shells.TableOf(lo, b, lo.Loads(b)[load].ShellType);
-            if (!reaches.TryGetValue(ti, out double r))
-            {
-                var table = shells.Ballistics[ti];
-                double hi = Math.Min(table.Key.MaxElevationDeg, table.MaxElevationDeg - 2 * BallisticTable.ElevationStep), d0 = 0, d1 = table.Fall(hi, 10).Range;
-                for (int k = 0; k < 40 && d1 - d0 > 10; k++)
-                {
-                    double mid = 0.5 * (d0 + d1);
-                    (d0, d1) = HeightOver(table, hi, 10, mid, out double tm) >= settings.StarBurstM && tm <= settings.StarFuzeMaxS ? (mid, d1) : (d0, mid);
-                }
-                reaches[ti] = r = Math.Max(d0 - settings.StarBeyondM, 0);
-            }
-            best = Math.Max(best, r);
+            best = Math.Max(best, Reach(lo, b, load));
         }
         return best;
+    }
+
+    /// <summary>Works out how far each of a loadout's star shell reaches, so that asking for a ship's (<see cref="ReachM"/>)
+    /// only reads after: before several threads ask.</summary>
+    public void Warm(Loadout lo)
+    {
+        var cls = lo.Class;
+        for (int m = 0; m < cls.Mounts.Length; m++)
+            if (cls.Mounts[m].Battery is >= 0 and var b)
+                for (int load = 0; load < lo.Loads(b).Length; load++)
+                    if (lo.ShellTypes[lo.Loads(b)[load].ShellType].Kind == ShellKind.Star)
+                        _ = Reach(lo, b, load);
+    }
+
+    double Reach(Loadout lo, int battery, int load)
+    {
+        int ti = shells.TableOf(lo, battery, lo.Loads(battery)[load].ShellType);
+        if (!reaches.TryGetValue(ti, out double r))
+        {
+            var table = shells.Ballistics[ti];
+            double hi = Math.Min(table.Key.MaxElevationDeg, table.MaxElevationDeg - 2 * BallisticTable.ElevationStep), d0 = 0, d1 = table.Fall(hi, 10).Range;
+            for (int k = 0; k < 40 && d1 - d0 > 10; k++)
+            {
+                double mid = 0.5 * (d0 + d1);
+                (d0, d1) = HeightOver(table, hi, 10, mid, out double tm) >= settings.StarBurstM && tm <= settings.StarFuzeMaxS ? (mid, d1) : (d0, mid);
+            }
+            reaches[ti] = r = Math.Max(d0 - settings.StarBeyondM, 0);
+        }
+        return r;
     }
 
     /// <summary>A mount's muzzle in the world (the gunnery's own rule: its guns' axis over the sea).</summary>

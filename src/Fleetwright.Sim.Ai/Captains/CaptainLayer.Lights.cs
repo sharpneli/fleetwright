@@ -41,6 +41,15 @@ public sealed partial class CaptainLayer
             cap.StarHeld = false;   // the player's task ended: the contact lost or gone, no mount left to fire it
         // the player's star shell task is his to end: his doctrine's left out of it
         var (starOn, _) = cap.StarHeld ? (0, -1) : world.StarShells.TaskOf(own.Entity);
+        if (!InDark(ctx, own, out double sky))
+        {
+            // by day nothing's lit, whatever he carries
+            if (big >= 0 && world.Searchlights.OrderOf(own.Entity, ctx.NowMs).Order != SearchlightOrder.Off)
+                ctx.Issue(SearchlightSystem.Order(own.Entity, SearchlightOrder.Off));
+            if (starOn != 0)
+                ctx.Issue(StarShellSystem.Illuminate(own.Entity, 0));
+            return;
+        }
         double starReach = cap.StarHeld ? 0 : world.StarShells.ReachM(own.Entity);
         if (big < 0 && starReach <= 0 && starOn == 0)
             return;
@@ -53,10 +62,9 @@ public sealed partial class CaptainLayer
             starReach = 0;
         var (order, target, _) = world.Searchlights.OrderOf(own.Entity, ctx.NowMs);
         var weather = world.Weather.At(own.Position, world.Time);
-        bool dark = InDark(ctx, own, out double sky);
         bool doused = cap.HeldUntilMs > ctx.NowMs && cap.HeldFor == CaptainReason.Lit;
         bool held = cap.BeamsHeld && big >= 0;
-        bool burn = dark && (held || !Pressing(cap) && !doused && encounters.Of(slot, own.Entity) != 0);
+        bool burn = held || !Pressing(cap) && !doused && encounters.Of(slot, own.Entity) != 0;
         bool beams = big >= 0 && (held || use switch
         {
             SearchlightUse.Never => false,

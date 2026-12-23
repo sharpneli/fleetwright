@@ -1,6 +1,7 @@
 using Fleetwright.Sim.Ai.Knowledge;
 using Fleetwright.Sim.Combat;
 using Fleetwright.Sim.Core;
+using Fleetwright.Sim.Ships;
 
 namespace Fleetwright.Sim.Ai.Captains;
 
@@ -86,6 +87,7 @@ public sealed partial class CaptainLayer
     int itemCount;
     bool[] fighterAt = [];
     Outbox[] boxes = [];
+    Loadout?[] warmed = [];   // by slot: the loadout whose reaches, crew's plan and scratch are made (Prepare)
     bool thinking;   // a dispatch under way: no captain made or dropped, no count made again
     int preparingProbe = -1, jobProbe = -1;
 
@@ -214,6 +216,7 @@ public sealed partial class CaptainLayer
             Array.Resize(ref minds, lanes);
             for (int i = had; i < lanes; i++)
                 minds[i] = new Mind();
+            Array.Clear(warmed);   // the new ones' scratch to size too
         }
         int chunks = (itemCount + ThinkChunk - 1) / ThinkChunk;
         if (boxes.Length < chunks)
@@ -226,13 +229,18 @@ public sealed partial class CaptainLayer
         _ = groups.Of(0);   // the squadrons' index made, if it's stale
         if (crewDueMs.Length < store.Slots)
             Array.Resize(ref crewDueMs, Math.Max(store.Slots, crewDueMs.Length * 2));
+        if (warmed.Length < store.Slots)
+            Array.Resize(ref warmed, Math.Max(store.Slots, warmed.Length * 2));
         for (int k = 0; k < itemCount; k++)
         {
             int slot = items[k];
             var lo = store.Combat.Loadout(slot);
+            if (ReferenceEquals(warmed[slot], lo))
+                continue;   // hers are made
+            warmed[slot] = lo;
             for (int b = 0; b < lo.Class.Batteries.Length; b++)
                 _ = world.Gunnery.ReachM(lo, b);
-            _ = world.StarShells.ReachM(store[slot].Entity);
+            world.StarShells.Warm(lo);
             var plan = PlanOf(lo.Class);
             foreach (var m in minds)
             {

@@ -895,21 +895,28 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         return ref captains[i];
     }
 
+    int[] rowOf = new int[64];   // a captain's row + 1 by his ship's entity, 0 for none
+
+    /// <summary>A ship's captain's row, -1 with none: by index (docs/battle/captains-layout.md CL2). The rows are in entity
+    /// order.</summary>
     int Find(int entity)
     {
-        int lo = 0, hi = count - 1;
-        while (lo <= hi)
-        {
-            int mid = (lo + hi) >> 1;
-            int e = captains[mid].Entity;
-            if (e == entity)
-                return mid;
-            if (e < entity)
-                lo = mid + 1;
-            else
-                hi = mid - 1;
-        }
+        if ((uint)entity < (uint)rowOf.Length)
+            return rowOf[entity] - 1;
+        if (entity < 0)   // (tests' ids: looked for)
+            for (int i = 0; i < count; i++)
+                if (captains[i].Entity == entity)
+                    return i;
         return -1;
+    }
+
+    void SetRow(int entity, int row)
+    {
+        if (entity < 0)
+            return;
+        if (entity >= rowOf.Length)
+            Array.Resize(ref rowOf, Math.Max(entity + 1, rowOf.Length * 2));
+        rowOf[entity] = row + 1;
     }
 
     int Insert(int entity)
@@ -922,9 +929,11 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         while (i > 0 && captains[i - 1].Entity > entity)
         {
             captains[i] = captains[i - 1];
+            SetRow(captains[i].Entity, i);
             i--;
         }
         captains[i] = new Captain { Entity = entity };
+        SetRow(entity, i);
         count++;
         return i;
     }
@@ -933,7 +942,10 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
     {
         if (thinking)
             throw new InvalidOperationException("a captain dropped while the captains think");
+        SetRow(captains[i].Entity, -1);
         Array.Copy(captains, i + 1, captains, i, count - i - 1);
         captains[--count] = default;
+        for (; i < count; i++)
+            SetRow(captains[i].Entity, i);
     }
 }
