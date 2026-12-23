@@ -173,22 +173,21 @@ public sealed partial class AdmiralLayer
             double d = (q - guide.Position).Length;
             if (d < anyD)
                 (anyD, anyBearing) = (d, Earth.Bearing(guide.Position, q));
-            if (!TakenForAttacker(ctx, pic[i], guide))
+            if (d >= craftD)
                 continue;
+            // whether she's near and running in first, whether she's an attacker last: the matchup's question costs the most and
+            // most contacts are neither (15 million times in a Jutland: docs/profiling.md, 2026-12-23)
             var v = seen.Velocity(guide.Side, i);
-            foreach (var (ship, _, _) in line)
-            {
-                if (ships.SlotOf(ship) is not (int m and >= 0))
-                    continue;
-                var own = ships[m];
-                var to = own.Position - q;
-                double r = to.Length;
-                if (r > s.TorpedoThreatM || r < 1 || Vec3d.Dot(v, to) / r < s.TorpedoThreatRunInMs)
-                    continue;
-                if (d < craftD)
-                    (craftD, bearing, craft) = (d, Earth.Bearing(guide.Position, q), pic[i].Entity);
-                break;
-            }
+            bool runsIn = false;
+            for (int k = 0; k < line.Count && !runsIn; k++)
+                if (ships.SlotOf(line[k].Ship) is int m and >= 0)
+                {
+                    var to = ships[m].Position - q;
+                    double r = to.Length;
+                    runsIn = !(r > s.TorpedoThreatM || r < 1 || Vec3d.Dot(v, to) / r < s.TorpedoThreatRunInMs);
+                }
+            if (runsIn && TakenForAttacker(ctx, pic[i], guide))
+                (craftD, bearing, craft) = (d, Earth.Bearing(guide.Position, q), pic[i].Entity);
         }
         if (craftD < double.MaxValue)
             return true;
