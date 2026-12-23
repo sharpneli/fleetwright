@@ -30,7 +30,7 @@ public static class Looks
     static readonly JsonObject DefaultMaterials = Obj(Data["default_materials"]);
     static readonly JsonObject EraMaterials = Obj(Data["era_materials"]);
     static readonly JsonObject EraWear = Obj(Data["era_wear"]);
-    static readonly JsonObject Ends = Obj(Data["hull_ends"]), StyleEnds = Obj(Data["style_hull_ends"]);
+    static readonly JsonObject Ends = Obj(Data["hull_ends"]), StyleEnds = Obj(Data["style_hull_ends"]), Turrets = Obj(Data["turret_shapes"]);
     static readonly JsonObject StylePalettes = Obj(Data["style_palettes"]);
     static readonly JsonObject NavyTable = Obj(Data["navies"]);
 
@@ -246,7 +246,16 @@ public static class Looks
         return Look(navy, era);
     }
 
-    /// <summary>How the look draws armoured turrets ("standard" or TurretArt.LookTurretBody's).</summary>
+    /// <summary>The shape her navy and era give her armoured turrets (TurretShape.All).</summary>
+    public static string TurretShape(Design design)
+    {
+        var (navy, era) = Resolve(design);
+        var of = Obj(Turrets[navy]);
+        return (string)(of[era] ?? of["*"])!;
+    }
+
+    /// <summary>How the look's profile draws armoured turrets ("standard" or SideArt.LookTurretBody's); the plan's are
+    /// <see cref="TurretShape"/>'s.</summary>
     public static string TurretLook(Design design) => (string)Get(design)["turrets"]!;
 
     /// <summary>Under this beam, metres, a ship is a torpedo craft to <see cref="HullEnds"/>.</summary>

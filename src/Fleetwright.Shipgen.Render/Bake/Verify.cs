@@ -9,10 +9,14 @@ namespace Fleetwright.Shipgen.Render.Bake;
 /// image must match the hull outline (plus flight deck and sponsons). Also the subdivision (one owning room per cell,
 /// points in the hull each in exactly one cell, mutual neighbours, magazines that are rooms) and the traverses (one
 /// interval under a full turn holding rest and arcs, the same in sprite.json; a main turret's barrels swung through it
-/// meet nothing taller than their axis; a secondary's stowed barrels lie clear). Pass mark: 0.85.</summary>
+/// meet nothing taller than their axis; a secondary's stowed barrels lie clear). Pass marks: 0.85, a mount's 0.75 (its
+/// gun house takes the navy's shape, off the hitbox by its leeway: TurretShape).</summary>
 public static class Verify
 {
-    public sealed record Result(double Worst, string Text);
+    public const double Mark = 0.85, MountMark = 0.75;
+
+    /// <summary>Ok: every part over its mark, and nothing wrong with the subdivision or the traverses.</summary>
+    public sealed record Result(bool Ok, string Text);
 
     /// <summary>Pixels in the box x0..x1, y0..y1 covered by any of the polygons (given in metres with origin (ox, oy)
     /// px and S px/m): those whose centres are inside, and those the outline runs through, as PIL's
@@ -149,14 +153,14 @@ public static class Verify
         sb.AppendLine($"\n{Path.GetFileName(Path.GetFullPath(dir))} @ {S} px/m   hull IoU {hullIoU:F3}   worst turret IoU {worst:F3}   " +
                       $"worst fixed coverage {fixedWorst:F3}");
         foreach (var (id, kind, v) in rows)
-            sb.AppendLine($"   {id,16} {kind,15}  {v:F3}{(v > 0.85 ? "" : "   <-- check")}");
+            sb.AppendLine($"   {id,16} {kind,15}  {v:F3}{(v > (kind is ComponentKind.Main or ComponentKind.Secondary or ComponentKind.Torpedo ? MountMark : Mark) ? "" : "   <-- check")}");
         var probs = Subdivision(hb).Concat(Traverse(hb, sp)).ToList();
         var shared = hb.Rooms.Where(r => r.Shared == true).Select(r => r.Id).ToList();
         sb.AppendLine($"   subdivision: {hb.Sections.Count} sections, {hb.Cells.Count} cells, {hb.Rooms.Count} rooms" +
                       (shared.Count > 0 ? ", sharing a cell: " + string.Join(", ", shared) : ""));
         foreach (var p in probs.Take(20))
             sb.AppendLine($"   <-- {p}");
-        return new Result(Math.Min(Math.Min(worst, fixedWorst), Math.Min(hullIoU, probs.Count > 0 ? 0.0 : 1.0)), sb.ToString().TrimEnd());
+        return new Result(worst > MountMark && fixedWorst > Mark && hullIoU > Mark && probs.Count == 0, sb.ToString().TrimEnd());
     }
 
     /// <summary>geometry.table_half_width over the exported hull_form stations.</summary>

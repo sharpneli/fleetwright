@@ -9,7 +9,7 @@ Open shipgen items, one line each (details in DECISIONS.md, which was shipgen's 
 
 ## Generator bugs
 - [ ] `superfire: {"fore": 1}` with 3 fore turrets: B's sweep hits C (Nelson works around it)
-- [ ] Main director 2 placed inside X's barrel sweep (Colorado uses 1 director)
+- [ ] Main director 2 placed inside X's barrel sweep (Colorado uses 1 director; `nagato` has it, seen by `verify` 2026-12-23)
 - [ ] A raised secondary straddling a raised deck's break (centre over the main deck, reach over the forecastle) is no rider and gets no level 1 (Littorio with wing turrets on the deck)
 - [ ] End turrets' barrels at the last degree of traverse dip into the deckhouse roof (Battleship Y by 12 cm; verify passes the fleet, flags Lord Nelson with W3 on the deck)
 - [ ] Merchant deck mounts can stand inside the engine house (q_ship mutant fuzz_free_055)

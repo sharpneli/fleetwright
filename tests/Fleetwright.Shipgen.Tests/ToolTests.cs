@@ -61,7 +61,7 @@ public class ToolTests
                 var sp = ShipSprites.Build(ship, 10.0, 5);
                 ShipBake.Save(sp, ShipBake.Bake(sp, gpu), d);
                 var r = Verify.Check(d);
-                Assert.True(r.Worst > 0.85, r.Text);
+                Assert.True(r.Ok, r.Text);
             }
         }
         finally

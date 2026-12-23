@@ -38,7 +38,8 @@ game does none of these, so judge a step by captures from the game, never agains
 
 Captures from the ship viewer after R2 and R3 (2026-12-23): `r2-before-after.jpg`, `r2-fleet.jpg` (the destroyer at the
 foot at wear 1), `r2-wear.jpg` (0, 0.3, 0.6, 1). After R2b: `r2b-fleet.jpg` (eight navies' hulls: Iron Duke, Derfflinger,
-Courbet, Kongo, Bismarck, Richelieu, Iowa, Yamato), `r2b-1px.jpg` (the same at 1 px/m).
+Courbet, Kongo, Bismarck, Richelieu, Iowa, Yamato), `r2b-1px.jpg` (the same at 1 px/m). After R4: `r4-turrets.jpg` (the shapes close up),
+`r4-navies.jpg` (seven navies' ships to 1918 at 3 and 1 px/m), `r4-fleet.jpg` (R2b's eight again).
 
 **The mockups are a direction, not a specification** (user, 2026-12-23). They were made without our source, on purpose, so
 that today's drawing wouldn't anchor the style, and checked against the code once. What fits the game best wins as we
@@ -96,8 +97,8 @@ small ones stay strict.
 Positions, pivots, heights, barrels' lengths and the number of things never change. The hitbox doesn't move for a drawing. (Limits set here on 2026-12-23.)
 
 **A limit, not a habit:** `fit` draws any point past the limit back to it, so a new shape can't break the rule on a big
-turret. CLAUDE.md's sentence on this says so since R2b; the `verify` command's tolerance for turrets changes with R4 (Danton's
-small wing turrets have been a little under it since R2: the ink strokes had padded their outlines).
+turret. CLAUDE.md's sentence on this says so since R2b; the `verify` command wants 0.75 of a
+mount's outline shared with its hitbox since R4 (0.85 of everything else's).
 
 **Room to turn.** Over the 160 designs, 97% of the 358 main turrets can reach 1.25 of their radius without touching
 anything fixed. The rest are midships turrets hard against a funnel (Iron Duke's Q, Orion's, König's) and a few wing
@@ -147,7 +148,8 @@ the hitboxes, rooms, wakes. The table's ship icons keep their one shape: at 6-40
 
 One hitbox (a flat front, straight sides, a round back) under 18 drawn shapes. In `bench/turrets.py` a shape is half an
 outline in units of the radius, a slope for its front, cheek, side and rear plates, roof gear, canvas and a barrel profile.
-A navy's look names one, as `turrets` in `looks.jsonc` does now.
+In the game that is `TurretShape` and `TurretArt`; which navy has which is `turret_shapes` in `looks.jsonc`. (A look's own
+`turrets` is the inked profile's drawing now, a copy of its own in `SideArt`.)
 
 | Shape | Look | What tells it |
 |---|---|---|
@@ -164,11 +166,12 @@ A navy's look names one, as `turrets` in `looks.jsonc` does now.
 | pill | Kronstadt | straight sides, two round ends, one big cupola |
 | spade | Pola | round front, narrow tail, a long hump on the roof |
 | shield | Karlskrona, Suomenlinna | short, one large dome |
-| drum, barbette, mushroom | the Victorians | a domed drum; a hood in an open ring; a cone under a sighting hood |
+| drum, barbette, mushroom | the Victorians (Portsmouth, Karlskrona, Weihaiwei, Ferrol, Tersane, generic; La Spezia; Toulon) | a domed drum; a hood in an open ring; a cone under a sighting hood |
 | plain | generic | what we have now, with plates |
 
-`tegetthoff` wears the generic look today; Pola's Great War era needs a look before she gets the spade. Kiel's Victorian
-ships share the hexagon for now.
+`tegetthoff` wears the generic look; in Pola's she has the spade. Kiel's Victorian ships share the hexagon for now. The mockups gave
+the small navies one shape for every era; in the game their later eras differ (Ferrol and Weihaiwei buy Portsmouth's, Tersane
+Kiel's), and so do their later hulls, which had kept a ram to 1970.
 
 ## Wear: one smooth slider
 
@@ -272,7 +275,13 @@ planned: the wear pass, the era table and the slider ("Wear"), with its row in t
 dragging it from 0 to 1 shows no pop, and wear's own darkening has a limit: at the default 0.6 a deck's mean stays within 5%
 of the palette's (a sunlit strip of the mockup's Derfflinger came out about 10% darker than today's).
 
-**R4. Guns.** The turret shapes with `fit` and the room cap, the looks' new `turrets` names, DP and open mounts, casemates,
+**R4. Guns.** Done 2026-12-23. `TurretShape` holds the 18 shapes, fitted to the leeway and to the room each type's tightest mount
+has; its plates are cut where their planes meet, so the hips are true. `TurretArt` draws them: barrels in their navy's steps,
+canvas or bare ports where the guns come out of the plate, roof gear, the long rangefinders' hoods at the hitbox bar's ends;
+dual-purpose houses, open shields, casemates and torpedo tubes redrawn too, one way for every navy. `TurretShapeTests`, every
+shape on all 126 armoured turret types: 1.48 m out at most and 0.89 m in, 15 types held short by their room. Bismarck's, Kongo's
+and the rest tell apart at 3 px/m; at 1 px/m a turret is a light or a dark dot and its bands, and the deck and hull do the work.
+The step as planned: the turret shapes with `fit` and the room cap, the looks' new `turrets` names, DP and open mounts, casemates,
 torpedo tubes. The profile and the ship card keep their own drawing. *Done when* a test over every design finds no
 turret past its leeway or its room, and `navies.jpg` made from game captures still tells the navies apart.
 
@@ -328,5 +337,4 @@ parameters go in the goldens as text; what the shader makes of them is judged on
 
 ## Open
 
-- The full list of which look has which turret is `MAP` in `bench/turrets.py`; the table above leaves some out.
 - The profile's stem: it stays inked, but a ram or a clipper drawn from the side should agree with the plan some day.

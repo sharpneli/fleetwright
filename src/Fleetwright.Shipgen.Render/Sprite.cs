@@ -57,7 +57,7 @@ public sealed class ShipSprites
         int align = 1 << (mips + 1);
         var pal = Looks.Palette(design);
         var shapes = Looks.Shapes(design);
-        string turretLook = Looks.TurretLook(design);
+        string turretShape = Looks.TurretShape(design);
         float seed = HullArt.Crc32(System.Text.Encoding.UTF8.GetBytes(design.Id ?? "")) % 1000 / 1000f;
         var worn = Looks.Worn(design);
 
@@ -65,7 +65,7 @@ public sealed class ShipSprites
         var tmeta = new OrderedDictionary<string, TurretSprite>(StringComparer.Ordinal);
         foreach (var (tid, t) in v.TurretTypes)
         {
-            var sc = TurretArt.Build(t, pal, S, align, turretLook, shapes);
+            var sc = TurretArt.Build(t, pal, S, align, turretShape, shapes, TurretShape.RoomM(v, tid));
             (sc.Seed, sc.Worn) = (seed, worn);
             turrets[tid] = sc;
             long w = sc.WidthPx, h = sc.HeightPx;

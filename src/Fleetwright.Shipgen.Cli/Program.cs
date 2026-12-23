@@ -1103,15 +1103,15 @@ public static class Program
 
     static int VerifyCmd(Args a)
     {
-        double worst = 1;
+        bool ok = true;
         foreach (var dir in a.Positional)
         {
             var r = Verify.Check(dir);
             Console.WriteLine(r.Text);
-            worst = Math.Min(worst, r.Worst);
+            ok &= r.Ok;
         }
-        Console.WriteLine(worst > 0.85 ? "\nALL OK" : "\nSOME MISMATCH");
-        return worst > 0.85 ? 0 : 1;
+        Console.WriteLine(ok ? "\nALL OK" : "\nSOME MISMATCH");
+        return ok ? 0 : 1;
     }
 
     static readonly string[] MonoDefault =

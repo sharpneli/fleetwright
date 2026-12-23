@@ -253,6 +253,9 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
 - 2026-12-23, hulls by navy (docs/visuals/sprite-rework.md R2b), on purpose: the drawn deck's bow and stern in the look's shape,
   gear on deck placed by that edge, the canvas 3 m past it; the default wear 0.45. 304 cases' hull SVGs and every sprite.json
   (73). Design records unchanged; carriers and planing boats keep their hulls.
+- 2026-12-23, guns by navy (docs/visuals/sprite-rework.md R4), on purpose: armoured turrets in 18 shapes (`TurretShape`), stepped
+  barrels, the other mounts redrawn; Pola's, Ferrol's, Tersane's and Weihaiwei's hulls from 1920 without rams. 319 cases' SVGs, one
+  sprite.json (`impetuoso`, a larger turret canvas). The profile is as it was.
 
 ## Layout
 

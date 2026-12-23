@@ -510,7 +510,7 @@ public static class SideArt
 
     /// <summary>What a look puts on an armoured turret's roof, seen from the side: (from, to) along the turret in units
     /// of its radius (+ toward the face), how tall in units of its height, and rounded (a cupola) or square (a hood).
-    /// The plan's hoods and cupolas (TurretArt) at the same places.</summary>
+    /// </summary>
     static readonly Dictionary<string, (double A, double B, double H, bool Round)[]> Roofs = new(StringComparer.Ordinal)
     {
         ["standard"] = [(0.2, 0.42, 0.12, false)],
@@ -522,6 +522,81 @@ public static class SideArt
         ["quadruple"] = [(0.18, 0.5, 0.12, false), (-0.85, -0.67, 0.1, false)],
         ["drum"] = [(0.42, 0.62, 0.12, false)],
     };
+
+    /// <summary>The profile's own outlines of an armoured (bb) turret by its look's `turrets` (the plan's are TurretShape's), in units of r: (body outline, rangefinder parts, front
+    /// face x, front face half-width). Drawing only: the hitbox keeps Geometry.TurretShapesOf, and each outline stays
+    /// close to it. The rangefinder's ears or bar only with a rangefinder (rangefinderM, its base): in the look's style,
+    /// reaching the hitbox bar's ends (the base + 0.5 m); a Victorian drum's sighting hoods are dressing, always.</summary>
+    static (List<Pt> Body, List<List<Pt>> Parts, double Xf, double Hf) LookTurretBody(string look, double r, double rangefinderM = 0)
+    {
+        var (body, parts, xf, hf) = LookTurretShape(look, r);
+        if (look == "drum")
+            return (body, parts, xf, hf);
+        if (!(rangefinderM > 0))
+            return (body, [], xf, hf);
+        // stretch each part across: its outer edge at the bar's end, its own width kept
+        double end = rangefinderM / 2 + 0.25;
+        var scaled = parts.Select(p =>
+        {
+            double y0 = p.Min(q => q.Y), y1 = p.Max(q => q.Y);
+            bool across = y0 < 0 && y1 > 0;
+            return p.Select(q => across ? q with { Y = q.Y / Math.Max(-y0, y1) * end }
+                : q with { Y = Math.Sign(q.Y) * (end - (Math.Max(Math.Abs(y0), Math.Abs(y1)) - Math.Abs(q.Y))) }).ToList();
+        }).ToList();
+        return (body, scaled, xf, hf);
+    }
+
+    static (List<Pt> Body, List<List<Pt>> Parts, double Xf, double Hf) LookTurretShape(string look, double r)
+    {
+        // top: points from the front centreline round the port side (y < 0) to the rear
+        List<Pt> Mirror(IEnumerable<(double X, double Y)> top)
+        {
+            var t = top.ToList();
+            return [.. t.Select(p => new Pt(p.X * r, p.Y * r)), .. Enumerable.Reverse(t).Select(p => new Pt(p.X * r, -p.Y * r))];
+        }
+
+        List<List<Pt>> Ears(double x0, double x1, double y0, double y1, double rad = 0.0) =>
+        [
+            Geometry.RrectPolygon(x0 * r, y0 * r, x1 * r, y1 * r, rad * r, rad * r, seg: 4),
+            Geometry.RrectPolygon(x0 * r, -y1 * r, x1 * r, -y0 * r, rad * r, rad * r, seg: 4),
+        ];
+
+        IEnumerable<(double, double)> Rear(double cx, double rx, double ry, int step) =>
+            Enumerable.Range(0, 90 / step + 1).Select(i => i * step)
+                .Select(a => (cx - rx * Math.Sin(double.DegreesToRadians(a)), -ry * Math.Cos(double.DegreesToRadians(a))));
+
+        List<Pt> Drum(double cx, double rr) =>
+            [.. Enumerable.Range(0, 36).Select(i => new Pt((cx + rr * Math.Cos(double.DegreesToRadians(i * 10))) * r, rr * Math.Sin(double.DegreesToRadians(i * 10)) * r))];
+
+        switch (look)
+        {
+            case "slab":       // boxy, slab-sided, rangefinder hoods on the rear corners
+                return (Geometry.RrectPolygon(-0.95 * r, -0.82 * r, 0.86 * r, 0.82 * r, 0.32 * r, 0.5 * r),
+                    Ears(-0.72, -0.5, -1.0, -0.7), 0.86 * r, 0.6 * r);
+            case "round":      // flat face, straight cheeks, a rounded rear; a long rangefinder right across
+                return (Mirror(new[] { (0.84, -0.5), (0.45, -0.84) }.Concat(Rear(-0.05, 0.92, 0.9, 10))),
+                    [Geometry.RrectPolygon(-0.6 * r, -1.08 * r, -0.42 * r, 1.08 * r, 0.09 * r, 0.09 * r, seg: 4)], 0.84 * r, 0.5 * r);
+            case "classic":    // straight sides into a semicircular rear
+                return (Mirror(new[] { (0.86, -0.62), (0.76, -0.8) }.Concat(Rear(-0.18, 0.8, 0.8, 10))),
+                    Ears(-0.64, -0.46, -1.0, 1.0)[..1], 0.86 * r, 0.62 * r);
+            case "faceted":    // angled cheeks and rear corners, flat sides
+                return (Mirror([(0.86, -0.52), (0.58, -0.86), (-0.78, -0.86), (-0.95, -0.62), (-0.95, 0.0)]),
+                    Ears(-0.6, -0.44, -0.98, -0.8), 0.86 * r, 0.52 * r);
+            case "drum":       // a Victorian round turret: a drum with sighting hoods standing out at the rear sides
+                return (Drum(-0.05, 0.9), Ears(-0.55, -0.35, -0.98, -0.72, 0.08), 0.85 * r, 0.0);
+            case "hooded":     // an open Victorian barbette ring, the guns under a pear-shaped hood on the turntable
+                return (Drum(-0.05, 0.93), [], 0.88 * r, 0.0);
+            case "lancia":     // long and narrow: a wedge prow of a face, flat sides, a rounded bustle; rangefinder across
+                return (Mirror(new[] { (0.96, 0.0), (0.84, -0.42), (0.5, -0.82) }.Concat(Rear(-0.6, 0.36, 0.82, 15))),
+                    [Geometry.RrectPolygon(-0.64 * r, -1.04 * r, -0.46 * r, 1.04 * r, 0.07 * r, 0.07 * r, seg: 4)], 0.9 * r, 0.0);
+            case "champignon": // a French drum under an overhanging mushroom roof, a conical sighting hood on top
+                return (Drum(-0.05, 0.95), [], 0.9 * r, 0.0);
+            case "quadruple":  // a wide flat face, chamfered front corners, a tapering rear; two halves for four guns
+                return (Mirror([(0.86, -0.68), (0.7, -0.86), (-0.5, -0.86), (-0.95, -0.45), (-0.95, 0.0)]),
+                    Ears(-0.62, -0.46, -1.02, -0.84), 0.86 * r, 0.68 * r);
+        }
+        throw new ArgumentException($"unknown turret look '{look}'");
+    }
 
     /// <summary>A gun mount at its rest bearing: the gunhouse in the look's way, its face toward the barrels, and the
     /// barrels from the face to the muzzles (side by side, they show as one).</summary>
@@ -541,7 +616,7 @@ public static class SideArt
         double front = f > 0 ? b.X1 : b.X0, back = f > 0 ? b.X0 : b.X1;
         if (t.Shape == "bb" && look != "standard" && !beam)
         {
-            var (pts, _, _, _) = TurretArt.LookTurretBody(look, r);
+            var (pts, _, _, _) = LookTurretBody(look, r);
             (front, back) = (m.X + f * pts.Max(p => p.X), m.X + f * pts.Min(p => p.X));
         }
         double len = Math.Abs(front - back), xc = (front + back) / 2;
@@ -624,7 +699,7 @@ public static class SideArt
         if (look == "drum")   // the roof's lip
             o.Add(P.Ln(new PathNode(Rect(Math.Min(front, back) - 0.08, Math.Max(front, back) + 0.08, b.Top - 0.12 * h, b.Top)).Fill(Painter.Shade(col, 1.1)), 0.7));
         // rangefinder ears stand out at the turret's sides near the rear: seen across, a box on the side
-        var parts = look == "standard" ? Geometry.TurretShapesOf(t).Parts : TurretArt.LookTurretBody(look, r, t.RangefinderM ?? 0).Parts;
+        var parts = look == "standard" ? Geometry.TurretShapesOf(t).Parts : LookTurretBody(look, r, t.RangefinderM ?? 0).Parts;
         foreach (var part in parts.Where(p => p.Min(q => q.Y) < 0).Take(1))
         {
             double xa = Math.Min(m.X + f * part.Min(q => q.X), m.X + f * part.Max(q => q.X)), xb = Math.Max(m.X + f * part.Min(q => q.X), m.X + f * part.Max(q => q.X));

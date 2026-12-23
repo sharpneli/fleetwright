@@ -15,10 +15,10 @@
 //                "funnel_band" and "steel_line")
 //     by_style   further overrides for one style (merchant, planing, ...), applied over that style's own
 //                STYLE_PALETTES entry: a merchant keeps its merchant colours unless the look says otherwise
-//     turrets    how armoured (bb) turrets are drawn: "standard", "slab", "round", "classic", "faceted", "drum",
-//                "hooded" (an open Victorian barbette with a hood over the guns), "lancia" (long, a wedge face),
-//                "champignon" (a drum under a mushroom roof) or "quadruple" (wide, split in two halves for four guns)
-//                (TurretArt.Build). The outline stays close to the hitbox shape (Geometry.TurretShapesOf).
+//     turrets    how the profile (SideArt) draws armoured (bb) turrets: "standard", "slab", "round", "classic", "faceted",
+//                "drum", "hooded" (an open Victorian barbette with a hood over the guns), "lancia" (long, a wedge face),
+//                "champignon" (a drum under a mushroom roof) or "quadruple" (wide, split in two halves for four guns).
+//                Seen from above they take their shape from turret_shapes below
 //     shapes     drawing variations (Painter, HullArt). A look draws the physical parts its own way, at most a
 //                little over or under their hitboxes; it never moves them. The hull's bow and stern are hull_ends below:
 //                  funnel   "box", "oval" or "capped" (default: stadium)
@@ -77,7 +77,8 @@
 // All colours live here: the design side (shipdesign, styles) has none.
 //
 // To add a look: add an era entry under a navy in NAVIES (a new navy or era also goes in NAVIES or ERAS), often
-// just a "from" and a few nudges. A new turret style also needs a branch in TurretArt.LookTurretBody and TurretArt.Build.
+// just a "from" and a few nudges. Give a new navy its hull_ends and
+// turret_shapes too; a new turret shape is an entry in TurretShape.All.
 {
   // The renderer's base colours: a WWII haze-grey scheme
   "default_palette": {
@@ -169,12 +170,30 @@
     "toulon": {"victorian": ["ram", "canoe"], "great_war": ["bluff", "canoe"], "treaty": ["atlantic", "transom"], "wwii": ["atlantic", "transom"], "cold_war": ["atlantic", "transom"]},
     "la_spezia": {"victorian": ["ram", "oval"], "great_war": ["ram", "oval"], "treaty": ["clipper", "broad"], "wwii": ["clipper", "broad"], "cold_war": ["clipper", "transom"]},
     "kronstadt": {"victorian": ["ram", "canoe"], "*": ["spoon", "canoe"]},
-    "pola": {"*": ["ram", "oval"]},
+    "pola": {"victorian": ["ram", "oval"], "great_war": ["ram", "oval"], "treaty": ["clipper", "oval"], "wwii": ["atlantic", "round"], "cold_war": ["clipper", "transom"]},
     "karlskrona": {"*": ["spoon", "round"]},
     "suomenlinna": {"*": ["spoon", "round"]},
-    "weihaiwei": {"*": ["ram", "round"]},
-    "ferrol": {"*": ["ram", "round"]},
-    "tersane": {"*": ["ram", "round"]}
+    "weihaiwei": {"victorian": ["ram", "round"], "great_war": ["ram", "round"], "treaty": ["straight", "oval"], "wwii": ["clipper", "round"], "cold_war": ["clipper", "transom"]},
+    "ferrol": {"victorian": ["ram", "round"], "great_war": ["plough", "round"], "treaty": ["straight", "oval"], "wwii": ["bluff", "round"], "cold_war": ["clipper", "transom"]},
+    "tersane": {"victorian": ["ram", "round"], "great_war": ["ram", "round"], "treaty": ["straight", "round"], "wwii": ["clipper", "round"], "cold_war": ["clipper", "transom"]}
+  },
+  // Armoured turrets seen from above, by navy and era ("*": the rest): names in TurretShape.cs. (A look's own "turrets" is the
+  // profile's drawing of them)
+  "turret_shapes": {
+    "generic": {"victorian": "drum", "*": "plain"},
+    "portsmouth": {"victorian": "drum", "great_war": "horseshoe", "*": "box"},
+    "kiel": {"victorian": "hexagon", "great_war": "hexagon", "*": "facet"},
+    "brooklyn": {"victorian": "oval", "great_war": "slab", "treaty": "slab", "*": "longslab"},
+    "kure": {"victorian": "egg", "great_war": "egg", "*": "octagon"},
+    "toulon": {"victorian": "mushroom", "*": "twin"},
+    "la_spezia": {"victorian": "barbette", "great_war": "oval", "*": "wedge"},
+    "kronstadt": {"*": "pill"},
+    "pola": {"*": "spade"},
+    "karlskrona": {"victorian": "drum", "*": "shield"},
+    "suomenlinna": {"*": "shield"},
+    "weihaiwei": {"victorian": "drum", "great_war": "horseshoe", "cold_war": "pill", "*": "plain"},
+    "ferrol": {"victorian": "drum", "great_war": "horseshoe", "*": "box"},
+    "tersane": {"victorian": "drum", "great_war": "hexagon", "*": "oval"}
   },
   // A style's own, whatever the navy; {}: the hull as designed
   "style_hull_ends": {
