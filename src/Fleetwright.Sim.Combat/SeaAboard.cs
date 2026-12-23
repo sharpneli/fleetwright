@@ -14,7 +14,7 @@ namespace Fleetwright.Sim.Combat;
 public static class SeaAboard
 {
     /// <summary>The variances at a sea step's values (<see cref="SeaMotion"/>) on the world's sea.</summary>
-    public static void Work(SimSettings s, RollSea sea, SeaMotion m) =>
+    public static void Work(SimSettings s, RollSea sea, SeaView m) =>
         sea.Relative(m.HeadingDeg, m.SpeedMs, Hull(s, m.Class!, m.Gm), m.X, m.Y, m.M0, m.M2);
 
     public const double Gravity = 9.81;
@@ -111,26 +111,39 @@ public static class SeaAboard
     public static double Out(double rate, double clearS) => rate > 0 ? 1 - Math.Exp(-rate * clearS) : 0;
 }
 
-/// <summary>A ship's sea (<see cref="SeaAboard"/>): her class's points (<see cref="SeaAboard.Place"/>) and the variances of the
-/// sea's height against each and of its rate (<see cref="RollSea.Relative"/>), worked out at the step's heading, speed and GM
-/// share (<see cref="Key"/>: the sea's and the step's). Made as she spawns, its arrays her class's; the gunnery keeps it.</summary>
-public sealed class SeaMotion
+/// <summary>A ship's sea (<see cref="SeaAboard"/>): the step's heading, speed and GM share it was last worked out at
+/// (<see cref="Key"/>: the sea's and the step's; -1 never), her row's; her points beside it (<see cref="SeaView"/>).</summary>
+public struct SeaMotion
 {
     public ShipClass? Class;
-    public long Key = -1;
+    public long Key;
     public int Stamp;
-    public double HeadingDeg, SpeedMs, Gm = 1;
-    public double[] X = [], Y = [], M0 = [], M2 = [];
+    public double HeadingDeg, SpeedMs, Gm;
+}
 
-    public void Reset(ShipClass cls)
+/// <summary>A ship's sea as the store hands it out (<see cref="CombatStore.Sea"/>), read and written through: her row's
+/// (<see cref="SeaMotion"/>), and her class's points (<see cref="SeaAboard.Place"/>) with the variances of the sea's height
+/// against each and of its rate (<see cref="RollSea.Relative"/>), four runs one after another. Not kept across a spawn.</summary>
+public readonly ref struct SeaView
+{
+    readonly ref SeaMotion at;
+    readonly Span<double> points;
+
+    internal SeaView(ref SeaMotion at, Span<double> points)
     {
-        int n = SeaAboard.Points(cls);
-        if (X.Length != n)
-            (X, Y, M0, M2) = (new double[n], new double[n], new double[n], new double[n]);
-        (Class, Key, Stamp, Gm) = (cls, -1, 0, 1);
-        Array.Clear(M0);
-        Array.Clear(M2);
-        Array.Clear(Y);
-        SeaAboard.Place(cls, X, Y);
+        this.at = ref at;
+        this.points = points;
     }
+
+    public ShipClass? Class => at.Class;
+    public ref long Key => ref at.Key;
+    public ref int Stamp => ref at.Stamp;
+    public ref double HeadingDeg => ref at.HeadingDeg;
+    public ref double SpeedMs => ref at.SpeedMs;
+    public ref double Gm => ref at.Gm;
+    int N => points.Length / 4;
+    public Span<double> X => points[..N];
+    public Span<double> Y => points.Slice(N, N);
+    public Span<double> M0 => points.Slice(2 * N, N);
+    public Span<double> M2 => points.Slice(3 * N, N);
 }

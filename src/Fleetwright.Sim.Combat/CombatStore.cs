@@ -21,6 +21,8 @@ public struct MountState
     /// load ordered when they loaded), so it fires the magazine order's next (<see cref="CombatStore.FiresNext"/>).</summary>
     public int InGuns;
     public double Stiff, Ready;
+    /// <summary>Whether it's an illuminating mount (docs/battle/night.md Q5): out of its battery's salvos, firing star shell.</summary>
+    public bool Illuminating;
 }
 
 /// <summary>A torpedo launcher's state (docs/battle/fighting.md 4.6): the torpedoes in its tubes, the spares it carries
@@ -42,37 +44,49 @@ public readonly record struct CarriedCorrection(bool Known, double RangeShare, d
 /// salvo's flight, the spot's delay and the wait's margin, or its reload if longer: a ladder's salvos go in one).</summary>
 public readonly record struct RangingRecord(long StartMs, int Ranged, double OpenS, double Cycles);
 
-/// <summary>Each ship's combat columns beside its <see cref="ShipStore"/> (docs/battle/fighting.md "Where it lives"):
-/// its mounts' state, made at spawn and sized by the class, how many of its batteries are engaged and on what. Reached through
-/// <see cref="ShipState"/>'s accessors and the gunnery system; and its condition (the damage system's, 4.3a).</summary>
+/// <summary>A battery of a ship's as its ship keeps it: what it's engaged on (an entity, 0 none), the load ordered (its
+/// kind + 1, 0 the magazine order), and the gunnery's word on it for the captains: whether its fire control made its target
+/// out at its last second (docs/battle/night.md Q4, a searchlight on a target the guns can't see) and whether it fires for
+/// effect at the second (docs/battle/balance.md BL1q, holding course for the guns), neither world state (the gunnery's own
+/// copy is); its record of ranging (BL1ae) and what its spots learnt of its own ballistics, carried to its next target
+/// (BL1ad).</summary>
+struct BatteryState
+{
+    public int Target;
+    public byte Ordered;
+    public bool Sees, Effect;
+    public RangingRecord Ranging;
+    public CarriedCorrection Carried;
+}
+
+/// <summary>Each ship's combat rows beside its <see cref="ShipStore"/> (docs/battle/fighting.md "Where it lives"): tables of
+/// mounts, batteries, launchers and rounds over every ship (docs/battle/storage.md), a ship's rows together, taken at her
+/// spawn by her class, and where they start in her own row. Reached through <see cref="ShipState"/>'s accessors and the
+/// gunnery system; and its condition (the damage system's, 4.3a).</summary>
 public sealed class CombatStore
 {
-    MountState[]?[] mounts = [];
-    Loadout?[] loadouts = [];
-    int[]?[] loadRounds = [];
-    byte[]?[] ordered = [];   // by battery, the load ordered: its kind + 1, 0 the magazine order
-    LauncherState[]?[] launchers = [];
+    readonly RunTable<MountState> mounts = new(256);
+    readonly RunTable<BatteryState> batteries = new(64);
+    readonly RunTable<LauncherState> launchers = new(64);
+    readonly RunTable<int> rounds = new(512);      // by a mount's load, the loadout's order
+    readonly RunTable<double> seaPoints = new(1024);   // four runs a ship (SeaView)
+
+    /// <summary>A ship's own row: where hers start in each table and how many (the class's; the rounds her loadout's), and
+    /// what's hers whole.</summary>
+    struct Row
+    {
+        public int Mounts, MountN, Batteries, BatteryN, Launchers, LauncherN, Rounds, RoundN, SeaPoints, SeaPointN;
+        public bool Moved;
+        public Loadout? Loadout;
+        public long FiredMs;     // when any of her guns last fired (docs/battle/crew.md N5b: what an observer may see)
+        public double FlashCd;   // her latest salvo's flash, the mounts fired at that ms together (docs/battle/night.md Q2), cd
+        public long FlashMs;     // and when
+        public SeaMotion Sea;
+    }
+
+    Row[] rows = [];
+    int[] engaged = [];   // how many of her batteries are: a column of its own, swept over the ships
     ShipCondition?[] conditions = [];
-    SeaMotion?[] seas = [];
-    int[]?[] targets = [];
-    // by battery, whether its fire control made its target out at its last second (the gunnery's, for the captains:
-    // docs/battle/night.md Q4, a searchlight on a target the guns can't see); not world state, the gunnery's own copy is
-    bool[]?[] sees = [];
-    // by battery, whether it fires for effect at the second (the gunnery's, for the captains: docs/battle/balance.md
-    // BL1q, holding course for the guns); not world state, as sees
-    bool[]?[] effect = [];
-    // by battery, what its spots learnt of its own ballistics, carried to its next target (the gunnery's, BL1ad)
-    CarriedCorrection[]?[] carried = [];
-    // by battery, its record of ranging (the gunnery's, for the captains: BL1ae)
-    RangingRecord[]?[] ranging = [];
-    // by mount, whether it's an illuminating mount (docs/battle/night.md Q5): out of its battery's salvos, firing star shell
-    bool[]?[] illuminating = [];
-    int[] engaged = [];
-    bool[] moved = [];
-    long[] firedMs = [];   // by slot: when any of her guns last fired (docs/battle/crew.md N5b: what an observer may see)
-    // by slot: her latest salvo's flash, the mounts fired at that ms together (docs/battle/night.md Q2), cd and when
-    double[] flashCd = [];
-    long[] flashMs = [];
     // a class's mount types' flash, cd a gun (MuzzleFlash.EffectiveCd over its guns): filled at a class's first salvo
     readonly Dictionary<ShipClass, double[]> flashOf = new(ReferenceEqualityComparer.Instance);
 
@@ -81,33 +95,27 @@ public sealed class CombatStore
 
     internal void Spawn(int slot, ShipClass cls, long ms)
     {
-        if (slot >= mounts.Length)
+        if (slot >= rows.Length)
         {
-            int n = Math.Max(slot + 1, Math.Max(16, mounts.Length * 2));
-            Array.Resize(ref mounts, n);
-            Array.Resize(ref loadouts, n);
-            Array.Resize(ref loadRounds, n);
-            Array.Resize(ref ordered, n);
-            Array.Resize(ref launchers, n);
+            int n = Math.Max(slot + 1, Math.Max(16, rows.Length * 2));
+            Array.Resize(ref rows, n);
             Array.Resize(ref conditions, n);
-            Array.Resize(ref seas, n);
-            Array.Resize(ref targets, n);
-            Array.Resize(ref sees, n);
-            Array.Resize(ref effect, n);
-            Array.Resize(ref carried, n);
-            Array.Resize(ref ranging, n);
-            Array.Resize(ref illuminating, n);
             Array.Resize(ref engaged, n);
-            Array.Resize(ref moved, n);
-            Array.Resize(ref firedMs, n);
-            Array.Resize(ref flashCd, n);
-            Array.Resize(ref flashMs, n);
         }
-        var m = mounts[slot];
-        if (m == null || m.Length != cls.Mounts.Length)
-            mounts[slot] = m = new MountState[cls.Mounts.Length];
-        (flashCd[slot], flashMs[slot]) = (0, 0);
+        // the last ship's rows in this slot go back, hers are taken: the same ones, for one of the same class
+        ref var r = ref rows[slot];
+        mounts.Give(r.Mounts, r.MountN);
+        batteries.Give(r.Batteries, r.BatteryN);
+        launchers.Give(r.Launchers, r.LauncherN);
+        rounds.Give(r.Rounds, r.RoundN);
+        seaPoints.Give(r.SeaPoints, 4 * r.SeaPointN);
+        r = new Row { MountN = cls.Mounts.Length, BatteryN = cls.Batteries.Length, LauncherN = cls.Launchers.Length, SeaPointN = SeaAboard.Points(cls) };
+        r.Mounts = mounts.Take(r.MountN);
+        r.Batteries = batteries.Take(r.BatteryN);
+        r.Launchers = launchers.Take(r.LauncherN);
+        r.SeaPoints = seaPoints.Take(4 * r.SeaPointN);
         FlashTable(cls);   // her class's flashes worked out at her coming, never at a salvo (nothing in a step allocates)
+        var m = Mounts(slot);
         for (int i = 0; i < m.Length; i++)
         {
             ref readonly var row = ref cls.Mounts[i];
@@ -119,63 +127,38 @@ public sealed class CombatStore
             };
         }
         Fill(slot, cls.Loadout);
-        var l = launchers[slot];
-        if (l == null || l.Length != cls.Launchers.Length)
-            launchers[slot] = l = new LauncherState[cls.Launchers.Length];
+        var l = Launchers(slot);
         for (int i = 0; i < l.Length; i++)
         {
             ref readonly var row = ref cls.Launchers[i];
             int loaded = Math.Min(row.Tubes, row.Torpedoes);
             l[i] = new LauncherState { Loaded = loaded, Spare = row.Torpedoes - loaded, LoadedMs = ms };
         }
+        foreach (ref var b in Batteries(slot))
+            b.Ranging = new RangingRecord(-1, 0, 0, 0);
         (conditions[slot] ??= new ShipCondition()).Reset(cls);
-        (seas[slot] ??= new SeaMotion()).Reset(cls);
-        var t = targets[slot];
-        if (t == null || t.Length != cls.Batteries.Length)
-            targets[slot] = t = new int[cls.Batteries.Length];
-        Array.Clear(t);
-        var sw = sees[slot];
-        if (sw == null || sw.Length != cls.Batteries.Length)
-            sees[slot] = new bool[cls.Batteries.Length];
-        else
-            Array.Clear(sw);
-        var ew = effect[slot];
-        if (ew == null || ew.Length != cls.Batteries.Length)
-            effect[slot] = new bool[cls.Batteries.Length];
-        else
-            Array.Clear(ew);
-        var cw = carried[slot];
-        if (cw == null || cw.Length != cls.Batteries.Length)
-            carried[slot] = new CarriedCorrection[cls.Batteries.Length];
-        else
-            Array.Clear(cw);
-        var rw = ranging[slot];
-        if (rw == null || rw.Length != cls.Batteries.Length)
-            ranging[slot] = rw = new RangingRecord[cls.Batteries.Length];
-        rw.AsSpan().Fill(new RangingRecord(-1, 0, 0, 0));
-        var il = illuminating[slot];
-        if (il == null || il.Length != cls.Mounts.Length)
-            illuminating[slot] = new bool[cls.Mounts.Length];
-        else
-            Array.Clear(il);
-        var o = ordered[slot];
-        if (o == null || o.Length != cls.Batteries.Length)
-            ordered[slot] = new byte[cls.Batteries.Length];
-        else
-            Array.Clear(o);
+        r.Sea = new SeaMotion { Class = cls, Key = -1, Gm = 1 };
+        var sea = Sea(slot);
+        SeaAboard.Place(cls, sea.X, sea.Y);
         engaged[slot] = 0;
-        moved[slot] = false;
-        firedMs[slot] = 0;
-        (flashCd[slot], flashMs[slot]) = (0, 0);
     }
+
+    Span<BatteryState> Batteries(int slot) => batteries.Run(rows[slot].Batteries, rows[slot].BatteryN);
+
+    Span<LauncherState> Launchers(int slot) => launchers.Run(rows[slot].Launchers, rows[slot].LauncherN);
+
+    ref BatteryState Battery(int slot, int battery) => ref Batteries(slot)[battery];
+
+    /// <summary>Whether a slot has a battery of this number (a class without it, or a slot no ship has had, hasn't).</summary>
+    bool Has(int slot, int battery) => slot < rows.Length && battery < rows[slot].BatteryN;
 
     /// <summary>When any of a ship's guns last fired (world ms, 0: never): the sightings read it for a salvo of hers seen
     /// (docs/battle/crew.md N5b).</summary>
-    public long LastFired(int slot) => slot < firedMs.Length ? firedMs[slot] : 0;
+    public long LastFired(int slot) => slot < rows.Length ? rows[slot].FiredMs : 0;
 
     /// <summary>Her latest salvo's flash (docs/battle/night.md Q2): every mount that fired at that moment, as a steady
     /// light to the eye (cd, <see cref="MuzzleFlash.EffectiveCd"/> by the guns fired), and when (world ms; 0, 0: none).</summary>
-    public (double Cd, long Ms) LastFlash(int slot) => slot < flashMs.Length ? (flashCd[slot], flashMs[slot]) : (0, 0);
+    public (double Cd, long Ms) LastFlash(int slot) => slot < rows.Length ? (rows[slot].FlashCd, rows[slot].FlashMs) : (0, 0);
 
     /// <summary>A mount type's flash a gun, cd (a mount without a charge has none).</summary>
     double FlashPerGun(ShipClass cls, int mount) => FlashTable(cls)[cls.Mounts[mount].Type];
@@ -206,14 +189,14 @@ public sealed class CombatStore
 
     /// <summary>A ship's loadout (docs/battle/shells-armour-damage.md S5): her class's own unless she was given another.
     /// What her guns fire, her rounds by load and the matchup's judgement of her read it.</summary>
-    public Loadout Loadout(int slot) => loadouts[slot]!;
+    public Loadout Loadout(int slot) => rows[slot].Loadout!;
 
     /// <summary>A ship takes another loadout of her class, her magazines filled with it: only while she has fired nothing
     /// of the one she has (in port; until the campaign's ports, at spawn). False, and nothing changed, otherwise.</summary>
     public bool Load(int slot, Loadout l)
     {
-        var now = loadouts[slot]!;
-        if (!ReferenceEquals(l.Class, now.Class) || !now.LoadRounds.SequenceEqual(loadRounds[slot]))
+        var now = rows[slot].Loadout!;
+        if (!ReferenceEquals(l.Class, now.Class) || !now.LoadRounds.SequenceEqual(Rounds(slot)))
             return false;
         Fill(slot, l);
         return true;
@@ -221,33 +204,42 @@ public sealed class CombatStore
 
     void Fill(int slot, Loadout l)
     {
-        loadouts[slot] = l;
-        var lr = loadRounds[slot];
-        if (lr == null || lr.Length != l.LoadRounds.Length)
-            loadRounds[slot] = lr = new int[l.LoadRounds.Length];
-        l.LoadRounds.CopyTo(lr);
+        ref var r = ref rows[slot];
+        r.Loadout = l;
+        if (r.RoundN != l.LoadRounds.Length)
+        {
+            rounds.Give(r.Rounds, r.RoundN);
+            (r.Rounds, r.RoundN) = (rounds.Take(l.LoadRounds.Length), l.LoadRounds.Length);
+        }
+        l.LoadRounds.CopyTo(Rounds(slot));
     }
 
+    Span<int> Rounds(int slot) => rounds.Run(rows[slot].Rounds, rows[slot].RoundN);
+
     /// <summary>The ship (entity) a ship's battery is engaged on, 0 for none.</summary>
-    public int Target(int slot, int battery) => targets[slot] is { } t && battery < t.Length ? t[battery] : 0;
+    public int Target(int slot, int battery) => Has(slot, battery) ? Battery(slot, battery).Target : 0;
 
     /// <summary>A ship's condition (docs/battle/fighting.md 4.3a): its parts, cells and what it can still do.</summary>
     public ShipCondition Condition(int slot) => conditions[slot]!;
 
     /// <summary>The sea's motion against a ship's points (docs/battle/error-sources.md ES4), as the gunnery last worked it
     /// out.</summary>
-    public SeaMotion Sea(int slot) => seas[slot]!;
+    public SeaView Sea(int slot)
+    {
+        ref var r = ref rows[slot];
+        return new SeaView(ref r.Sea, seaPoints.Run(r.SeaPoints, 4 * r.SeaPointN));
+    }
 
     /// <summary>A ship's mounts (the class's order).</summary>
-    public Span<MountState> Mounts(int slot) => mounts[slot];
+    public Span<MountState> Mounts(int slot) => mounts.Run(rows[slot].Mounts, rows[slot].MountN);
 
-    public ref MountState Mount(int slot, int mount) => ref mounts[slot]![mount];
+    public ref MountState Mount(int slot, int mount) => ref Mounts(slot)[mount];
 
     /// <summary>A ship's torpedo launcher (the class's Launchers) as it is at a time: its tubes loaded again from its
     /// spares once their time has come (read only: the store keeps it as it was last fired).</summary>
     public LauncherState Launcher(int slot, int launcher, in LauncherRow row, long ms)
     {
-        var l = launchers[slot]![launcher];
+        var l = Launchers(slot)[launcher];
         if (l.Spare > 0 && l.Loaded < row.Tubes && ms >= l.LoadedMs)
         {
             int n = Math.Min(row.Tubes - l.Loaded, l.Spare);
@@ -259,7 +251,7 @@ public sealed class CombatStore
     /// <summary>A launcher fired n torpedoes now: its tubes load again from its spares after its reload.</summary>
     public void Launched(int slot, int launcher, in LauncherRow row, int n, long ms)
     {
-        ref var l = ref launchers[slot]![launcher];
+        ref var l = ref Launchers(slot)[launcher];
         l = Launcher(slot, launcher, row, ms);
         (l.Loaded, l.FiredMs) = (Math.Max(l.Loaded - n, 0), ms);
         if (l.Spare > 0)
@@ -267,13 +259,13 @@ public sealed class CombatStore
         var w = conditions[slot]!.Warheads;
         w[launcher] = Math.Min(w[launcher], l.Loaded + l.Spare);   // the warheads aboard go with them (docs/battle/explosions.md EX6c)
         Touched = true;
-        moved[slot] = true;
+        rows[slot].Moved = true;
     }
 
     /// <summary>A launcher's warheads went off or burned aboard (docs/battle/explosions.md EX6c): nothing left to fire.</summary>
     public void Spent(int slot, int launcher)
     {
-        ref var l = ref launchers[slot]![launcher];
+        ref var l = ref Launchers(slot)[launcher];
         (l.Loaded, l.Spare) = (0, 0);
         conditions[slot]!.Warheads[launcher] = 0;
         Touched = true;
@@ -285,61 +277,63 @@ public sealed class CombatStore
     /// <summary>A ship's battery engaged on a ship (an entity), or freed (0).</summary>
     public void Engage(int slot, int battery, int target)
     {
-        ref int t = ref targets[slot]![battery];
-        engaged[slot] = Math.Max(engaged[slot] + (target != 0 ? 1 : 0) - (t != 0 ? 1 : 0), 0);
-        t = target;
-        sees[slot]![battery] = false;
-        effect[slot]![battery] = false;
+        ref var b = ref Battery(slot, battery);
+        engaged[slot] = Math.Max(engaged[slot] + (target != 0 ? 1 : 0) - (b.Target != 0 ? 1 : 0), 0);
+        (b.Target, b.Sees, b.Effect) = (target, false, false);
     }
 
     /// <summary>Whether an engaged battery's fire control made its target out at its last second (docs/battle/night.md Q4).</summary>
-    public bool Sees(int slot, int battery) => sees[slot] is { } s && battery < s.Length && s[battery];
+    public bool Sees(int slot, int battery) => Has(slot, battery) && Battery(slot, battery).Sees;
 
     /// <summary>The gunnery's word on whether a battery's fire control makes its target out (each its own element: its
     /// batteries' seconds may run on different workers).</summary>
-    public void SetSees(int slot, int battery, bool value) => sees[slot]![battery] = value;
+    public void SetSees(int slot, int battery, bool value) => Battery(slot, battery).Sees = value;
 
     /// <summary>Whether a battery fires for effect at the second, paced or not (docs/battle/balance.md BL1q: its captain
     /// holds his course for it; a battery holding fire doesn't).</summary>
-    public bool FiresForEffect(int slot, int battery) => effect[slot] is { } e && battery < e.Length && e[battery];
+    public bool FiresForEffect(int slot, int battery) => Has(slot, battery) && Battery(slot, battery).Effect;
 
     /// <summary>The gunnery's word on whether a battery fires for effect (each its own element, as <see cref="SetSees"/>).</summary>
-    public void SetFiresForEffect(int slot, int battery, bool value) => effect[slot]![battery] = value;
+    public void SetFiresForEffect(int slot, int battery, bool value) => Battery(slot, battery).Effect = value;
 
     /// <summary>What a battery carries to its next target of its own ballistics (docs/battle/balance.md BL1ad).</summary>
-    public CarriedCorrection Carried(int slot, int battery) => carried[slot] is { } c && battery < c.Length ? c[battery] : default;
+    public CarriedCorrection Carried(int slot, int battery) => Has(slot, battery) ? Battery(slot, battery).Carried : default;
 
     /// <summary>The gunnery's word on what a battery's spots learnt of its ballistics, as an engagement of it ends.</summary>
-    public void Carry(int slot, int battery, CarriedCorrection value) => carried[slot]![battery] = value;
+    public void Carry(int slot, int battery, CarriedCorrection value) => Battery(slot, battery).Carried = value;
 
     /// <summary>A battery's record of ranging (docs/battle/balance.md BL1ae).</summary>
-    public RangingRecord Ranging(int slot, int battery) => ranging[slot] is { } r && battery < r.Length ? r[battery] : new(-1, 0, 0, 0);
+    public RangingRecord Ranging(int slot, int battery) => Has(slot, battery) ? Battery(slot, battery).Ranging : new(-1, 0, 0, 0);
 
     /// <summary>The gunnery's word that a battery's engagement began.</summary>
-    public void Began(int slot, int battery, long ms) => ranging[slot]![battery] = ranging[slot]![battery] with { StartMs = ms };
+    public void Began(int slot, int battery, long ms)
+    {
+        ref var r = ref Battery(slot, battery).Ranging;
+        r = r with { StartMs = ms };
+    }
 
     /// <summary>The gunnery's word that a battery came to fire for effect: its track settled in this long, s, and it ranged
     /// so many cycles after, each into its means.</summary>
     public void Ranged(int slot, int battery, double openS, double cycles)
     {
-        ref var r = ref ranging[slot]![battery];
+        ref var r = ref Battery(slot, battery).Ranging;
         int n = r.Ranged + 1;
         r = r with { Ranged = n, OpenS = r.OpenS + (openS - r.OpenS) / n, Cycles = r.Cycles + (cycles - r.Cycles) / n };
     }
 
     /// <summary>Whether a mount fires star shell for its ship's illuminating task (docs/battle/night.md Q5), out of its
     /// battery's salvos.</summary>
-    public bool Illuminating(int slot, int mount) => illuminating[slot] is { } m && mount < m.Length && m[mount];
+    public bool Illuminating(int slot, int mount) => slot < rows.Length && mount < rows[slot].MountN && Mounts(slot)[mount].Illuminating;
 
     /// <summary>A mount given the illuminating task, or back to its battery (the star shell system's).</summary>
     public void SetIlluminating(int slot, int mount, bool value)
     {
-        illuminating[slot]![mount] = value;
+        Mounts(slot)[mount].Illuminating = value;
         Touched = true;
     }
 
     /// <summary>Whether a ship's mounts have left their rest (the snapshot sends their bearings only then).</summary>
-    public bool Moved(int slot) => slot < moved.Length && moved[slot];
+    public bool Moved(int slot) => slot < rows.Length && rows[slot].Moved;
 
     // ------------------------------------------------------------------ the analytic mount
 
@@ -369,12 +363,12 @@ public sealed class CombatStore
     /// elevation within its own; whether the bearing is inside the traverse.</summary>
     public bool Order(int slot, int mount, in MountRow m, long ms, double bearingDeg, double elevationDeg)
     {
-        ref var s = ref mounts[slot]![mount];
+        ref var s = ref Mounts(slot)[mount];
         double b = BearingAt(s, m, ms), e = ElevationAt(s, m, ms);
         double to = Into(m, bearingDeg, b);
         (s.TrainMs, s.TrainFrom, s.TrainTo) = (ms, b, to);
         (s.ElevMs, s.ElevFrom, s.ElevTo) = (ms, e, Math.Clamp(elevationDeg, -5, m.MaxElevationDeg));
-        moved[slot] = Touched = true;
+        rows[slot].Moved = Touched = true;
         return Within(m, to, bearingDeg);
     }
 
@@ -382,23 +376,23 @@ public sealed class CombatStore
     /// salvo: the guns fired where they're told, not where they pointed), its train and elevation held there.</summary>
     public void LayNow(int slot, int mount, in MountRow m, long ms, double bearingDeg, double elevationDeg)
     {
-        ref var s = ref mounts[slot]![mount];
+        ref var s = ref Mounts(slot)[mount];
         double to = Into(m, bearingDeg, BearingAt(s, m, ms)), e = Math.Clamp(elevationDeg, -5, m.MaxElevationDeg);
         (s.TrainMs, s.TrainFrom, s.TrainTo) = (ms, to, to);
         (s.ElevMs, s.ElevFrom, s.ElevTo) = (ms, e, e);
-        moved[slot] = Touched = true;
+        rows[slot].Moved = Touched = true;
     }
 
     /// <summary>Orders a torpedo mount to a bearing now (it trains, it doesn't elevate): when it gets there, ms (the
     /// nearer end of its traverse if the bearing is outside it), and whether it's inside it.</summary>
     public bool Train(int slot, int mount, in MountRow m, long ms, double bearingDeg, out long laidMs)
     {
-        ref var s = ref mounts[slot]![mount];
+        ref var s = ref Mounts(slot)[mount];
         double b = BearingAt(s, m, ms);
         double to = Into(m, bearingDeg, b);
         (s.TrainMs, s.TrainFrom, s.TrainTo) = (ms, b, to);
         laidMs = ms + (m.TrainDegS > 0 ? (long)Math.Ceiling(Math.Abs(to - b) / TrainRate(s, m) * 1000) : 0);
-        moved[slot] = Touched = true;
+        rows[slot].Moved = Touched = true;
         return Within(m, to, bearingDeg);
     }
 
@@ -406,7 +400,7 @@ public sealed class CombatStore
     /// bearing so far keeps the rate it had.</summary>
     public void SetStiff(int slot, int mount, in MountRow m, long ms, double stiff)
     {
-        ref var s = ref mounts[slot]![mount];
+        ref var s = ref Mounts(slot)[mount];
         if (s.Stiff == stiff)
             return;
         double b = BearingAt(s, m, ms);
@@ -417,7 +411,7 @@ public sealed class CombatStore
     /// there.</summary>
     public void Stop(int slot, int mount, in MountRow m, long ms)
     {
-        ref var s = ref mounts[slot]![mount];
+        ref var s = ref Mounts(slot)[mount];
         double b = BearingAt(s, m, ms), e = ElevationAt(s, m, ms);
         if (b == s.TrainTo && e == s.ElevTo || !double.IsFinite(b) || !double.IsFinite(e))
             return;
@@ -432,15 +426,16 @@ public sealed class CombatStore
     /// discipline's stack, <paramref name="stackShare"/> of her rounds, is that many more of them.</summary>
     public void Fired(int slot, ShipClass cls, int mount, int load, int guns, long ms, double loadFactor = 1, double supplyFactor = 1, double stackShare = 0)
     {
-        ref var s = ref mounts[slot]![mount];
+        ref var s = ref Mounts(slot)[mount];
         ref readonly var row = ref cls.Mounts[mount];
-        firedMs[slot] = Math.Max(firedMs[slot], ms);
+        ref var r = ref rows[slot];
+        r.FiredMs = Math.Max(r.FiredMs, ms);
         s.FiredMs = Math.Max(s.FiredMs, ms);
         double flash = FlashPerGun(cls, mount) * guns;
-        if (ms > flashMs[slot])
-            (flashCd[slot], flashMs[slot]) = (flash, ms);
-        else if (ms == flashMs[slot])
-            flashCd[slot] += flash;
+        if (ms > r.FlashMs)
+            (r.FlashCd, r.FlashMs) = (flash, ms);
+        else if (ms == r.FlashMs)
+            r.FlashCd += flash;
         double reload = row.ReloadS * loadFactor;
         if (row.ReadyRounds > 0 && row.SupplyS > 0)
         {
@@ -457,27 +452,26 @@ public sealed class CombatStore
         s.LoadedMs = ms + (long)Math.Round(reload * 1000);
         Spend(slot, mount, load, guns);
         // and loads again: with the load ordered while it has rounds of it, else by the magazine order when it fires
-        s.InGuns = ordered[slot]![row.Battery] is > 0 and var k ? LoadOf(slot, mount, (ShellKind)(k - 1)) + 1 : 0;
+        s.InGuns = Battery(slot, row.Battery).Ordered is > 0 and var k ? LoadOf(slot, mount, (ShellKind)(k - 1)) + 1 : 0;
     }
 
     /// <summary>The kind a battery's guns load with (docs/battle/shell-choice.md A2), null for the magazine order.</summary>
-    public ShellKind? Ordered(int slot, int battery) => ordered[slot] is { } o && battery < o.Length && o[battery] > 0 ? (ShellKind)(o[battery] - 1) : null;
+    public ShellKind? Ordered(int slot, int battery) => Has(slot, battery) && Battery(slot, battery).Ordered is > 0 and var k ? (ShellKind)(k - 1) : null;
 
     /// <summary>A battery loads with a kind (null: by the magazine order) from now on. What its guns hold is fired first
     /// (decision 1: a change costs the round in the gun): a mount loaded by the magazine order keeps the round it would
     /// fire next.</summary>
     public void Order(int slot, int battery, ShellKind? kind)
     {
-        var o = ordered[slot]!;
         byte k = kind is { } x ? (byte)(x + 1) : (byte)0;
-        if (battery < 0 || battery >= o.Length || o[battery] == k)
+        if (battery < 0 || !Has(slot, battery) || Battery(slot, battery).Ordered == k)
             return;
-        var cls = loadouts[slot]!.Class;
-        var m = mounts[slot]!;
+        var cls = rows[slot].Loadout!.Class;
+        var m = Mounts(slot);
         foreach (int i in cls.Links(cls.Batteries[battery].Mounts))
             if (m[i].InGuns == 0)
                 m[i].InGuns = NextLoad(slot, i) + 1;
-        o[battery] = k;
+        Battery(slot, battery).Ordered = k;
         Touched = true;
     }
 
@@ -486,15 +480,15 @@ public sealed class CombatStore
     /// left.</summary>
     public int FiresNext(int slot, int mount)
     {
-        int k = mounts[slot]![mount].InGuns - 1;
+        int k = Mounts(slot)[mount].InGuns - 1;
         return k >= 0 && LoadRounds(slot, mount, k) > 0 ? k : NextLoad(slot, mount);
     }
 
     /// <summary>Rounds of a mount's load go (the dev's salvo spends them without a reload).</summary>
     public void Spend(int slot, int mount, int load, int guns)
     {
-        ref var s = ref mounts[slot]![mount];
-        ref int left = ref loadRounds[slot]![loadouts[slot]!.MountLoadStart(mount) + load];
+        ref var s = ref Mounts(slot)[mount];
+        ref int left = ref Rounds(slot)[rows[slot].Loadout!.MountLoadStart(mount) + load];
         int spent = left == int.MaxValue ? guns : Math.Min(left, guns);
         if (left != int.MaxValue)
             left -= spent;
@@ -503,18 +497,18 @@ public sealed class CombatStore
     }
 
     /// <summary>A mount's rounds left of its battery's load k (of the ship's loadout).</summary>
-    public int LoadRounds(int slot, int mount, int k) => loadRounds[slot]![loadouts[slot]!.MountLoadStart(mount) + k];
+    public int LoadRounds(int slot, int mount, int k) => Rounds(slot)[rows[slot].Loadout!.MountLoadStart(mount) + k];
 
     /// <summary>The load a mount fires next: the first of its battery's loads (in the magazine order) it has rounds of, or
     /// -1 when it has none left. Never star shell (docs/battle/night.md Q5: an illuminating mount fires it by its own
     /// order, <see cref="LoadOf"/>).</summary>
     public int NextLoad(int slot, int mount)
     {
-        var lo = loadouts[slot]!;
+        var lo = rows[slot].Loadout!;
         ref readonly var m = ref lo.Class.Mounts[mount];
         int s0 = lo.MountLoadStart(mount), n = lo.MountLoadStart(mount + 1) - s0;
         var loads = m.Battery >= 0 ? lo.Loads(m.Battery) : default;
-        var r = loadRounds[slot]!;
+        var r = Rounds(slot);
         for (int k = 0; k < n; k++)
             if (r[s0 + k] > 0 && (k >= loads.Length || lo.ShellTypes[loads[k].ShellType].Kind != ShellKind.Star))
                 return k;
@@ -524,13 +518,13 @@ public sealed class CombatStore
     /// <summary>The load of a kind a mount has rounds of (the first such in the order), or -1.</summary>
     public int LoadOf(int slot, int mount, ShellKind kind)
     {
-        var lo = loadouts[slot]!;
+        var lo = rows[slot].Loadout!;
         ref readonly var m = ref lo.Class.Mounts[mount];
         if (m.Battery < 0)
             return -1;
         var loads = lo.Loads(m.Battery);
         int s0 = lo.MountLoadStart(mount);
-        var r = loadRounds[slot]!;
+        var r = Rounds(slot);
         for (int k = 0; k < loads.Length; k++)
             if (lo.ShellTypes[loads[k].ShellType].Kind == kind && r[s0 + k] > 0)
                 return k;
@@ -581,25 +575,27 @@ public sealed class CombatStore
     {
         // the loadouts given (only those, so a world of the designs' own hashes as before loadouts)
         for (int slot = 0; slot < store.Slots; slot++)
-            if (store.IsAlive(slot) && !loadouts[slot]!.IsDefault)
+            if (store.IsAlive(slot) && !rows[slot].Loadout!.IsDefault)
             {
                 h.Add(slot);
-                h.Add(loadouts[slot]!.Hash.A);
-                h.Add(loadouts[slot]!.Hash.B);
+                h.Add(rows[slot].Loadout!.Hash.A);
+                h.Add(rows[slot].Loadout!.Hash.B);
             }
         if (!Touched)
             return;
         for (int slot = 0; slot < store.Slots; slot++)
         {
-            bool orders = ordered[slot] is { } os && os.AsSpan().ContainsAnyExcept((byte)0);
+            bool orders = false;
+            foreach (ref readonly var b in Batteries(slot))
+                orders |= b.Ordered != 0;
             if (!store.IsAlive(slot) || !Moved(slot) && engaged[slot] == 0 && !orders)
                 continue;
             h.Add(slot);
             h.Add(engaged[slot]);
             if (orders)
-                foreach (byte k in ordered[slot].AsSpan())
-                    h.Add(k);
-            foreach (ref readonly var s in mounts[slot].AsSpan())
+                foreach (ref readonly var b in Batteries(slot))
+                    h.Add(b.Ordered);
+            foreach (ref readonly var s in Mounts(slot))
             {
                 h.Add(s.TrainMs);
                 h.Add(s.TrainFrom);
@@ -615,26 +611,26 @@ public sealed class CombatStore
                 if (s.FiredMs != 0)
                     h.Add(s.FiredMs);
             }
-            foreach (int r in loadRounds[slot].AsSpan())
+            foreach (int r in Rounds(slot))
                 h.Add(r);
-            foreach (ref readonly var l in launchers[slot].AsSpan())
+            foreach (ref readonly var l in Launchers(slot))
             {
                 h.Add(l.Loaded);
                 h.Add(l.Spare);
                 h.Add(l.LoadedMs);
                 h.Add(l.FiredMs);
             }
-            foreach (ref readonly var r in ranging[slot].AsSpan())
-                if (r.Ranged > 0)
+            foreach (ref readonly var b in Batteries(slot))
+                if (b.Ranging.Ranged > 0)
                 {
-                    h.Add(r.Ranged);
-                    h.Add(r.Cycles);
+                    h.Add(b.Ranging.Ranged);
+                    h.Add(b.Ranging.Cycles);
                 }
-            foreach (ref readonly var c in carried[slot].AsSpan())
-                if (c.Known)
+            foreach (ref readonly var b in Batteries(slot))
+                if (b.Carried.Known)
                 {
-                    h.Add(c.RangeShare);
-                    h.Add(c.LineRad);
+                    h.Add(b.Carried.RangeShare);
+                    h.Add(b.Carried.LineRad);
                 }
         }
     }
