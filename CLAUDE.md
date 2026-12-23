@@ -176,7 +176,8 @@ height-map shadows), lit as on the map; its panel switches design, look, mip lev
 lighting's debug views (albedo, normal, AO, ...) and the light table. Wheel zooms, WASD and the middle drag pan.
 
 The profile (`-view=profile`, `ProfileScene`) is the ship card, a poster of the session's ship in its look: the name,
-the plan (the sprite, turrets at rest, no shadow) over the profile (`ShipProfile`) at one scale with a scale bar, the
+a black and white aerial photograph of her
+(`AerialPhoto`: the lit sprite on a sea of its own) over the profile (`ShipProfile`) at one scale with a scale bar, the
 recognition silhouette small, and the headline figures in big type over the particulars (`ShipCard`), in the designer's
 units (`DesignSession.Units`). No controls: the design and look are picked in the designer or the ship viewer. Right-click
 saves the poster as a PNG in Documents/My Games/Fleetwright/Cards (`FrameCapture`: a scene asks, the engine captures
@@ -357,6 +358,7 @@ src/
     IScene.cs                 #   a full-window view with its own UI; the engine draws the current one (see Views)
     ShipViewer.cs             #   the ship viewer, a test tool for Shipgen
     ProfileScene.cs, ShipCard.cs   # the profile tab: the ship card poster (drawings, silhouette, figures)
+    AerialPhoto.cs            #   the card's view from above, printed as an aerial photograph
     SceneSwitcher.cs          #   several scenes behind one IScene: the map, the designer's tabs (F3), the app's menu (Esc)
     UiFonts.cs                #   the game UI's fonts (Content/Fonts) in ImGui's atlas
     Ui/                       #   the UI language (docs/ui-language.md) for every game screen: Theme (the colour tokens,
@@ -494,7 +496,7 @@ docs/visuals/torpedoes.md     # torpedoes in the world view: the bubble track as
 docs/visuals/splashes.md      # shell splashes in the world view: columns through the 3/4 effects camera, foam, shadow, dye, time compression (P0-P5 done 2026-10-15)
 docs/visuals/destruction.md   # destruction in the world view: effects ride with the ship, plating blown out, gas venting, magazine columns, thrown parts, ends off, ships broken in two (D0-D7 built 2026-11-08; D8 by eye next)
 docs/visuals/ship-lighting.md # the ship sprites lit: relief and normals, materials, the sun and moon, in the one forward pass (L1 done)
-docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1-R5 done 2026-12-23: finishes, chamfers, wear a ship, hulls and turrets by navy, masts with light under them, shadows from the turrets' own heights; R6a-b the deck gear anew and by navy; next R6c casemates, R6d the ship card's plan as an aerial photograph; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
+docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1-R5 done 2026-12-23: finishes, chamfers, wear a ship, hulls and turrets by navy, masts with light under them, shadows from the turrets' own heights; R6a-b the deck gear anew and by navy; R6c casemates, R6d the ship card's aerial photograph; next R6e merchants and small craft; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
 research/                     # research notes, see below
 ```
 

@@ -28,7 +28,7 @@ public struct ShipSpriteView
     /// <summary>How worn she looks, 0-1 (docs/visuals/sprite-rework.md, "Wear"); below 0: as her design says.</summary>
     public float Wear;
 
-    /// <summary>Lit by the sun and moon, or flat: the albedo as drawn (the poster's choice).</summary>
+    /// <summary>Lit by the sun and moon, or flat: the albedo as drawn.</summary>
     public bool Lit;
 
     /// <summary>What a lit view shows: the lit sprite, or one of the lighting's inputs (the bench for

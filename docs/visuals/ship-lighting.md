@@ -200,7 +200,7 @@ one keeps them readable, and DevRelease frame time is unchanged within noise.
   at 120 Hz, p50 8.33 ms, CPU work unchanged: the extra ALU fits.
 - **Tools:** `-lights=name:value,...` sets the table's scalar knobs for captures (roughness, specular, knee, shadow,
   moon, moonsky); the ship viewer's panel edits the whole table live, with moon bearing, elevation and phase beside
-  the sun's (elevation now -20 to 90). The poster is flat by default (`ProfileScene.PosterLit`).
+  the sun's (elevation now -20 to 90). The poster was flat by default; since 2026-12-23 it is a lit photograph (sprite-rework.md R6d).
 
 **L2. Relief from the height map.** The relief bake mode, plateaus only, from the existing columns for the hull and
 from the turret drawing's own parts; the normal + AO texture, its mips, the upload, the binding. Block edges, funnels,
@@ -412,7 +412,8 @@ decided ahead.
 
 1. **Realistic first** (2026-10-14): plausible materials, glossy paint, metal only where it's bare (above).
 2. **The ink outlines** are settled by visual comparison at L2, through the outline knob.
-3. **The poster** is configurable, lit or flat, on the same shader as the sprites.
+3. **The poster** is configurable, lit or flat, on the same shader as the sprites. (Since 2026-12-23 always lit: an aerial photograph,
+   sprite-rework.md R6d.)
 4. **Night:** the real moon (2026-10-14), its light one function in Sim.Core the display maps by eye; an ambient set
    by eye with a readability floor. The display reads the sim's moon, never the reverse.
 5. **PBR-inspired:** a plausible BRDF, lights by eye.

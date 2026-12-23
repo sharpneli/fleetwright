@@ -347,8 +347,10 @@ Steps:
 - **R6c. Casemate batteries.** Done 2026-12-23 (`img/r6c-done.jpg`). The half ball on the ship's side is gone (user): the gun stands
   inside, its barrel out of the side through a sleeve that runs back under the deck, so no angle shows water behind it. The user
   picked it from `img/r6c-casemates.jpg` (option A; bays over the guns scalloped the ship's edge from afar). The hitbox is as it was.
-- **R6d. The ship card as an aerial photograph** (user, after the casemates): the card's shot from above a faux black and white
-  aerial photo (decision 5). The profile beside it stays inked.
+- **R6d. The ship card as an aerial photograph.** Done 2026-12-23 (`img/r6d-card.jpg`, `img/r6d-photos.jpg`): `AerialPhoto` prints the
+  lit sprite, her shadows with it, on a sea and wake of its own shader (`aerial.frag`), as a vertical photograph of her under way: film
+  that sees blue and not red (Kure's linoleum goes dark), a soft lens, grain, dust, fiducial marks, a white border. It is to scale
+  with the profile, which stays inked. The sea and wake are the picture's own, not the map's; every ship gets the same speed.
 - **R6e. The others**: merchants' own gear beyond their vents and lifeboats, the smallest craft, carriers' edges. The layout's own
   pair of boats (`Dressing.Boats`) is no longer drawn from above on warships, but still takes room there and shows on the card's
   profile: the profile should take the same boats.

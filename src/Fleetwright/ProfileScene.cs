@@ -9,10 +9,10 @@ using static SDL.SDL3;
 
 namespace Fleetwright;
 
-/// <summary>The profile tab: the session's ship as a poster to hang on a wall. Its name over the plan and the profile at
-/// one scale with a scale bar, then the recognition silhouette small beside the headline figures in big type and the
-/// particulars (ShipCard). The plan is the sprite (ShipSpriteRenderer, turrets at rest, no shadow) drawn into a target
-/// of its own at the poster's scale; the profile and silhouette (ShipProfile) are made only while the tab is open, off
+/// <summary>The profile tab: the session's ship as a poster to hang on a wall. Its name over an aerial photograph of her and the
+/// profile at one scale with a scale bar, then the recognition silhouette small beside the headline figures in big type and the
+/// particulars (ShipCard). The photograph is the lit sprite (ShipSpriteRenderer, turrets at rest) drawn into
+/// a target of its own at the poster's scale and printed by AerialPhoto; the profile and silhouette (ShipProfile) are made only while the tab is open, off
 /// the render thread with a baker of its own, at the scale nearest above the poster's, so the designer's builds don't
 /// wait for them. The design and look are the session's (picked in the designer or the ship viewer).</summary>
 public sealed unsafe class ProfileScene : IScene
@@ -22,6 +22,7 @@ public sealed unsafe class ProfileScene : IScene
     static readonly uint Ink = ImGui.ColorConvertFloat4ToU32(new(0.11f, 0.13f, 0.15f, 1));
     static readonly uint Grey = ImGui.ColorConvertFloat4ToU32(new(0.38f, 0.40f, 0.42f, 1));
     static readonly uint Faint = ImGui.ColorConvertFloat4ToU32(new(0.11f, 0.13f, 0.15f, 0.35f));
+    static readonly uint PrintWhite = ImGui.ColorConvertFloat4ToU32(new(0.955f, 0.945f, 0.915f, 1));
     static readonly string[] CharStrings = [.. Enumerable.Range(0, 0x2213).Select(c => ((char)c).ToString())];   // tracked text, no garbage
 
     readonly SDL_GPUDevice* device;
@@ -38,15 +39,13 @@ public sealed unsafe class ProfileScene : IScene
     (int Version, float Scale) jobKey;
     float wantScale = 10;
 
-    // the plan: the sprite into a target of its own, at the poster's scale
+    // the view from above: the lit sprite into a target of its own at the poster's scale, then printed as an aerial photograph
     readonly ShipSpriteRenderer plan;
-
-    /// <summary>The plan lit by a fixed sun (the viewer's default), or flat: the albedo as drawn, as the card has
-    /// always shown it. One switch on the sprites' own shader (docs/visuals/ship-lighting.md, decision 3).</summary>
-    public static bool PosterLit = false;
-    RenderTarget? planTarget;
+    readonly AerialPhoto photo;
+    RenderTarget? planTarget, printTarget;
+    float planGrain = 1;
     int planVersion = -1;
-    float planZoom;
+    float planZoom, photoSeed;
 
     // the text, made once per ship and units
     ShipCard? card;
@@ -65,6 +64,7 @@ public sealed unsafe class ProfileScene : IScene
         this.device = device;
         this.session = session;
         plan = new ShipSpriteRenderer(device);
+        photo = new AerialPhoto(device);
         Start();
         Take(job!.Result);   // the first one at once, so the first frame (and a capture) has it
     }
@@ -154,18 +154,26 @@ public sealed unsafe class ProfileScene : IScene
         fullTex = silTex = null;
     }
 
+    void Fit(ref RenderTarget? t, uint w, uint h, SDL_GPUSampleCount samples)
+    {
+        if (t == null)
+            t = new RenderTarget(device, w, h, AerialPhoto.Format, samples);
+        else
+            t.Resize(w, h);
+    }
+
     static SDL_FColor PaperClear => new() { r = Paper.X, g = Paper.Y, b = Paper.Z, a = 1 };
 
     public void Draw(SDL_GPUCommandBuffer* cmd, RenderTarget target, float dt)
     {
-        if (planTarget != null && plan.Meta != null)
+        if (planTarget != null && printTarget != null && plan.Meta != null && session.Ship is { } ship)
         {
             var view = ShipSpriteView.Default;
             view.Zoom = planZoom;
             view.Centre = Vector2.Zero;
-            view.Shadows = false;
-            view.Lit = PosterLit;
-            plan.Render(cmd, planTarget, view, ReadOnlySpan<double>.Empty, PaperClear);
+            (view.SunAzimuthDeg, view.SunElevationDeg) = (AerialPhoto.SunAzimuthDeg, AerialPhoto.SunElevationDeg);
+            plan.Render(cmd, planTarget, view, ReadOnlySpan<double>.Empty, default);
+            photo.Render(cmd, planTarget, printTarget, planZoom, (float)ship.Hitboxes.Length, (float)ship.Hitboxes.Beam, planGrain, photoSeed);
         }
         var pass = target.BeginPass(cmd, PaperClear, depth: false);
         SDL_EndGPURenderPass(pass);
@@ -204,6 +212,7 @@ public sealed unsafe class ProfileScene : IScene
             planVersion = session.Version;
             if (session.Result is { Sprites: not null } r)
                 plan.Upload(r);
+            photoSeed = (session.Ship?.Design.Id ?? "").Aggregate(17u, (h, c) => h * 31 + c) % 997 / 997f;   // each ship her own sea
         }
         if (cardKey != (session.Version, session.Units))
         {
@@ -261,28 +270,32 @@ public sealed unsafe class ProfileScene : IScene
         float bandBottom = pos.Y + size.Y - 1.25f * m;
         float bandH = Math.Clamp(size.Y * 0.3f, 190 * s, 330 * s), bandTop = bandBottom - bandH;
 
-        // the plan over the profile, one scale, as large as the space between allows
+        // the photograph over the profile, one scale, as large as the space between allows: sea all round her, as wide as it goes
         float barH = 26 * s;
-        var planM = plan.CanvasM;
+        var hb = session.Ship!.Hitboxes;
+        float lengthM = (float)hb.Length, border = 7 * s, gap = 12 * s;
+        float shipM = Math.Max((float)hb.Beam, plan.CanvasM.Y - 2 * (float)HullArt.PadM), photoM = shipM + 0.075f * lengthM + 4;   // across her
         Vector2 profM = fullSize / bakedScale;
         float drawW = x1 - x0, drawH = bandTop - 18 * s - barH - y;
-        float overlap = (float)HullArt.PadM;   // the plan's margin under the hull and the profile's over the masts share one band
-        float k = Math.Min(drawW / Math.Max(planM.X, profM.X), drawH / Math.Max(1, planM.Y + profM.Y - overlap));
+        float k = Math.Min((drawW - 2 * border) / Math.Max(1.10f * lengthM, profM.X), (drawH - 2 * border - gap) / Math.Max(1, photoM + profM.Y));
         wantScale = Scales.FirstOrDefault(sc => sc >= k * 0.98f, Scales[^1]);
         float cx = (x0 + x1) / 2;
-        float stackH = (planM.Y + profM.Y - overlap) * k, top = y + (drawH - stackH) / 2;
-        if (planM.X > 0)
+        float stackH = (photoM + profM.Y) * k + 2 * border + gap, top = y + (drawH - stackH) / 2;
         {
-            uint pw = (uint)Math.Max(16, MathF.Round(planM.X * k)), ph = (uint)Math.Max(16, MathF.Round(planM.Y * k));
-            if (planTarget == null)
-                planTarget = new RenderTarget(device, pw, ph, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4);
-            else if (planTarget.Width != pw || planTarget.Height != ph)
-                planTarget.Resize(pw, ph);
-            planZoom = k;
-            var p0 = new Vector2(MathF.Round(cx - pw / 2f), MathF.Round(top));
-            dl.AddImage((nint)planTarget.Resolve, p0, p0 + new Vector2(pw, ph));
+            uint pw = (uint)Math.Max(16, MathF.Round(Math.Min(drawW - 2 * border, 1.32f * lengthM * k))), ph = (uint)Math.Max(16, MathF.Round(photoM * k));
+            Fit(ref planTarget, pw, ph, SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4);
+            Fit(ref printTarget, pw, ph, SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1);
+            (planZoom, planGrain) = (k, Math.Max(1, 1.15f * s));
+            var p0 = new Vector2(MathF.Round(cx - pw / 2f), MathF.Round(top + border));
+            Vector2 p1 = p0 + new Vector2(pw, ph), edge = new(border);
+            for (int i = 4; i > 0; i--)   // the print lying on the card
+                dl.AddRectFilled(p0 - edge + new Vector2(i * 0.6f * s), p1 + edge + new Vector2(i * 0.9f * s), 0x12000000);
+            dl.AddRectFilled(p0 - edge, p1 + edge, PrintWhite);
+            dl.AddRect(p0 - edge, p1 + edge, Faint, 0, ImDrawFlags.None, 0.7f * s);
+            dl.AddImage((nint)printTarget!.Resolve, p0, p1);
+            Tracked(dl, UiFonts.SansSmall, new Vector2(p0.X + 9 * s, p1.Y - UiFonts.SansSmall.FontSize - 6 * s), PrintWhite, "VERTICAL AERIAL PHOTOGRAPH", 2 * s);
         }
-        var f0 = new Vector2(cx - profM.X * k / 2, top + (planM.Y - overlap) * k);
+        var f0 = new Vector2(cx - profM.X * k / 2, top + 2 * border + gap + photoM * k);
         var f1 = f0 + profM * k;
         dl.AddImage((nint)fullTex, f0, f1);
 
@@ -300,7 +313,7 @@ public sealed unsafe class ProfileScene : IScene
         }
         dl.AddText(UiFonts.SansSmall, UiFonts.SansSmall.FontSize, new Vector2(bx, by + 7 * s), Grey, "0");
         dl.AddText(UiFonts.SansSmall, UiFonts.SansSmall.FontSize, new Vector2(bx + barM * k - 6 * s, by + 7 * s), Grey, BarLabel(barU, feet));
-        string toScale = "PLAN AND PROFILE TO SCALE";
+        string toScale = "PHOTOGRAPH AND PROFILE TO SCALE";
         Tracked(dl, UiFonts.SansSmall, new Vector2(x1 - Tracked(dl, UiFonts.SansSmall, Vector2.Zero, Grey, toScale, 2 * s, false), by), Grey, toScale, 2 * s);
 
         dl.AddLine(new Vector2(x0, bandTop), new Vector2(x1, bandTop), Ink, 1.6f * s);
@@ -408,6 +421,8 @@ public sealed unsafe class ProfileScene : IScene
         baker?.Dispose();
         Release();
         plan.Dispose();
+        photo.Dispose();
         planTarget?.Dispose();
+        printTarget?.Dispose();
     }
 }
