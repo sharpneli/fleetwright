@@ -293,7 +293,6 @@ public sealed unsafe class ProfileScene : IScene
             dl.AddRectFilled(p0 - edge, p1 + edge, PrintWhite);
             dl.AddRect(p0 - edge, p1 + edge, Faint, 0, ImDrawFlags.None, 0.7f * s);
             dl.AddImage((nint)printTarget!.Resolve, p0, p1);
-            Tracked(dl, UiFonts.SansSmall, new Vector2(p0.X + 9 * s, p1.Y - UiFonts.SansSmall.FontSize - 6 * s), PrintWhite, "VERTICAL AERIAL PHOTOGRAPH", 2 * s);
         }
         var f0 = new Vector2(cx - profM.X * k / 2, top + 2 * border + gap + photoM * k);
         var f1 = f0 + profM * k;
