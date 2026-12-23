@@ -11,6 +11,20 @@ grey for each level up. Lighting it better doesn't change that; the drawing has 
 **The anchors:** three battleships the user had made elsewhere (a small Python renderer, 10 px/m). We take their style, not
 their method: they are placed by hand, have the sun baked in and know nothing of designs, navies or damage.
 
+## Where to pick up
+
+**Next, from 2026-12-24 (user): the damage over the new decks**, the last part of R7. R1-R6e are done and pushed (2026-12-23). Nothing
+is half done.
+
+- Scorches, shell holes and torn ends were drawn for the old flat decks and haven't been looked at since the planks, plates, wear and
+  deck gear came. See how they sit on wood, steel and linoleum, and over boats and other gear (`shipmap.frag`, `Map/Hits/HitMarks.cs`).
+- Look first, at captures of a few ships of different navies: the hit bench, a dev fire, ends off and a sinking are in `CLAUDE.md`
+  (`-hitbench=`, `-burn=`, `-wreck=`, `-sink=`). Then reference pictures for the user where the look is a choice.
+- Then R7's awnings, recognition stripes and hull numbers in the new style, and R8, tuning at a Jutland.
+- Small and open: the aftmost lifeboat of the tramp and the tanker hangs past the end of its deckhouse on one very tall davit; the
+  layout puts it there (`Merchant.cs`). Offered to the user, not answered.
+- Waiting until they enter the game (user): carriers' edges and flight decks, PT boats (R6f).
+
 ## The mockups
 
 In `sprite-rework/img/`. **Every ship in them is a real design**, built by our generator (`ShipDesign.Build`, `TopView`,
