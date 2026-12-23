@@ -353,7 +353,8 @@ alone, so a squadron's remnant is its straggler, and "stragglers of a squadron g
 **Its admiral merges it** into the nearest squadron of his on the same job (`Roles.Of`) in sight of it (within the
 visibility at its guide) whose ships are alike: speeds within `AllocationSpareKn`, strength a ship within
 `AllocationLineShare` of each other, the rules the allocation draws its line by, so a remnant of battlecruisers never
-goes into a light cruiser squadron of a speed, nor a slow one slows a fast one. Its ships go to the end of that one's line
+goes into a light cruiser squadron of a speed, nor a slow one slows a fast one. How alike is judged against the enemy's
+fleet as last thought over (`ForceMeasures.Likeness` by the 60 s yardstick, 2026-12-23), not measured afresh. Its ships go to the end of that one's line
 in their order (`GroupSystem.Add`), and it's gone; the allocation thinks the units over as they change. The fewest first,
 each squadron once a pass. The side's commander does it for his top units (at his think, not those reaching for a zone
 nor those in on an attack), each force's admiral for his members (at his disposition, not the player's, those on

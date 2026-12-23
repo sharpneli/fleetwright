@@ -133,6 +133,23 @@ public sealed class ForceMeasures(World world, MatchupJudge judge, Doctrine doct
         }
     }
 
+    /// <summary>What a unit's ships are like, for sailing with others (docs/battle/allocation.md AL6): its strength a ship
+    /// (<see cref="UnitMeasure.ShipStrengthT"/>) and its slowest ship's speed, as they are now, against the enemy's fleet as
+    /// last thought over (<see cref="Yardstick"/>). Only the AI's thinks may ask.</summary>
+    public (double ShipStrengthT, double SpeedKn) Likeness(Unit u)
+    {
+        lock (gate)
+        {
+            if (SideOf(u) is not (>= 0 and var side))
+                return default;
+            var r = Yardstick((byte)side);
+            own.Clear();
+            Add(u, own);
+            double t = Tonnage(own);
+            return t <= 0 ? default : (Strength(own, t, r.Enemy, r.EnemyT, Share((byte)side)) / t * ShipT(own), Matchup.Slowest(own.Entries));
+        }
+    }
+
     /// <summary>Whether a set of ships fights with its guns against another (<see cref="Matchup.Attackers"/>: its torpedoes
     /// beat its guns in less than half its tonnage): what makes a line of battle against them (AL5), not its type.</summary>
     public bool Guns(MatchupSide ships, MatchupSide against)
@@ -182,7 +199,8 @@ public sealed class ForceMeasures(World world, MatchupJudge judge, Doctrine doct
         return r.Ms == world.Time.Ms ? r : Reckon(r, side);
     }
 
-    /// <summary>The references the enemy's groups are measured by (<see cref="Enemy"/>): held for the allocation's own
+    /// <summary>The references the enemy's groups (<see cref="Enemy"/>) and squadrons to regroup (<see cref="Likeness"/>)
+    /// are measured by: held for the allocation's own
     /// period (<see cref="SimSettings.AllocationPeriodMs"/>) and worked out again when a ship or a group comes or goes. The
     /// groups are measured every time the picture changes, once a second, and worked out as often the fleets' references
     /// were half the sim thread in a fight (docs/profiling.md, 2026-12-22): every shell fired changes them, none of them

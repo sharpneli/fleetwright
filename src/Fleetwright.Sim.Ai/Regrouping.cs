@@ -76,14 +76,14 @@ public sealed class Regrouping(World world, ForceMeasures measures, Roles roles)
                 continue;
             var u = Unit.Group(w);
             var role = roles.Of(u);
-            var mw = measures.Of(u);
+            var mw = measures.Likeness(u);
             double reach = ctx.World.Weather.At(at, ctx.World.Time).VisibilityM;
             int best = 0;
             for (int i = 0; i < squadrons.Count; i++)
             {
                 int c = squadrons[i];
                 if (c == w || used.Contains(c) || groups.Get(c) is not { IsForce: false } cg || roles.Of(Unit.Group(c)) != role ||
-                    At(ctx, cg) is not { } there || (there - at).Length > reach || !Alike(mw, measures.Of(Unit.Group(c)), s))
+                    At(ctx, cg) is not { } there || (there - at).Length > reach || !Alike(mw, measures.Likeness(Unit.Group(c)), s))
                     continue;
                 (best, reach) = (c, (there - at).Length);
             }
@@ -104,7 +104,7 @@ public sealed class Regrouping(World world, ForceMeasures measures, Roles roles)
     }
 
     /// <summary>Ships alike enough to sail as one: speeds within the spare, strength a ship within the line's share.</summary>
-    static bool Alike(in UnitMeasure a, in UnitMeasure b, SimSettings s)
+    static bool Alike((double ShipStrengthT, double SpeedKn) a, (double ShipStrengthT, double SpeedKn) b, SimSettings s)
     {
         double lo = Math.Min(a.ShipStrengthT, b.ShipStrengthT), hi = Math.Max(a.ShipStrengthT, b.ShipStrengthT);
         return Math.Abs(a.SpeedKn - b.SpeedKn) < s.AllocationSpareKn && lo >= s.AllocationLineShare * hi;
