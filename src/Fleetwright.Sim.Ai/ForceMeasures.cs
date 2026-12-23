@@ -346,13 +346,11 @@ public sealed class ForceMeasures(World world, MatchupJudge judge, Doctrine doct
         foreach (var e in scaled.Entries)
             reach = Math.Max(reach, e.Profile.MainReachM);
         double lostA = 0, lostB = 0;
-        for (int i = 1; i <= 4; i++)
-        {
-            var g = Matchup.Engage(unit.Entries, scaled.Entries, reach * i / 5, MatchupStyle.Gunfight, world.Settings);
+        Span<MatchupTerms> fights = stackalloc MatchupTerms[4];
+        Matchup.Engage(unit.Entries, scaled.Entries, [reach * 1 / 5, reach * 2 / 5, reach * 3 / 5, reach * 4 / 5], MatchupStyle.Gunfight, world.Settings, fights);
+        foreach (ref readonly var g in fights)
             (lostA, lostB) = (lostA + g.LostA, lostB + g.LostB);
-            if (i == 2)
-                last = g;
-        }
+        last = fights[1];
         double floor = world.Settings.MatchupFloor;
         last = last with { LostA = lostA, LostB = lostB };
         double strength = Math.Max(lostB, floor) / Math.Max(lostA, floor) * unitT;

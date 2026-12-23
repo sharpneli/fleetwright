@@ -315,62 +315,97 @@ public sealed class MatchupGun
     }
 
     // against each class met: the hit chance and the out exponent by range step (MatchupProfile.RangeStepM), made the
-    // first time the pair is judged (the judgement's cost is these, not the sums over them); by the class's number, from
-    // the lowest met (a judgement asks hundreds of millions of times in a Jutland: an array, not a hash)
+    // first time the pair is judged (the judgement's cost is these, not the sums over them)
     Tables pairs, chosen;   // chosen: the kind its captain would load's, out to the farthest of them (the lead's own: Kinds[0])
 
-    /// <summary>Tables against the classes met, by the class's number from the lowest met.</summary>
+    /// <summary>Tables against the classes met in one block, (hit, exponent) by step, a class after another; a class's place
+    /// in it by her number from the lowest met (the numbers may have gaps, the block none).</summary>
     struct Tables
     {
-        double[]?[] tabs;
-        int from;
+        double[] cells;
+        int[] place;   // by number - from: the table's index + 1, 0 none
+        int from, count;
+        public int Steps { get; private set; }   // at least two
 
-        public readonly double[]? Of(int number) => tabs != null && (uint)(number - from) < (uint)tabs.Length ? tabs[number - from] : null;
+        /// <summary>Where a class's table starts, -1 with none made.</summary>
+        public readonly int At(int number) => place != null && (uint)(number - from) < (uint)place.Length ? (place[number - from] - 1) * 2 * Steps : -1;
 
-        public void Keep(int number, double[] tab)
+        public readonly ReadOnlySpan<double> Cells => cells;
+
+        /// <summary>Room for so many classes in all, so a warmed world's block is no bigger than it need be.</summary>
+        public void Reserve(int steps, int classes)
         {
-            tabs ??= [];
-            if (tabs.Length == 0)
+            Steps = steps;
+            if (cells == null || cells.Length < classes * 2 * steps)
+                Array.Resize(ref cells, classes * 2 * steps);
+        }
+
+        public int Keep(int number, ReadOnlySpan<double> tab)
+        {
+            Steps = tab.Length / 2;
+            place ??= [];
+            if (place.Length == 0)
                 from = number;
-            int lo = Math.Min(from, number), hi = Math.Max(from + tabs.Length, number + 1);
-            if (lo != from || hi > from + tabs.Length)
+            int lo = Math.Min(from, number), hi = Math.Max(from + place.Length, number + 1);
+            if (lo != from || hi > from + place.Length)
             {
-                var grown = new double[]?[Math.Max(hi - lo, 2 * tabs.Length)];
-                tabs.CopyTo(grown, from - lo);
-                (tabs, from) = (grown, lo);
+                var grown = new int[Math.Max(hi - lo, 2 * place.Length)];
+                place.CopyTo(grown, from - lo);
+                (place, from) = (grown, lo);
             }
-            tabs[number - from] = tab;
+            int at = count * tab.Length;
+            if (cells == null || cells.Length < at + tab.Length)
+                Array.Resize(ref cells, Math.Max(at + tab.Length, 2 * (cells?.Length ?? 0)));
+            tab.CopyTo(cells.AsSpan(at));
+            place[number - from] = ++count;
+            return at;
         }
     }
 
-    /// <summary>A pair table's (hit, exponent) at a range, linear between its steps.</summary>
-    static (double Hit, double Exponent) Read(double[] tab, double rangeM)
+    /// <summary>The step a range falls in and how far through it.</summary>
+    static (int Step, double Share) Step(int steps, double rangeM)
     {
-        int n = tab.Length / 2;
-        double u = Math.Clamp(rangeM / MatchupProfile.RangeStepM, 0, n - 1);
-        int k = Math.Min((int)u, n - 2);
-        if (k < 0)
-            return (tab[0], tab[1]);
-        double w = u - k;
-        return (tab[2 * k] + w * (tab[2 * k + 2] - tab[2 * k]), tab[2 * k + 1] + w * (tab[2 * k + 3] - tab[2 * k + 1]));
+        double u = Math.Clamp(rangeM / MatchupProfile.RangeStepM, 0, steps - 1);
+        int k = Math.Min((int)u, steps - 2);
+        return (k, u - k);
     }
+
+    /// <summary>A table's (hit, exponent) at a range, linear between its steps.</summary>
+    static (double Hit, double Exponent) Read(in Tables of, int at, double rangeM)
+    {
+        var (k, w) = Step(of.Steps, rangeM);
+        var t = of.Cells.Slice(at + 2 * k, 4);
+        return (t[0] + w * (t[2] - t[0]), t[1] + w * (t[3] - t[1]));
+    }
+
+    /// <summary>Room in its tables, and its other kinds', for so many classes in all (<see cref="Tables.Reserve"/>).</summary>
+    public void Reserve(int classes)
+    {
+        foreach (var k in Kinds)
+            k.pairs.Reserve(Math.Max(k.fall.Length, 2), classes);
+        if (Kinds.Length > 1)
+            chosen.Reserve(ChosenSteps, classes);
+    }
+
+    int ChosenSteps => Math.Max((int)(KindsReachM / MatchupProfile.RangeStepM) + 1, 2);
 
     /// <summary>Against a class at a range within reach: the hit chance (<see cref="Matchup.HitChance"/>) and the out
     /// exponent (<see cref="Matchup.OutExponent"/>), from the pair's table, linear between its steps.</summary>
     public (double Hit, double Exponent) Against(MatchupProfile t, double rangeM, SimSettings s)
     {
-        var tab = pairs.Of(t.Number);
-        if (tab == null)
+        int at = pairs.At(t.Number);
+        return Read(pairs, at >= 0 ? at : MakePair(t, s), rangeM);
+    }
+
+    int MakePair(MatchupProfile t, SimSettings s)
+    {
+        var tab = new double[2 * Math.Max(fall.Length, 2)];
+        for (int i = 0; i < tab.Length / 2; i++)
         {
-            tab = new double[2 * fall.Length];
-            for (int i = 0; i < fall.Length; i++)
-            {
-                double r = Math.Min(Math.Max(i, 0.5) * MatchupProfile.RangeStepM, ReachM);
-                (tab[2 * i], tab[2 * i + 1]) = (Matchup.HitChance(this, t, r, s), Matchup.OutExponent(this, t, r, s));
-            }
-            pairs.Keep(t.Number, tab);
+            double r = Math.Min(Math.Max(Math.Min(i, fall.Length - 1), 0.5) * MatchupProfile.RangeStepM, ReachM);
+            (tab[2 * i], tab[2 * i + 1]) = (Matchup.HitChance(this, t, r, s), Matchup.OutExponent(this, t, r, s));
         }
-        return Read(tab, rangeM);
+        return pairs.Keep(t.Number, tab);
     }
 
     /// <summary>The farthest any of its kinds reaches, m.</summary>
@@ -384,17 +419,36 @@ public sealed class MatchupGun
     {
         if (Kinds.Length == 1)
             return Against(t, rangeM, s);
-        var tab = chosen.Of(t.Number);
-        if (tab == null)
+        int at = chosen.At(t.Number);
+        return Read(chosen, at >= 0 ? at : MakeChosen(t, s), rangeM);
+    }
+
+    int MakeChosen(MatchupProfile t, SimSettings s)
+    {
+        var tab = new double[2 * ChosenSteps];
+        for (int i = 0; i < tab.Length / 2; i++)
+            if (ChosenKind(t, Math.Min(Math.Max(i, 0.5) * MatchupProfile.RangeStepM, KindsReachM), s) is { } k)
+                (tab[2 * i], tab[2 * i + 1]) = k.Against(t, Math.Min(Math.Max(i, 0.5) * MatchupProfile.RangeStepM, KindsReachM), s);
+        return chosen.Keep(t.Number, tab);
+    }
+
+    /// <summary><see cref="Chosen(MatchupProfile, double, SimSettings)"/> against many classes at one range: the step found once.</summary>
+    internal void Chosen(ReadOnlySpan<MatchupProfile?> classes, double rangeM, SimSettings s, Span<double> hit, Span<double> exponent)
+    {
+        bool one = Kinds.Length == 1;
+        ref var of = ref one ? ref pairs : ref chosen;
+        for (int c = 0; c < classes.Length; c++)   // all made first: making one may move the block
+            if (of.At(classes[c]!.Number) < 0)
+                _ = one ? MakePair(classes[c]!, s) : MakeChosen(classes[c]!, s);
+        if (classes.Length == 0)
+            return;
+        var (k, w) = Step(of.Steps, rangeM);
+        var cells = of.Cells;
+        for (int c = 0; c < classes.Length; c++)
         {
-            int n = (int)(KindsReachM / MatchupProfile.RangeStepM) + 1;
-            tab = new double[2 * Math.Max(n, 2)];
-            for (int i = 0; i < tab.Length / 2; i++)
-                if (ChosenKind(t, Math.Min(Math.Max(i, 0.5) * MatchupProfile.RangeStepM, KindsReachM), s) is { } k)
-                    (tab[2 * i], tab[2 * i + 1]) = k.Against(t, Math.Min(Math.Max(i, 0.5) * MatchupProfile.RangeStepM, KindsReachM), s);
-            chosen.Keep(t.Number, tab);
+            var t = cells.Slice(of.At(classes[c]!.Number) + 2 * k, 4);
+            (hit[c], exponent[c]) = (t[0] + w * (t[2] - t[0]), t[1] + w * (t[3] - t[1]));
         }
-        return Read(tab, rangeM);
     }
 
     /// <summary>The kind <see cref="Chosen"/> takes (null: none reaches).</summary>
@@ -531,24 +585,20 @@ public static class Matchup
     public static MatchupResult Judge(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<MatchupEntry> b, double rangeShareA, double rangeShareB, SimSettings s,
         MatchupLight? light = null, double openM = 0, double keepA = 0, double bandA = 0, double bandB = 0)
     {
-        if (a.Length > MaxClasses || b.Length > MaxClasses)
-            throw new ArgumentException($"a matchup takes at most {MaxClasses} classes a side");
-        Span<double> seenA = stackalloc double[a.Length], seenB = stackalloc double[b.Length];
-        Seen(a, light, s, seenA);
-        Seen(b, light, s, seenB);
-        double speedA = Slowest(a), speedB = Slowest(b);
+        var (fa, fb) = MatchupFlat.Of(a, b, light, s);
+        double speedA = fa.SlowestKn, speedB = fb.SlowestKn;
         bool aPicks = speedA > speedB + s.MatchupSpeedMarginKn, bPicks = speedB > speedA + s.MatchupSpeedMarginKn;
         // in the dark the lines fight where both make the other out: a line firing shows itself by its flashes
-        double mutual = Math.Min(Farthest(a, seenA), Farthest(b, seenB));
-        ulong byA = Attackers(a, b, s, seenA, seenB), byB = Attackers(b, a, s, seenB, seenA);   // once: they don't hang on the range
+        double mutual = Math.Min(fa.FarthestSeenM, fb.FarthestSeenM);
+        ulong byA = Attackers(fa, fb, s), byB = Attackers(fb, fa, s);   // once: they don't hang on the range
         // the fight opens at the range given (where they are now), else where the first guns reach; the lines go from
         // there to the range fought at
-        double far = Math.Min(Math.Max(MaxReach(a), MaxReach(b)), mutual);
+        double far = Math.Min(Math.Max(fa.ReachM, fb.ReachM), mutual);
         double open = openM > 0 ? Math.Min(openM, far) : far;
         // A keeps the band it holds while that's among its best, else it's doctrine's range it leans to
-        double prefA = keepA > 0 ? keepA : Math.Min(rangeShareA * Reach(a), mutual);
+        double prefA = keepA > 0 ? keepA : Math.Min(rangeShareA * fa.MainReachM, mutual);
         var (gunA, gunB) = bandA > 0 && bandB > 0 ? (Math.Min(bandA, far), Math.Min(bandB, far))   // the bands chosen already (a captain's, thought out a while ago)
-            : Bands(a, b, prefA, Math.Min(rangeShareB * Reach(b), mutual), far, open, speedA, speedB, byA, byB, s, seenA, seenB);
+            : Bands(fa, fb, prefA, Math.Min(rangeShareB * fb.MainReachM, mutual), far, open, speedA, speedB, byA, byB, s);
         // the faster side picks the better of the two for it; at about equal speed neither can force the other in, so
         // the lines fight at the further of them
         double line, kn;
@@ -557,10 +607,10 @@ public static class Matchup
         {
             kn = aPicks ? speedA : speedB;
             line = gunA > 0 ? gunA : gunB;
-            plain = Engage(a, b, line, MatchupStyle.Gunfight, byA, byB, s, seenA, seenB, open, kn);
+            plain = Engage(fa, fb, line, MatchupStyle.Gunfight, byA, byB, s, open, kn);
             if (gunB > 0 && gunB != line)
             {
-                var other = Engage(a, b, gunB, MatchupStyle.Gunfight, byA, byB, s, seenA, seenB, open, kn);
+                var other = Engage(fa, fb, gunB, MatchupStyle.Gunfight, byA, byB, s, open, kn);
                 double c0 = plain.Confidence(s.MatchupFloor), c1 = other.Confidence(s.MatchupFloor);
                 if (aPicks ? c1 > c0 : c1 < c0)
                     (line, plain) = (gunB, other);
@@ -569,21 +619,21 @@ public static class Matchup
         else
         {
             (line, kn) = (Math.Max(gunA, gunB), Math.Max(speedA, speedB));
-            plain = Engage(a, b, line, MatchupStyle.Gunfight, byA, byB, s, seenA, seenB, open, kn);
+            plain = Engage(fa, fb, line, MatchupStyle.Gunfight, byA, byB, s, open, kn);
         }
         double c = plain.Confidence(s.MatchupFloor);
         var style = MatchupStyle.Gunfight;
         MatchupTerms withA = default, withB = default;   // each style weighed, kept for the one chosen
-        if (byA != 0 && (withA = Engage(a, b, line, MatchupStyle.AttackByA, byA, byB, s, seenA, seenB, open, kn)).Confidence(s.MatchupFloor) > c)
+        if (byA != 0 && (withA = Engage(fa, fb, line, MatchupStyle.AttackByA, byA, byB, s, open, kn)).Confidence(s.MatchupFloor) > c)
             style |= MatchupStyle.AttackByA;
-        if (byB != 0 && (withB = Engage(a, b, line, MatchupStyle.AttackByB, byA, byB, s, seenA, seenB, open, kn)).Confidence(s.MatchupFloor) < c)
+        if (byB != 0 && (withB = Engage(fa, fb, line, MatchupStyle.AttackByB, byA, byB, s, open, kn)).Confidence(s.MatchupFloor) < c)
             style |= MatchupStyle.AttackByB;
         var t = style switch
         {
             MatchupStyle.Gunfight => plain,
             MatchupStyle.AttackByA => withA,
             MatchupStyle.AttackByB => withB,
-            _ => Engage(a, b, line, style, byA, byB, s, seenA, seenB, open, kn),
+            _ => Engage(fa, fb, line, style, byA, byB, s, open, kn),
         };
         return new MatchupResult(t.Confidence(s.MatchupFloor), speedA, speedB, t with { AttackersA = byA, AttackersB = byB }, gunA, gunB);
     }
@@ -640,14 +690,14 @@ public static class Matchup
     {
         if (from.Length == 0 || to.Length == 0 || from.Length > MaxClasses || to.Length > MaxClasses)
             return 0;
-        Span<double> seen = stackalloc double[to.Length], outs = stackalloc double[to.Length], none = stackalloc double[from.Length];
+        var (f, t) = MatchupFlat.Of(from, to, null, s);
+        Span<double> outs = stackalloc double[to.Length], none = stackalloc double[from.Length];
         Span<bool> all = stackalloc bool[from.Length];
-        seen.Fill(double.PositiveInfinity);
         outs.Clear();
         none.Clear();
         all.Fill(true);
-        Guns(from, default, default, to, default, default, rangeM, 0, 0, minutes, seen, s, outs);
-        Torpedoes(from, all, to, rangeM, s, outs, none, torpedoShare);
+        Guns(f, default, default, t, default, default, rangeM, 0, 0, minutes, outs);
+        Torpedoes(f, all, t, rangeM, s, outs, none, torpedoShare);
         double put = 0, count = 0;
         for (int j = 0; j < to.Length; j++)
             (put, count) = (put + outs[j], count + to[j].Count);
@@ -664,26 +714,26 @@ public static class Matchup
     /// them it does nothing, and nobody hurting anybody reads as even), short of their reach by what its captains hold a
     /// band to (<see cref="SimSettings.FightBandShare"/>: outranging the other by metres isn't a range held). Doctrine's
     /// ranges when there's nothing to judge.</summary>
-    static (double A, double B) Bands(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<MatchupEntry> b, double prefA, double prefB, double far, double open,
-        double speedA, double speedB, ulong byA, ulong byB, SimSettings s, ReadOnlySpan<double> seenA, ReadOnlySpan<double> seenB)
+    static (double A, double B) Bands(MatchupFlat fa, MatchupFlat fb, double prefA, double prefB, double far, double open,
+        double speedA, double speedB, ulong byA, ulong byB, SimSettings s)
     {
         int n = Math.Max(s.MatchupBandSteps, 1);
         if (far <= 0)
             return (prefA, prefB);
         // a band is held only within FightBandShare of it, so it lies that far inside the side's reach at most
         double hold = 1 - s.FightBandShare;
-        double near = Math.Min(s.MatchupBandMinM, far), reachA = MaxReach(a) * hold, reachB = MaxReach(b) * hold;
+        double near = Math.Min(s.MatchupBandMinM, far), reachA = fa.ReachM * hold, reachB = fb.ReachM * hold;
         double bandA = prefA, bandB = prefB, bestA = 0, bestB = double.MaxValue;
         Span<double> at = stackalloc double[n], cA = stackalloc double[n], cB = stackalloc double[n];
         for (int k = 0; k < n; k++)
         {
             at[k] = n == 1 ? far : near + (far - near) * k / (n - 1);
             // A's confidence, A closing (its best the most) and B closing (B's best the least); only where each shoots
-            cA[k] = at[k] <= reachA ? Engage(a, b, at[k], MatchupStyle.Gunfight, byA, byB, s, seenA, seenB, open, speedA).Confidence(s.MatchupFloor) : double.NaN;
+            cA[k] = at[k] <= reachA ? Engage(fa, fb, at[k], MatchupStyle.Gunfight, byA, byB, s, open, speedA).Confidence(s.MatchupFloor) : double.NaN;
             bool same = at[k] >= open || speedA == speedB;   // no closing to do, or both close alike: the same fight
             cB[k] = at[k] > reachB ? double.NaN
                 : same && at[k] <= reachA ? cA[k]
-                : Engage(a, b, at[k], MatchupStyle.Gunfight, byA, byB, s, seenA, seenB, open, speedB).Confidence(s.MatchupFloor);
+                : Engage(fa, fb, at[k], MatchupStyle.Gunfight, byA, byB, s, open, speedB).Confidence(s.MatchupFloor);
             if (!double.IsNaN(cA[k]))
                 bestA = Math.Max(bestA, cA[k]);
             if (!double.IsNaN(cB[k]))
@@ -700,36 +750,6 @@ public static class Matchup
         return (bandA, bandB);
     }
 
-    /// <summary>Whether the matchup is judged in the dark: a side made out only so far (<see cref="Seen"/>).</summary>
-    static bool Dark(ReadOnlySpan<double> seenA, ReadOnlySpan<double> seenB)
-    {
-        foreach (double m in seenA)
-            if (double.IsFinite(m))
-                return true;
-        foreach (double m in seenB)
-            if (double.IsFinite(m))
-                return true;
-        return false;
-    }
-
-    /// <summary>How far each entry of a side is made out in the light (unlimited by day or with none).</summary>
-    static void Seen(ReadOnlySpan<MatchupEntry> side, MatchupLight? light, SimSettings s, Span<double> seen)
-    {
-        bool dark = light is { } l && l.Dark(s);
-        for (int i = 0; i < side.Length; i++)
-            seen[i] = dark ? light!.Value.SeenM(side[i], s) : double.PositiveInfinity;
-    }
-
-    /// <summary>The farthest a side's ships are made out (the first seen of them).</summary>
-    static double Farthest(ReadOnlySpan<MatchupEntry> side, ReadOnlySpan<double> seen)
-    {
-        double r = 0;
-        for (int i = 0; i < side.Length; i++)
-            if (side[i].Count > 0)
-                r = Math.Max(r, seen[i]);
-        return r;
-    }
-
     /// <summary>A side's attackers against the other (docs/battle/admirals-orders.md O7c), by bit of its entries: those
     /// with torpedoes left and under way whose one salvo at their attack range puts out more of the other's tonnage than
     /// their guns would over the same attack (in from where the other's guns open at the mean range of the way, the firing
@@ -739,40 +759,36 @@ public static class Matchup
     /// attack is worth its losses on the way in is the judgement's, not this.</summary>
     public static ulong Attackers(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<MatchupEntry> b, SimSettings s, MatchupLight? light = null)
     {
-        if (a.Length > MaxClasses || b.Length > MaxClasses)
-            throw new ArgumentException($"a matchup takes at most {MaxClasses} classes a side");
-        Span<double> seenA = stackalloc double[a.Length], seenB = stackalloc double[b.Length];
-        Seen(a, light, s, seenA);
-        Seen(b, light, s, seenB);
-        return Attackers(a, b, s, seenA, seenB);
+        var (fa, fb) = MatchupFlat.Of(a, b, light, s);
+        return Attackers(fa, fb, s);
     }
 
-    static ulong Attackers(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<MatchupEntry> b, SimSettings s, ReadOnlySpan<double> seenA, ReadOnlySpan<double> seenB)
+    static ulong Attackers(MatchupFlat a, MatchupFlat b, SimSettings s)
     {
-        Span<bool> sel = stackalloc bool[a.Length];
-        Span<double> none = stackalloc double[a.Length], outB = stackalloc double[b.Length];
+        Span<bool> sel = stackalloc bool[a.Count];
+        Span<double> none = stackalloc double[a.Count], outB = stackalloc double[b.Count];
         none.Clear();
         ulong mask = 0;
-        bool dark = Dark(seenA, seenB);
-        double reachB = MaxReach(b);
-        for (int i = 0; i < a.Length; i++)
+        bool dark = a.Dark || b.Dark;
+        for (int i = 0; i < a.Count; i++)
         {
-            ref readonly var e = ref a[i];
-            double fireM = e.Profile.AttackRangeM(s, dark);
-            if (e.Count <= 0 || e.TorpedoesLeft <= 0 || fireM <= 0 || e.SpeedKn <= s.MatchupSpeedMarginKn)
+            if (a.Ships[i] <= 0 || a.TorpedoesLeft[i] <= 0 || a.Kn[i] <= s.MatchupSpeedMarginKn)
+                continue;
+            double fireM = a.Class[a.ClassOf[i]]!.AttackRangeM(s, dark);
+            if (fireM <= 0)
                 continue;
             sel.Clear();
             sel[i] = true;
-            var run = RunIn(Math.Min(reachB, seenA[i]), e.SpeedKn, SpeedOf(b), fireM, s);
+            var run = RunIn(Math.Min(b.ReachM, a.Seen[i]), a.Kn[i], b.UnderWayKn, fireM, s);
             outB.Clear();
             Torpedoes(a, sel, b, fireM, s, outB, none, 1, !dark);
-            double torpedoes = Lost(b, outB);
+            double torpedoes = b.Lost(outB);
             outB.Clear();
-            Guns(a, sel, default, b, default, default, run.FarMidM, run.FarMidM, run.FarMidM, run.FarMin, seenB, s, outB);
-            Guns(a, sel, default, b, default, default, run.NearMidM, run.NearMidM, run.NearMidM, run.NearMin, seenB, s, outB);
-            Guns(a, sel, default, b, default, default, run.OutMidM, run.OutMidM, run.OutMidM, run.OutMin, seenB, s, outB);
-            Guns(a, sel, default, b, default, default, fireM, fireM, fireM, s.MatchupTorpedoFireMin, seenB, s, outB);
-            if (torpedoes > Lost(b, outB))
+            Guns(a, sel, default, b, default, default, run.FarMidM, run.FarMidM, run.FarMidM, run.FarMin, outB);
+            Guns(a, sel, default, b, default, default, run.NearMidM, run.NearMidM, run.NearMidM, run.NearMin, outB);
+            Guns(a, sel, default, b, default, default, run.OutMidM, run.OutMidM, run.OutMidM, run.OutMin, outB);
+            Guns(a, sel, default, b, default, default, fireM, fireM, fireM, s.MatchupTorpedoFireMin, outB);
+            if (torpedoes > b.Lost(outB))
                 mask |= 1UL << i;
         }
         return mask;
@@ -787,57 +803,65 @@ public static class Matchup
     public static MatchupTerms Engage(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<MatchupEntry> b, double rangeM, MatchupStyle style, SimSettings s,
         MatchupLight? light = null)
     {
-        if (a.Length > MaxClasses || b.Length > MaxClasses)
-            throw new ArgumentException($"a matchup takes at most {MaxClasses} classes a side");
-        Span<double> seenA = stackalloc double[a.Length], seenB = stackalloc double[b.Length];
-        Seen(a, light, s, seenA);
-        Seen(b, light, s, seenB);
-        return Engage(a, b, rangeM, style, Attackers(a, b, s, seenA, seenB), Attackers(b, a, s, seenB, seenA), s, seenA, seenB);
+        Span<MatchupTerms> one = stackalloc MatchupTerms[1];
+        Engage(a, b, [rangeM], style, s, one, light);
+        return one[0];
+    }
+
+    /// <summary><inheritdoc cref="Engage(ReadOnlySpan{MatchupEntry}, ReadOnlySpan{MatchupEntry}, double, MatchupStyle, SimSettings, MatchupLight?)"/>
+    /// Judged at each of some ranges, the sides laid out once.</summary>
+    public static void Engage(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<MatchupEntry> b, ReadOnlySpan<double> ranges, MatchupStyle style, SimSettings s,
+        Span<MatchupTerms> into, MatchupLight? light = null)
+    {
+        var (fa, fb) = MatchupFlat.Of(a, b, light, s);
+        ulong byA = Attackers(fa, fb, s), byB = Attackers(fb, fa, s);
+        for (int i = 0; i < ranges.Length; i++)
+            into[i] = Engage(fa, fb, ranges[i], style, byA, byB, s);
     }
 
     /// <summary><inheritdoc cref="Engage(ReadOnlySpan{MatchupEntry}, ReadOnlySpan{MatchupEntry}, double, MatchupStyle, SimSettings, MatchupLight?)"/>
     /// Opened further out (<paramref name="openM"/>), the lines first close to the range at <paramref name="closeKn"/>,
     /// every gun firing at the mean range on the way.</summary>
-    static MatchupTerms Engage(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<MatchupEntry> b, double rangeM, MatchupStyle style, ulong byA, ulong byB,
-        SimSettings s, ReadOnlySpan<double> seenA, ReadOnlySpan<double> seenB, double openM = 0, double closeKn = 0)
+    static MatchupTerms Engage(MatchupFlat a, MatchupFlat b, double rangeM, MatchupStyle style, ulong byA, ulong byB, SimSettings s, double openM = 0,
+        double closeKn = 0)
     {
-        Span<double> outA = stackalloc double[a.Length], outB = stackalloc double[b.Length];
-        Span<double> preA = stackalloc double[a.Length], preB = stackalloc double[b.Length];
-        Span<bool> inA = stackalloc bool[a.Length], inB = stackalloc bool[b.Length];
+        Span<double> outA = stackalloc double[a.Count], outB = stackalloc double[b.Count];
+        Span<double> preA = stackalloc double[a.Count], preB = stackalloc double[b.Count];
+        Span<bool> inA = stackalloc bool[a.Count], inB = stackalloc bool[b.Count];
         outA.Clear();
         outB.Clear();
         inA.Clear();
         inB.Clear();
-        bool dark = Dark(seenA, seenB);
+        bool dark = a.Dark || b.Dark;
         double attackA = (style & MatchupStyle.AttackByA) != 0 ? AttackRange(a, byA, inA, s, dark) : 0;
         double attackB = (style & MatchupStyle.AttackByB) != 0 ? AttackRange(b, byB, inB, s, dark) : 0;
-        Span<bool> lineA = stackalloc bool[a.Length], lineB = stackalloc bool[b.Length];
-        for (int i = 0; i < a.Length; i++)
+        Span<bool> lineA = stackalloc bool[a.Count], lineB = stackalloc bool[b.Count];
+        for (int i = 0; i < a.Count; i++)
             lineA[i] = !inA[i];
-        for (int i = 0; i < b.Length; i++)
+        for (int i = 0; i < b.Count; i++)
             lineB[i] = !inB[i];
 
         // the lines closing to the range from where the fight opened, under fire through the ranges between (opening it
         // is turning away: what a faster pursuer makes of that is who picks the range); the attackers run in on their own,
         // below
         var (closeMin, closeMid) = openM > rangeM ? ((openM - rangeM) / (Math.Max(closeKn, 1) * Handling.MsPerKnot) / 60, (openM + rangeM) / 2) : (0, rangeM);
-        Guns(a, lineA, default, b, lineB, default, closeMid, closeMid, closeMid, closeMin, seenB, s, outB);
-        Guns(b, lineB, default, a, lineA, default, closeMid, closeMid, closeMid, closeMin, seenA, s, outA);
+        Guns(a, lineA, default, b, lineB, default, closeMid, closeMid, closeMid, closeMin, outB);
+        Guns(b, lineB, default, a, lineA, default, closeMid, closeMid, closeMid, closeMin, outA);
 
         // the attacks: in (to where the defence turns away, then in on her as she does), the salvo, fired, and out; the lines
         // fighting on beside them
         RunInTimes runA = new(0, rangeM, 0, rangeM, 0, rangeM), runB = runA;
         if (attackA > 0)
-            runA = RunIn(a, inA, b, attackA, seenA, s);
+            runA = RunIn(a, inA, b, attackA, s);
         if (attackB > 0)
-            runB = RunIn(b, inB, a, attackB, seenB, s);
+            runB = RunIn(b, inB, a, attackB, s);
         double farMin = Math.Max(runA.FarMin, runB.FarMin), nearMin = Math.Max(runA.NearMin, runB.NearMin), outMin = Math.Max(runA.OutMin, runB.OutMin);
         double fireMin = attackA > 0 || attackB > 0 ? s.MatchupTorpedoFireMin : 0, runIn = 0;
         double torpOnA = 0, torpOnB = 0, takenT = 0, lostT = 0;
         if (attackA > 0 || attackB > 0)
         {
-            Phase(a, inA, b, inB, rangeM, runA.FarMidM, runB.FarMidM, farMin, seenA, seenB, s, outA, outB, s.MatchupRunInHitShare);
-            Phase(a, inA, b, inB, rangeM, runA.NearMidM, runB.NearMidM, nearMin, seenA, seenB, s, outA, outB, s.MatchupRunInHitShare);
+            Phase(a, inA, b, inB, rangeM, runA.FarMidM, runB.FarMidM, farMin, outA, outB, s.MatchupRunInHitShare);
+            Phase(a, inA, b, inB, rangeM, runA.NearMidM, runB.NearMidM, nearMin, outA, outB, s.MatchupRunInHitShare);
             runIn = Sum(outA, inA) + Sum(outB, inB);
             // the salvos are fired at once: each side's boats still in it as they were before either
             outA.CopyTo(preA);
@@ -845,53 +869,42 @@ public static class Matchup
             if (attackA > 0)
             {
                 // A's salvo apart, for the attack's own exchange
-                Span<double> salvo = stackalloc double[b.Length];
+                Span<double> salvo = stackalloc double[b.Count];
                 salvo.Clear();
                 torpOnB += Torpedoes(a, inA, b, attackA, s, salvo, preA, 1, !dark);
-                for (int j = 0; j < b.Length; j++)
+                for (int j = 0; j < b.Count; j++)
                     outB[j] += salvo[j];
-                takenT = Tonnes(b, salvo, default);
+                takenT = b.LostTonnes(salvo, default);
             }
             if (attackB > 0)
                 torpOnA += Torpedoes(b, inB, a, attackB, s, outA, preB, 1, !dark);
-            Phase(a, inA, b, inB, rangeM, attackA > 0 ? attackA : rangeM, attackB > 0 ? attackB : rangeM, fireMin, seenA, seenB, s, outA, outB);
-            Phase(a, inA, b, inB, rangeM, runA.OutMidM, runB.OutMidM, outMin, seenA, seenB, s, outA, outB, s.MatchupRunInHitShare);
+            Phase(a, inA, b, inB, rangeM, attackA > 0 ? attackA : rangeM, attackB > 0 ? attackB : rangeM, fireMin, outA, outB);
+            Phase(a, inA, b, inB, rangeM, runA.OutMidM, runB.OutMidM, outMin, outA, outB, s.MatchupRunInHitShare);
             if (attackA > 0)
-                lostT = Tonnes(a, outA, inA);
+                lostT = a.LostTonnes(outA, inA);
         }
         // the attackers are out of it: the lines alone for the rest of the fight
         double attackMin = farMin + nearMin + fireMin + outMin, rest = Math.Max(s.MatchupFightMin - attackMin, 0);
-        LinesFight(a, lineA, b, lineB, rangeM, rest, seenA, seenB, s, outA, outB);
+        LinesFight(a, lineA, b, lineB, rangeM, rest, s.MatchupFightSlices, outA, outB);
         outA.CopyTo(preA);
         outB.CopyTo(preB);
         torpOnB += Torpedoes(a, lineA, b, rangeM, s, outB, preA, s.TorpedoFireShare);
         torpOnA += Torpedoes(b, lineB, a, rangeM, s, outA, preB, s.TorpedoFireShare);
         double gunsOnA = Sum(outA, default) - torpOnA, gunsOnB = Sum(outB, default) - torpOnB;
         return new MatchupTerms(rangeM, style, attackA, attackB, closeMin + Math.Max(attackMin, s.MatchupFightMin), gunsOnB, torpOnB, gunsOnA, torpOnA, runIn,
-            Lost(a, outA), Lost(b, outB), byA, byB, takenT, lostT);
-    }
-
-    /// <summary>The tonnes of a side's ships (those marked; empty: all) out with these outs.</summary>
-    static double Tonnes(ReadOnlySpan<MatchupEntry> side, ReadOnlySpan<double> outs, ReadOnlySpan<bool> mark)
-    {
-        double t = 0;
-        for (int i = 0; i < side.Length; i++)
-            if (side[i].Count > 0 && (mark.Length == 0 || mark[i]))
-                t += side[i].Profile.DisplacementT * side[i].Count * OutShare(outs[i] / side[i].Count, side[i].Profile);
-        return t;
+            a.Lost(outA), b.Lost(outB), byA, byB, takenT, lostT);
     }
 
     /// <summary>A side's attackers (<paramref name="attackers"/>, by bit) marked, and their firing range: the shortest of
     /// theirs; 0 with none.</summary>
-    static double AttackRange(ReadOnlySpan<MatchupEntry> side, ulong attackers, Span<bool> mark, SimSettings s, bool dark)
+    static double AttackRange(MatchupFlat side, ulong attackers, Span<bool> mark, SimSettings s, bool dark)
     {
         double r = 0;
-        for (int i = 0; i < side.Length; i++)
+        for (int i = 0; i < side.Count; i++)
         {
-            ref readonly var e = ref side[i];
             mark[i] = (attackers >> i & 1) != 0;
-            if (mark[i])
-                r = r == 0 ? e.Profile.AttackRangeM(s, dark) : Math.Min(r, e.Profile.AttackRangeM(s, dark));
+            if (mark[i] && side.Class[side.ClassOf[i]]!.AttackRangeM(s, dark) is var its)
+                r = r == 0 ? its : Math.Min(r, its);
         }
         return r;
     }
@@ -903,14 +916,13 @@ public static class Matchup
     /// <summary>An attack's run in and out (<see cref="RunIn(double, double, double, double, SimSettings)"/>): from where the
     /// defence's guns open (their reach, or where the first of the attackers is made out if that's less), at the slowest
     /// attacker's speed, on the defence at its slowest ship's.</summary>
-    static RunInTimes RunIn(ReadOnlySpan<MatchupEntry> att, ReadOnlySpan<bool> inAtt, ReadOnlySpan<MatchupEntry> def, double fireM,
-        ReadOnlySpan<double> seenAtt, SimSettings s)
+    static RunInTimes RunIn(MatchupFlat att, ReadOnlySpan<bool> inAtt, MatchupFlat def, double fireM, SimSettings s)
     {
         double kn = double.MaxValue, seen = 0;
-        for (int i = 0; i < att.Length; i++)
+        for (int i = 0; i < att.Count; i++)
             if (inAtt[i])
-                (kn, seen) = (Math.Min(kn, att[i].SpeedKn), Math.Max(seen, seenAtt[i]));
-        return RunIn(Math.Min(MaxReach(def), seen), kn == double.MaxValue ? 1 : kn, SpeedOf(def), fireM, s);
+                (kn, seen) = (Math.Min(kn, att.Kn[i]), Math.Max(seen, att.Seen[i]));
+        return RunIn(Math.Min(def.ReachM, seen), kn == double.MaxValue ? 1 : kn, def.UnderWayKn, fireM, s);
     }
 
     /// <summary>A run in from where the defence's guns open to the firing range, and out again (docs/battle/balance.md P11,
@@ -928,175 +940,109 @@ public static class Matchup
             (far - fireM) / ms / 60, (far + fireM) / 2);
     }
 
-    /// <summary>A side's speed as it steams together: its slowest ship's under way, kn (0 with none).</summary>
-    static double SpeedOf(ReadOnlySpan<MatchupEntry> side)
-    {
-        double kn = double.MaxValue;
-        foreach (ref readonly var e in side)
-            if (e.Count > 0 && e.SpeedKn > 0)
-                kn = Math.Min(kn, e.SpeedKn);
-        return kn == double.MaxValue ? 0 : kn;
-    }
-
     /// <summary>A stretch of an attack: every ship of both sides fires (the lines at each other at the lines' range, at
     /// an attacker at its side's attack range for the stretch).</summary>
-    static void Phase(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<bool> inA, ReadOnlySpan<MatchupEntry> b, ReadOnlySpan<bool> inB, double lineM,
-        double attackAM, double attackBM, double minutes, ReadOnlySpan<double> seenA, ReadOnlySpan<double> seenB, SimSettings s, Span<double> outA,
-        Span<double> outB, double evaded = 1)
+    static void Phase(MatchupFlat a, ReadOnlySpan<bool> inA, MatchupFlat b, ReadOnlySpan<bool> inB, double lineM, double attackAM, double attackBM,
+        double minutes, Span<double> outA, Span<double> outB, double evaded = 1)
     {
-        Guns(a, default, inA, b, default, inB, lineM, attackAM, attackBM, minutes, seenB, s, outB, evaded);
-        Guns(b, default, inB, a, default, inA, lineM, attackBM, attackAM, minutes, seenA, s, outA, evaded);
+        Guns(a, default, inA, b, default, inB, lineM, attackAM, attackBM, minutes, outB, evaded);
+        Guns(b, default, inB, a, default, inA, lineM, attackBM, attackAM, minutes, outA, evaded);
     }
 
     /// <summary>The ships of <paramref name="from"/>'s guns put out of <paramref name="to"/> over some minutes (added
     /// into <paramref name="outTo"/>, by class), the ships of each that take part marked (empty: all), at the range between
     /// them: an attacker's side's attack range when either is in an attack (<paramref name="inFrom"/>,
-    /// <paramref name="inTo"/>), else the lines'; none past where a class is made out (<paramref name="seenTo"/>: in the
-    /// dark). Each battery's shells go over the targets by what they do there (more where they do more), at most the rounds
+    /// <paramref name="inTo"/>), else the lines'; none past where a class is made out in the
+    /// dark. Each battery's shells go over the targets by what they do there (more where they do more), at most the rounds
     /// it has left.</summary>
-    static void Guns(ReadOnlySpan<MatchupEntry> from, ReadOnlySpan<bool> fromSel, ReadOnlySpan<bool> inFrom, ReadOnlySpan<MatchupEntry> to,
-        ReadOnlySpan<bool> toSel, ReadOnlySpan<bool> inTo, double lineM, double fromAttackM, double toAttackM, double minutes, ReadOnlySpan<double> seenTo,
-        SimSettings s, Span<double> outTo, double evaded = 1)
+    static void Guns(MatchupFlat from, ReadOnlySpan<bool> fromSel, ReadOnlySpan<bool> inFrom, MatchupFlat to, ReadOnlySpan<bool> toSel,
+        ReadOnlySpan<bool> inTo, double lineM, double fromAttackM, double toAttackM, double minutes, Span<double> outTo, double evaded = 1)
     {
         if (minutes <= 0)
             return;
-        Span<double> k = stackalloc double[to.Length];
-        for (int i = 0; i < from.Length; i++)
+        ReadOnlySpan<double> ships = to.Ships.AsSpan(0, to.Count);
+        Span<double> mixed = stackalloc double[to.Count];
+        MatchupFlat.Grid? line = null, attack = null, onAttackers = null;
+        for (int i = 0; i < from.Count; i++)
         {
-            ref readonly var e = ref from[i];
-            if (e.Count == 0 || fromSel.Length > 0 && !fromSel[i])
+            if (from.Ships[i] == 0 || fromSel.Length > 0 && !fromSel[i])
                 continue;
             bool attacking = inFrom.Length > 0 && inFrom[i];
-            foreach (var g in e.Profile.Guns)
+            for (int q = from.FirstBattery[i]; q < from.FirstBattery[i + 1]; q++)
             {
-                double shells = Math.Min(g.Guns * e.GunShare(g) * g.ShellsPerGunMin * minutes,
-                    g.Rounds == int.MaxValue ? double.MaxValue : g.Rounds * e.RoundsShare(g)) * e.Count;
+                double shells = Math.Min(from.Rate[q] * minutes, from.Rounds[q]) * from.Ships[i];
                 if (shells <= 0)
                     continue;
-                double sum = 0;
-                for (int j = 0; j < to.Length; j++)
+                int g = from.GunOf[q];
+                var at = attacking ? from.Row(attack ??= from.At(fromAttackM), g) : from.Row(line ??= from.At(lineM), g);
+                if (toSel.Length == 0 && inTo.Length == 0)
                 {
-                    k[j] = 0;
-                    if (to[j].Count == 0 || toSel.Length > 0 && !toSel[j])
-                        continue;
-                    double r = attacking ? fromAttackM : inTo.Length > 0 && inTo[j] ? toAttackM : lineM;
-                    if (r > g.KindsReachM || r > seenTo[j])
-                        continue;
-                    // an attacker running in or out zigzags (the defence's fire on it spoilt by the share given)
-                    var (hit, exponent) = g.Chosen(to[j].Profile, r, s);
-                    k[j] = hit * Harm(exponent, to[j].Toughness) * (inTo.Length > 0 && inTo[j] ? evaded : 1);
-                    sum += to[j].Count * k[j];
-                }
-                if (sum <= 0)
+                    Share(shells, ships, at, outTo);
                     continue;
-                for (int j = 0; j < to.Length; j++)
-                    outTo[j] += shells * to[j].Count * k[j] / sum * k[j];
+                }
+                var on = attacking || inTo.Length == 0 ? at : from.Row(onAttackers ??= from.At(toAttackM), g);
+                // an attacker running in or out zigzags (the defence's fire on it spoilt by the share given)
+                for (int j = 0; j < mixed.Length; j++)
+                    mixed[j] = toSel.Length > 0 && !toSel[j] ? 0 : inTo.Length > 0 && inTo[j] ? on[j] * evaded : at[j];
+                Share(shells, ships, mixed, outTo);
             }
         }
     }
 
-    /// <summary>A thread's room for the lines' fight's tables (<see cref="LinesFight"/>): grown, never shrunk, so a
-    /// judgement allocates nothing once warm.</summary>
-    [ThreadStatic] static double[]? fightTables;
+    /// <summary>A battery's shells over the ships there are to fire at, more where a shell does more
+    /// (<paramref name="does"/>, by entry), and what they put out of them added in.</summary>
+    static void Share(double shells, ReadOnlySpan<double> ships, ReadOnlySpan<double> does, Span<double> outTo)
+    {
+        does = does[..ships.Length];
+        outTo = outTo[..ships.Length];
+        double sum = 0;
+        for (int j = 0; j < ships.Length; j++)
+            sum += ships[j] * does[j];
+        if (sum <= 0)
+            return;
+        for (int j = 0; j < ships.Length; j++)
+            outTo[j] += shells * ships[j] * does[j] / sum * does[j];
+    }
 
     /// <summary>The lines' gunfight at a range over some minutes (the ships marked of each side), fought in
     /// <see cref="SimSettings.MatchupFightSlices"/> slices: in each, every side's guns are those of its ships still in it,
     /// on those of the other still in it (Lanchester's attrition: a line shot to pieces at point blank stops firing), its
-    /// rounds shared out over the slices; otherwise as <see cref="Guns"/>. What a battery does to each class at the range is
-    /// worked out once (<see cref="Tables"/>); the slices are sums.</summary>
-    static void LinesFight(ReadOnlySpan<MatchupEntry> a, ReadOnlySpan<bool> lineA, ReadOnlySpan<MatchupEntry> b, ReadOnlySpan<bool> lineB,
-        double rangeM, double minutes, ReadOnlySpan<double> seenA, ReadOnlySpan<double> seenB, SimSettings s, Span<double> outA, Span<double> outB)
+    /// rounds shared out over the slices; otherwise as <see cref="Guns"/>.</summary>
+    static void LinesFight(MatchupFlat a, ReadOnlySpan<bool> lineA, MatchupFlat b, ReadOnlySpan<bool> lineB, double rangeM, double minutes, int slices,
+        Span<double> outA, Span<double> outB)
     {
         if (minutes <= 0)
             return;
-        int rowsA = Batteries(a) * (b.Length + 2), rowsB = Batteries(b) * (a.Length + 2);
-        if (fightTables == null || fightTables.Length < rowsA + rowsB)
-            fightTables = new double[Math.Max(rowsA + rowsB, 2 * (fightTables?.Length ?? 512))];
-        var onB = fightTables.AsSpan(0, rowsA);
-        var onA = fightTables.AsSpan(rowsA, rowsB);
-        Tables(a, lineA, b, lineB, rangeM, seenB, s, onB);
-        Tables(b, lineB, a, lineA, rangeM, seenA, s, onA);
-        int slices = Math.Max(s.MatchupFightSlices, 1);
-        Span<double> preA = stackalloc double[a.Length], preB = stackalloc double[b.Length];
+        slices = Math.Max(slices, 1);
+        var (onB, onA) = (a.At(rangeM), b.At(rangeM));
+        Span<double> leftA = stackalloc double[a.Count], leftB = stackalloc double[b.Count];
         for (int t = 0; t < slices; t++)
         {
-            outA.CopyTo(preA);
-            outB.CopyTo(preB);
-            Fire(a, lineA, b, lineB, onB, minutes / slices, 1.0 / slices, preA, preB, outB);
-            Fire(b, lineB, a, lineA, onA, minutes / slices, 1.0 / slices, preB, preA, outA);
-        }
-    }
-
-    /// <summary>Every battery of a side, over its entries.</summary>
-    static int Batteries(ReadOnlySpan<MatchupEntry> side)
-    {
-        int n = 0;
-        foreach (ref readonly var e in side)
-            n += e.Profile.Guns.Length;
-        return n;
-    }
-
-    /// <summary>Each battery of <paramref name="from"/>'s (entry by entry, a row each): its shells a ship a minute, its
-    /// rounds a ship (infinite: no limit given), and what a shell of it does to each of <paramref name="to"/>'s classes at
-    /// the range (hit chance by the out exponent, as <see cref="Guns"/>; 0 out of reach or sight, or not taking part).</summary>
-    static void Tables(ReadOnlySpan<MatchupEntry> from, ReadOnlySpan<bool> fromSel, ReadOnlySpan<MatchupEntry> to, ReadOnlySpan<bool> toSel,
-        double rangeM, ReadOnlySpan<double> seenTo, SimSettings s, Span<double> rows)
-    {
-        int row = 0, width = to.Length + 2;
-        for (int i = 0; i < from.Length; i++)
-        {
-            ref readonly var e = ref from[i];
-            foreach (var g in e.Profile.Guns)
-            {
-                var r = rows.Slice(row, width);
-                row += width;
-                r.Clear();
-                if (e.Count == 0 || fromSel.Length > 0 && !fromSel[i])
-                    continue;
-                r[0] = g.Guns * e.GunShare(g) * g.ShellsPerGunMin;
-                r[1] = g.Rounds == int.MaxValue ? double.PositiveInfinity : g.Rounds * e.RoundsShare(g);
-                if (rangeM > g.KindsReachM)
-                    continue;
-                for (int j = 0; j < to.Length; j++)
-                {
-                    if (to[j].Count == 0 || toSel.Length > 0 && !toSel[j] || rangeM > seenTo[j])
-                        continue;
-                    var (hit, exponent) = g.Chosen(to[j].Profile, rangeM, s);
-                    r[2 + j] = hit * Harm(exponent, to[j].Toughness);
-                }
-            }
+            // both sides' ships still in it at the slice's start
+            for (int i = 0; i < leftA.Length; i++)
+                leftA[i] = lineA[i] ? a.Left(i, outA[i]) : 0;
+            for (int j = 0; j < leftB.Length; j++)
+                leftB[j] = lineB[j] ? b.Left(j, outB[j]) : 0;
+            Fire(a, leftA, leftB, onB, minutes / slices, 1.0 / slices, outB);
+            Fire(b, leftB, leftA, onA, minutes / slices, 1.0 / slices, outA);
         }
     }
 
     /// <summary>A slice of the lines' fight from one side (<see cref="LinesFight"/>): its ships still in it
-    /// (<paramref name="fromOut"/> so far) fire their batteries' rows for the minutes, at most the slice's share of their
-    /// rounds, over the other's ships still in it (<paramref name="toOut"/> so far, at the slice's start), into
-    /// <paramref name="outTo"/>.</summary>
-    static void Fire(ReadOnlySpan<MatchupEntry> from, ReadOnlySpan<bool> fromSel, ReadOnlySpan<MatchupEntry> to, ReadOnlySpan<bool> toSel,
-        ReadOnlySpan<double> rows, double minutes, double roundsShare, ReadOnlySpan<double> fromOut, ReadOnlySpan<double> toOut, Span<double> outTo)
+    /// (<paramref name="left"/>) fire their batteries for the minutes, at most the slice's share of their rounds, over the
+    /// other's still in it (<paramref name="toLeft"/>), into <paramref name="outTo"/>.</summary>
+    static void Fire(MatchupFlat from, ReadOnlySpan<double> left, ReadOnlySpan<double> toLeft, MatchupFlat.Grid at, double minutes, double roundsShare,
+        Span<double> outTo)
     {
-        Span<double> left = stackalloc double[to.Length];
-        for (int j = 0; j < to.Length; j++)
-            left[j] = toSel.Length > 0 && !toSel[j] ? 0 : Left(to[j], toOut[j]);
-        int row = 0, width = to.Length + 2;
-        for (int i = 0; i < from.Length; i++)
+        for (int i = 0; i < left.Length; i++)
         {
-            ref readonly var e = ref from[i];
-            double firing = Left(e, fromOut[i]);
-            for (int q = 0; q < e.Profile.Guns.Length; q++, row += width)
+            if (left[i] <= 0)
+                continue;
+            for (int q = from.FirstBattery[i]; q < from.FirstBattery[i + 1]; q++)
             {
-                if (firing <= 0 || fromSel.Length > 0 && !fromSel[i])
-                    continue;
-                var r = rows.Slice(row, width);
-                double shells = Math.Min(r[0] * minutes, r[1] * roundsShare) * firing, sum = 0;
-                if (shells <= 0)
-                    continue;
-                for (int j = 0; j < to.Length; j++)
-                    sum += left[j] * r[2 + j];
-                if (sum <= 0)
-                    continue;
-                for (int j = 0; j < to.Length; j++)
-                    outTo[j] += shells * left[j] * r[2 + j] / sum * r[2 + j];
+                double shells = Math.Min(from.Rate[q] * minutes, from.Rounds[q] * roundsShare) * left[i];
+                if (shells > 0)
+                    Share(shells, toLeft, from.Row(at, from.GunOf[q]), outTo);
             }
         }
     }
@@ -1111,32 +1057,30 @@ public static class Matchup
     /// (<see cref="TorpedoHit"/>), (<see cref="SimSettings.MatchupTorpedoHitS"/> / t)^<see cref="SimSettings.MatchupTorpedoHitPower"/>, at most
     /// <see cref="SimSettings.MatchupTorpedoHitMax"/>, by the square root of her length over
     /// <see cref="SimSettings.MatchupTorpedoLengthM"/>: the aim's errors and her turning away grow with the time she has.</summary>
-    static double Torpedoes(ReadOnlySpan<MatchupEntry> from, ReadOnlySpan<bool> sel, ReadOnlySpan<MatchupEntry> to, double rangeM, SimSettings s,
-        Span<double> outTo, ReadOnlySpan<double> outFrom, double reachShare, bool slow = false)
+    static double Torpedoes(MatchupFlat from, ReadOnlySpan<bool> sel, MatchupFlat to, double rangeM, SimSettings s, Span<double> outTo,
+        ReadOnlySpan<double> outFrom, double reachShare, bool slow = false)
     {
-        int target = -1;
-        for (int j = 0; j < to.Length; j++)
-            if (to[j].Count > 0 && (target < 0 || to[j].Profile.DisplacementT > to[target].Profile.DisplacementT))
-                target = j;
+        int target = to.Biggest;
         if (target < 0)
             return 0;
-        var tp = to[target].Profile;
-        double vg = to[target].SpeedKn * Handling.MsPerKnot;
+        double lengthM = to.Class[to.ClassOf[target]]!.LengthM, vg = to.Kn[target] * Handling.MsPerKnot;
+        Span<double> hits = stackalloc double[from.Classes];   // by class
+        hits.Fill(double.NaN);
         double total = 0;
-        for (int i = 0; i < from.Length; i++)
+        for (int i = 0; i < from.Count; i++)
         {
-            ref readonly var e = ref from[i];
-            var pr = e.Profile;
-            if (!sel[i] || pr.TubesBearing == 0 || e.TorpedoesLeft <= 0)
+            int c = from.ClassOf[i];
+            var pr = from.Class[c]!;
+            if (!sel[i] || pr.TubesBearing == 0 || from.TorpedoesLeft[i] <= 0)
                 continue;
-            double hit = TorpedoHit(pr.Torpedo, rangeM, vg, tp.LengthM, s, reachShare, slow);
+            if (double.IsNaN(hits[c]))
+                hits[c] = TorpedoHit(pr.Torpedo, rangeM, vg, lengthM, s, reachShare, slow);
+            double hit = hits[c];
             if (hit <= 0)
                 continue;   // out of her reach on any setting she'd fire
-            double left = Left(e, outFrom[i]);
             // a firing is the captains' spread (TorpedoSpread), not the whole broadside
-            double fired = Math.Min(Math.Min(pr.TubesBearing, s.TorpedoSpread), pr.Torpedoes * e.TorpedoesLeft) * left;
-            double q = (1 - pr.TorpedoDud) * Harm(TorpedoExponent(pr.Torpedo.ChargeKg, tp.DisplacementT, s), to[target].Toughness);
-            total += fired * hit * q;
+            double fired = Math.Min(Math.Min(pr.TubesBearing, s.TorpedoSpread), pr.Torpedoes * from.TorpedoesLeft[i]) * from.Left(i, outFrom[i]);
+            total += fired * hit * from.TorpedoHarm(c);
         }
         outTo[target] += total;
         return total;
@@ -1369,20 +1313,6 @@ public static class Matchup
                + (1 - shell.FuzeBlind) * (full + low * s.MatchupLowOrderShare + dud * s.MatchupKeptShare);
     }
 
-    /// <summary>The share of a side's tonnage out of the fight, from the ships expected out of each class (each ship out
-    /// with the chance a Poisson count gives her).</summary>
-    static double Lost(ReadOnlySpan<MatchupEntry> side, ReadOnlySpan<double> outs)
-    {
-        double all = 0, lost = 0;
-        for (int i = 0; i < side.Length; i++)
-        {
-            double t = side[i].Profile.DisplacementT * side[i].Count;
-            all += t;
-            lost += side[i].Count > 0 ? t * OutShare(outs[i] / side[i].Count, side[i].Profile) : 0;
-        }
-        return all > 0 ? lost / all : 0;
-    }
-
     /// <summary>The share of a class's ships out of the fight with this much harm a ship (the sum of what the hits on them
     /// do, each <see cref="OutExponent"/>'s): reaching her shape's count, the regularized gamma P(shape, harm) (a Poisson
     /// count of hits that matter reaching it; 1 - e^-harm at shape 1, every hit a chance on its own). Docs/battle/explosions.md
@@ -1401,11 +1331,12 @@ public static class Matchup
 
     /// <summary><see cref="OutShare(double, double)"/> for a class: from its table, linear between steps of
     /// <see cref="OutTableStep"/> (out to <see cref="OutTableTop"/>, past which she's out); 1 - e^-harm at shape 1.</summary>
-    public static double OutShare(double harm, MatchupProfile p)
+    public static double OutShare(double harm, MatchupProfile p) => OutShare(harm, p.OutTable);
+
+    internal static double OutShare(double harm, double[] t)
     {
         if (harm <= 0)
             return 0;
-        var t = p.OutTable;
         if (t.Length == 0)
             return 1 - Math.Exp(-harm);
         double u = harm / OutTableStep;
@@ -1434,10 +1365,6 @@ public static class Matchup
     /// tonnes to MatchupOutShapePower, at least MatchupOutShapeMin.</summary>
     public static double OutShape(double displacementT, SimSettings s) =>
         Math.Max(s.MatchupOutShapeMin, s.MatchupOutShapeK * Math.Pow(Math.Max(displacementT, 1) / 1000, s.MatchupOutShapePower));
-
-    /// <summary>The ships of an entry still in the fight with these outs (its harm summed over its ships).</summary>
-    static double Left(in MatchupEntry e, double outs) =>
-        e.Count > 0 ? e.Count * (1 - OutShare(outs / e.Count, e.Profile)) : 0;
 
     /// <summary>The regularized lower incomplete gamma function P(a, x) (Numerical Recipes 6.2: the series below a + 1, the
     /// continued fraction above), to about 1e-10.</summary>
@@ -1499,27 +1426,6 @@ public static class Matchup
             if (e.Count > 0)
                 v = Math.Min(v, e.SpeedKn);
         return v == double.MaxValue ? 0 : v;
-    }
-
-    /// <summary>A side's main guns' reach (its best), m.</summary>
-    static double Reach(ReadOnlySpan<MatchupEntry> side)
-    {
-        double r = 0;
-        foreach (ref readonly var e in side)
-            if (e.Count > 0 && e.MainGuns > 0)
-                r = Math.Max(r, e.Profile.MainReachM);
-        return r;
-    }
-
-    /// <summary>A side's longest gun reach, any battery.</summary>
-    static double MaxReach(ReadOnlySpan<MatchupEntry> side)
-    {
-        double r = 0;
-        foreach (ref readonly var e in side)
-            if (e.Count > 0)
-                foreach (var g in e.Profile.Guns)
-                    r = Math.Max(r, g.ReachM);
-        return r;
     }
 
     /// <summary>The sum of v, over the marked entries (empty: all).</summary>

@@ -23,7 +23,7 @@ a hash of every bit it answers. Judge a layout by the best pass; the hash proves
 | Step | What | Checked by | Status |
 |---|---|---|---|
 | ML1 | The bench on a real battle's sides | - | done 2026-12-23 |
-| ML2 | Flat layout: sides packed once a judgement, effects in a grid by range shared by every fight at it, pair tables in a block a gun; the same sums in the same order | the hash, bit for bit; battles' end hashes | |
+| ML2 | Flat layout: sides packed once a judgement, effects in a grid by range shared by every fight at it, pair tables in a block a gun; the same sums in the same order | the hash, bit for bit; battles' end hashes | done 2026-12-23 |
 | ML3 | Batteries alike firing as one, and SIMD | last digits may move: tests, a light balance panel | |
 
 ## Log
@@ -33,3 +33,18 @@ Best pass, µs a matchup, 7950X3D, one thread, the machine otherwise idle.
 | Date | Step | Judgement, bands thought out | Judgement, bands held | Gunfight at four ranges | Hash |
 |---|---|---|---|---|---|
 | 2026-12-23 | before | 471.9 | 109.9 | 293.9 | ac5eff1fb5f9bd92 |
+| 2026-12-23 | ML2 | 260.2 | 72.0 | 91.0 | ac5eff1fb5f9bd92 |
+
+## ML2: how it lies now
+
+`MatchupFlat` (MatchupSides.cs) is a side laid out: an array a field by entry (ships, toughness, speed, sight), by battery
+(rate, rounds) and by class. Each thread keeps two and refills them. What made it faster, besides the layout:
+
+- What a gun does hangs on its class, not its ship's condition: a grid has a row a class's battery, so 64 damaged ships
+  of 15 classes need 15 classes' rows.
+- A grid hangs on the range alone: the same serves either side closing to it and every style of attack. Eight are kept.
+- A torpedo's chance and harm (a `Math.Pow` each) once a class, not once a ship a fight.
+- The slices of the lines' fight work out each side's ships left once, not once for each side's fire.
+- `Matchup.Engage` over several ranges lays the sides out once, and finds the attackers once (the force measures' four).
+
+Squadrons (3928673c6c2ef902, shuffled too) and Tsushima (18033b0abbcf980b) end as they did.

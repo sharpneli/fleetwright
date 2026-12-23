@@ -87,12 +87,15 @@ public sealed class Matchups
         // fight, nor while the AI thinks on the workers (an own ship with a loadout given is judged by it)
         foreach (var a in profiles.Values.Concat(given.Values))
             foreach (var g in a.Guns)
+            {
+                g.Reserve(profiles.Count + given.Count);
                 foreach (var t in profiles.Values.Concat(given.Values))
                 {
                     foreach (var k in g.Kinds)
                         k.Against(t, 0, world.Settings);
                     g.Chosen(t, 0, world.Settings);
                 }
+            }
     }
 
     /// <summary>The classes a side has at sea, and how many ships they are in all; made once a moment.</summary>

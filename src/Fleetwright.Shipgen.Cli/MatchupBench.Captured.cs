@@ -117,8 +117,8 @@ static partial class MatchupBench
         void Held(int i) => Matchup.Judge(cases[i].A, cases[i].B, cases[i].Share, cases[i].Share, s, cases[i].Light, cases[i].OpenM, 0, results[i].BandA, results[i].BandB);
         void Gunfights(int i)
         {
-            for (int k = 1; k <= 4; k++)
-                Matchup.Engage(cases[i].A, cases[i].B, 4000 * k, MatchupStyle.Gunfight, s);
+            Span<MatchupTerms> fights = stackalloc MatchupTerms[4];   // as the force measures ask it
+            Matchup.Engage(cases[i].A, cases[i].B, [4000, 8000, 12_000, 16_000], MatchupStyle.Gunfight, s, fights);
         }
         // every bit of the answers
         var hash = new StateHash();
