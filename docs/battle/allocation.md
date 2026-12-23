@@ -223,7 +223,9 @@ squadrons change (a hash of their parents and members), never when the map asks:
 **Its cost:** about 50 ms a rethink at the Jutland (every squadron's figures against the enemy's mix, four gunfights
 each); every 10 s that made a Jutland seed 8.5 minutes, every 60 s 5 (5.9 before AL1, another battle). An exact cache of
 the figures (direct-mapped, keyed by each side's classes, counts and condition) spares the rethinks where nothing
-changed, before contact; in battle a ship's every change of state counts. Left for the workers (W15) if it shows. The tests' roles all hold as they
+changed, before contact; in battle a ship's every change of state counts. The enemy's groups are measured as often as the
+picture changes (once a second), so theirs are held for the same 60 s, or until a ship or a group comes or goes
+(`ForceMeasures.Yardstick`, 2026-12-23: worked out every second they were half a Jutland, docs/profiling.md). The tests' roles all hold as they
 were written (battleships Heavy, light cruisers scouting, destroyers screening, a flotilla its light cruisers lead sent
 in whole); the zero-garbage tests too, after one fix to a test: the flotilla attack's now runs to its first gas (a
 burst's in game time), whose first steps in a process allocate 32 bytes (the runtime's first run of the solver's loop:

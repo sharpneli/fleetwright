@@ -48,11 +48,13 @@ public sealed class ForceMeasures(World world, MatchupJudge judge, Doctrine doct
     sealed class SideRef
     {
         public long Ms = long.MinValue;
+        public int Ships, Groups;   // at sea when it was worked out (the held one's)
         public readonly MatchupSide Enemy = new(), Main = new(), Attackers = new(), Fast = new(), Fleet = new();
         public double EnemyT, AttackersT, FastT, FastStrengthT, BoatT, FleetT, LineShipT;
     }
 
-    readonly SideRef?[] refs = new SideRef?[256];
+    readonly SideRef?[] refs = new SideRef?[256];   // this moment's
+    readonly SideRef?[] held = new SideRef?[256];   // the yardstick the enemy's groups are measured by (Yardstick)
     readonly Dictionary<int, (long Ms, UnitMeasure M)> memo = [];
     readonly MatchupSide own = new(), other = new(), scaled = new(), fleet = new(), boats = new();
     readonly List<Unit> tops = new(64);
@@ -117,12 +119,12 @@ public sealed class ForceMeasures(World world, MatchupJudge judge, Doctrine doct
     /// units are (docs/battle/allocation.md AL5): its strength against the side's fleet, its strength a ship, and whether
     /// those are ships of his line (<see cref="SimSettings.AllocationLineShare"/> of the strength a ship of his strongest
     /// unit or more: the rule his own allocation draws his line by), so a group of his destroyers is never his main body
-    /// however many there are.</summary>
+    /// however many there are. By the side's yardstick as last thought over (<see cref="Yardstick"/>).</summary>
     public (double StrengthT, double ShipStrengthT, bool Line) Enemy(byte side, MatchupSide ships)
     {
         lock (gate)
         {
-            var r = Ref(side);
+            var r = Yardstick(side);
             double t = Tonnage(ships);
             if (t <= 0)
                 return default;
@@ -176,10 +178,29 @@ public sealed class ForceMeasures(World world, MatchupJudge judge, Doctrine doct
     SideRef Ref(byte side)
     {
         var r = refs[side] ??= new SideRef();
-        long now = world.Time.Ms;
-        if (r.Ms == now)
+        held[side] ??= new SideRef();   // made with it, before the fight: nothing allocated in one
+        return r.Ms == world.Time.Ms ? r : Reckon(r, side);
+    }
+
+    /// <summary>The references the enemy's groups are measured by (<see cref="Enemy"/>): held for the allocation's own
+    /// period (<see cref="SimSettings.AllocationPeriodMs"/>) and worked out again when a ship or a group comes or goes. The
+    /// groups are measured every time the picture changes, once a second, and worked out as often the fleets' references
+    /// were half the sim thread in a fight (docs/profiling.md, 2026-12-22): every shell fired changes them, none of them
+    /// by enough to matter. Apart from <see cref="Ref"/>'s, which the map's first frame may ask for: only the AI's thinks
+    /// ask here, so a replay holds the same ones.</summary>
+    SideRef Yardstick(byte side)
+    {
+        var r = held[side] ??= new SideRef();
+        int ships = world.Ships.Store.Count, groups = world.Groups.Count;
+        if (r.Ms != long.MinValue && world.Time.Ms - r.Ms < world.Settings.AllocationPeriodMs && r.Ships == ships && r.Groups == groups)
             return r;
-        r.Ms = now;
+        (r.Ships, r.Groups) = (ships, groups);
+        return Reckon(r, side);
+    }
+
+    SideRef Reckon(SideRef r, byte side)
+    {
+        r.Ms = world.Time.Ms;
         Matchups.Warm(world);
         var store = world.Ships.Store;
         r.Enemy.Clear();
