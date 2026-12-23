@@ -1240,6 +1240,13 @@ public sealed record SimSettings
     public double FallBackM { get; init; } = 150_000;
     public double FallBackDeg { get; init; } = 100;
 
+    /// <summary>How long he holds the force he falls back on before he thinks again, ms: minutes, as an admiral would, sooner
+    /// only when something's new (more of the enemy within FallBackWayDeg of the way there, or the force gone); the one held
+    /// then counts as FallBackKeepShare times nearer than it is [EST].</summary>
+    public long FallBackThinkMs { get; init; } = 600_000;
+    public double FallBackWayDeg { get; init; } = 30;
+    public double FallBackKeepShare { get; init; } = 1.5;
+
     /// <summary>A withdrawal in touch steers the cripple's way out (docs/battle/aims.md A2), its course given again once
     /// the way out has turned more than this from the one given, degrees.</summary>
     public double WithdrawTurnDeg { get; init; } = 10;

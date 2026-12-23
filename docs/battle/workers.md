@@ -451,7 +451,8 @@ Spread over the ticks (W12), a tick has two or three admirals due, the commander
 between threads, and very uneven (a fighting force's call is most of it). So the admirals and the commander think as a
 layer each tick on the sim thread, as planned for the dispatch, and what's heavy inside a think goes to the workers:
 
-- **The fall-back search** (`MatchupJudge.FallBackShip`): the nearest force judged first, alone (most often the match);
+- **The fall-back search** (`MatchupJudge.FallBackShip`; the job gone 2026-12-23: the force is held for minutes, so the
+  search is rare and runs in order, command.md 5.1c item 4): the nearest force judged first, alone (most often the match);
   past it, the rest as a job, each force's matchup against the enemy round the guide on a worker with its lane's own
   side, the first over the bar in nearest-first order taken: the same answer as asking them one by one.
 - **The commander's held groups** (`JudgeGroups`): each enemy group he holds against all of his, for `Assign`'s

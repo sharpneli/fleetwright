@@ -99,6 +99,8 @@ public sealed class MatchupJudge(GroupSystem groups, SeenContacts seen, Doctrine
         public int AttackerCount;
         public bool Away;          // turned away under doctrine's bar (back over it by FightRallyShare)
         public int FallBack;       // the guide ship of the own force it falls back on (0: none)
+        public int Refuge, OnWay;  // that force's group, held (0: none), and the enemy seen on the way there when it was chosen
+        public long RefugeMs;      // when it was chosen
         public long TurnedMs = long.MinValue;   // when it last turned away (its rearguard chosen then, balance.md BL5)
 
         public void CopyTo(Judged to)
@@ -129,9 +131,9 @@ public sealed class MatchupJudge(GroupSystem groups, SeenContacts seen, Doctrine
         {
             double accept = Bars(guide.Entity, guide.Side).Accept, conf = c.Any ? c.Result.Confidence : double.PositiveInfinity;
             bool away = fights && (c.Away ? conf < accept / ctx.Settings.FightRallyShare : conf < accept);
-            int fallBack = away ? FallBackShip(ctx, guide, accept) : 0;
             if (away && !c.Away)
-                c.TurnedMs = ctx.NowMs;   // turned away this think: its run's start (its rearguard's draw, the admiral's)
+                (c.TurnedMs, c.Refuge) = (ctx.NowMs, 0);   // turned away this think: its run's start (its rearguard's draw, the admiral's)
+            int fallBack = away ? FallBackShip(ctx, guide, accept, c, turned: !c.Away) : 0;
             (c.Away, c.FallBack, c.CallMs) = (away, fallBack, ctx.NowMs);
             L.Written.Add(UnitKey(guide.Entity));
         }
@@ -171,14 +173,38 @@ public sealed class MatchupJudge(GroupSystem groups, SeenContacts seen, Doctrine
 
     int UnitKey(int entity) => groups.UnitOf(entity) is { } unit ? Unit.Group(unit.GroupId).Id : Unit.Ship(entity).Id;
 
-    /// <summary>Falling back on the main body (docs/battle/command.md 5.1c): the guide ship of the nearest own force
-    /// (another top unit of the guide's side) within <see cref="SimSettings.FallBackM"/> that's a match for the enemy in
-    /// sight round the guide (its matchup against them at the bar or better); 0 if none.</summary>
-    int FallBackShip(in AiContext ctx, ShipState guide, double accept)
+    /// <summary>Falling back on the main body (docs/battle/command.md 5.1c): the guide ship of the own force the unit makes
+    /// for, 0 if none. Chosen as he turns away (<see cref="ChooseRefuge"/>) and held: he thinks again after
+    /// <see cref="SimSettings.FallBackThinkMs"/>, or at once when something's new, more of the enemy seen on the way there than
+    /// when he chose it or the force gone (sunk, or joined to another).</summary>
+    int FallBackShip(in AiContext ctx, ShipState guide, double accept, Judged c, bool turned)
+    {
+        if (!turned && ctx.NowMs - c.RefugeMs < ctx.Settings.FallBackThinkMs)
+        {
+            if (c.Refuge == 0)
+                return 0;   // none would do: straight away till he thinks again
+            if (RefugeSlot(ctx, c.Refuge) is int held and >= 0 && OnWay(ctx, guide, ctx.Ships[held].Position) <= c.OnWay)
+                return ctx.Ships[held].Entity;
+        }
+        int slot = ChooseRefuge(ctx, guide, accept, c.Refuge, out c.Refuge);
+        c.RefugeMs = ctx.NowMs;
+        c.OnWay = slot < 0 ? 0 : OnWay(ctx, guide, ctx.Ships[slot].Position);
+        return slot < 0 ? 0 : ctx.Ships[slot].Entity;
+    }
+
+    /// <summary>The slot of a top unit's guide ship; -1 if it's no top unit any more, or gone.</summary>
+    int RefugeSlot(in AiContext ctx, int group) =>
+        groups.Get(group) is { } g && g.Parent == 0 ? ctx.Ships.SlotOf(groups.GuideShip(g)) : -1;
+
+    /// <summary>The nearest own force (another top unit of the guide's side) within <see cref="SimSettings.FallBackM"/> that's
+    /// a match for the enemy in sight round the guide (its matchup against them at the bar or better), and that his own unit
+    /// can make its way to: any enemy seen on the way judged against it at the same bar. The one held
+    /// (<paramref name="held"/>) counts as <see cref="SimSettings.FallBackKeepShare"/> times nearer: changing his mind costs
+    /// ground. Its guide's slot, -1 if none.</summary>
+    int ChooseRefuge(in AiContext ctx, ShipState guide, double accept, int held, out int refuge)
     {
         var s = ctx.Settings;
         var mine = groups.UnitOf(guide.Entity);
-        // the forces in reach nearest first (ties by index), so the first that's a match is the one
         fallCands.Clear();
         for (int k = 0; k < groups.Count; k++)
         {
@@ -188,56 +214,53 @@ public sealed class MatchupJudge(GroupSystem groups, SeenContacts seen, Doctrine
             var head = ctx.Ships[gs];
             double d = Earth.Distance(guide.Position, head.Position);
             if (head.Side == guide.Side && d < s.FallBackM)
-                fallCands.Add((d, k, gs));
+                fallCands.Add((g.GroupId == held ? d / s.FallBackKeepShare : d, k, gs));
         }
-        fallCands.Sort();
-        var cands = fallCands;
-        if (cands.Count == 0)
-            return 0;
+        fallCands.Sort();   // nearest first (ties by index): the first that will do is the one
+        refuge = 0;
+        if (fallCands.Count == 0)
+            return -1;
         var near = EnemyNear(ctx, guide);   // the enemy round him, once
-        if (!(GroupAgainst(ctx, groups[cands[0].K], guide, near) < accept))
-            return ctx.Ships[cands[0].Slot].Entity;   // the nearest, most often the one
-        var workers = ctx.World.Workers;
-        if (cands.Count < 3 || !workers.CanDispatch)
+        foreach (var (_, k, slot) in fallCands)
         {
-            for (int c = 1; c < cands.Count; c++)
-                if (!(GroupAgainst(ctx, groups[cands[c].K], guide, near) < accept))
-                    return ctx.Ships[cands[c].Slot].Entity;
-            return 0;
+            if (GroupAgainst(ctx, groups[k], guide, near) < accept || Barred(ctx, guide, ctx.Ships[slot].Position, accept))
+                continue;
+            refuge = groups[k].GroupId;
+            return slot;
         }
-        // the rest judged as a job (docs/battle/workers.md W14), the first over the bar in order taken: the same as asking
-        // them one by one
-        if (fallConf.Length < cands.Count)
-            fallConf = new double[Math.Max(cands.Count, 2 * fallConf.Length)];
-        Lanes(workers.Participants);
-        Matchups.Prepare(ctx.World);
-        try
-        {
-            workers.For(new FallJob(this, ctx.World, ctx.Picture, ctx.System, guide, near, cands, fallConf), cands.Count - 1, 1);
-        }
-        finally
-        {
-            Matchups.Thaw();
-        }
-        for (int c = 1; c < cands.Count; c++)
-            if (!(fallConf[c] < accept))
-                return ctx.Ships[cands[c].Slot].Entity;
-        return 0;
+        return -1;
     }
 
-    double[] fallConf = new double[32];
-
-    /// <summary>The fall-back's forces past the nearest, each one's matchup against the enemy round the guide, on the
-    /// workers (each with its lane's own side; the enemy's and the candidates only read).</summary>
-    readonly struct FallJob(MatchupJudge judge, World world, IPicture picture, byte system, ShipState guide, MatchupSide near,
-        List<(double D, int K, int Slot)> cands, double[] conf) : IJob
+    /// <summary>How many of the enemy a ship's side holds in sight on her way to a place: within
+    /// <see cref="SimSettings.FightCompareM"/> of her, nearer than it and within <see cref="SimSettings.FallBackWayDeg"/> of
+    /// the course there. Added to <paramref name="into"/> if given.</summary>
+    int OnWay(in AiContext ctx, ShipState from, Vec3d to, MatchupSide? into = null)
     {
-        public void Run(int from, int to, int worker)
+        if (ctx.World.Sightings.Of(from.Side) is not { } pic)
+            return 0;
+        int n = 0;
+        double way = Earth.Bearing(from.Position, to), far = (to - from.Position).LengthSquared;
+        foreach (int i in seen.Near(ctx.World, from.Side, from.Position, ctx.Settings.FightCompareM))
         {
-            var ctx = new AiContext(world, picture, system);
-            for (int i = from; i < to; i++)
-                conf[i + 1] = judge.GroupAgainst(ctx, world.Groups[cands[i + 1].K], guide, near);
+            var p = seen.Position(from.Side, i);
+            double off = Earth.Bearing(from.Position, p) - way;
+            if ((p - from.Position).LengthSquared >= far || Math.Abs(off - 360 * Math.Round(off / 360)) > ctx.Settings.FallBackWayDeg)
+                continue;
+            n++;
+            into?.AddContact(ctx.World, Matchups, from.Side, pic[i]);
         }
+        return n;
+    }
+
+    /// <summary>Whether the enemy seen on a unit's way to a place would turn it away too.</summary>
+    bool Barred(in AiContext ctx, ShipState guide, Vec3d to, double accept)
+    {
+        theirs.Clear();
+        if (OnWay(ctx, guide, to, theirs) == 0)
+            return false;
+        own.Clear();
+        AddUnit(ctx.World, guide.Entity, own);
+        return own.Count > 0 && Judge(ctx, guide.Entity, guide.Side, guide.Position, own, theirs).Confidence < accept;
     }
 
     void Lanes(int n)

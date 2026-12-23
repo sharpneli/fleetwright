@@ -739,6 +739,11 @@ of 14); the Jutland to its time (04:00), 15 British and 19 German ships lost, in
    within `FallBackM` that's a match for him, if that's within `FallBackDeg` of straight away (Beatty's run to the
    north); else straight away. `FallBackTests`: two dreadnoughts outgunned by six to the south-west run north (5°) for
    their fleet; alone, north-east (52°).
+   **He makes up his mind and holds it** (the user, 2026-12-23: an AI decides no faster than a person in that seat
+   would). The force is chosen as he turns away and held for `FallBackThinkMs` (10 minutes), then thought over, the one
+   held counting as `FallBackKeepShare` (1.5) times nearer. He thinks at once only when something's new: more of the enemy
+   seen on the way there (within `FallBackWayDeg`, 30°, and nearer than it) than when he chose, or the force gone. A force
+   whose way is held by an enemy that would turn him away too is passed over.
 5. **Opening tasks in the scenario** (agreed at the start of 5.1c: a slice of 5.1d's plan, built early): a top unit's
    `"task"` (`"do"`: go to, patrol, search, join, scout, screen, cover, shadow, withdraw; `"of"` a unit by its name at
    any level, `"at"`, `"distance_km"`, `"off_bow"`, `"kn"`), given once every unit is placed; one naming a unit that

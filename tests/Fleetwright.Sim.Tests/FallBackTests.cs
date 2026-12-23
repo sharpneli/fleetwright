@@ -75,4 +75,42 @@ public class FallBackTests(ITestOutputHelper output)
         Assert.True(Off(alone, 45) < 30, $"{alone:F0}°");          // straight away from the south-west, though as slow as they are
         Assert.True(Off(faster, 45) < 30, $"{faster:F0}°");        // straight away from the south-west
     }
+
+    /// <summary>Running for the fleet 60 km north, two minutes in something turns up: her course six minutes in, and twelve.</summary>
+    (double Six, double Twelve) RunAndSee(bool enemyOnTheWay)
+    {
+        var w = new World(Start, 3, Settings);
+        var ai = new AiSystem(w);
+        w.Apply(Command.SetWeather(25_000));
+        int bb = w.Ships.AddClass(Fleet.Get("dreadnought").Class!);
+        var at = Earth.Position(56.0, 4.0);
+        int squadron = Column(w, ai, bb, at, 90, 2);
+        Column(w, ai, bb, Off(at, 0, 60_000), 180, 8);
+        if (enemyOnTheWay)
+            Column(w, ai, bb, Off(at, 90, 90_000), 270, 16);   // the other fleet, further off
+        Column(w, ai, bb, Off(at, 225, 18_000), 45, 6, side: 1);
+        w.AdvanceTo(w.Time + 30_000);
+        w.Apply(ai.Orders.Fight(Unit.Group(squadron)));
+        w.AdvanceTo(w.Time + 2 * 60_000);
+        if (enemyOnTheWay)
+            Column(w, ai, bb, Off(at, 0, 22_000), 180, 4, side: 1);
+        else
+            Column(w, ai, bb, Off(at, 90, 30_000), 270, 8);    // a fleet much nearer than the one she's making for
+        double Course() => w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.Get(squadron)!.Value.Guide)].HeadingDeg;
+        w.AdvanceTo(w.Time + 4 * 60_000);
+        double six = Course();
+        w.AdvanceTo(w.Time + 8 * 60_000);
+        return (six, Course());
+    }
+
+    [Fact]
+    public void It_holds_its_refuge_for_minutes_unless_the_enemy_shows_up_on_the_way()
+    {
+        var nearer = RunAndSee(enemyOnTheWay: false);
+        var barred = RunAndSee(enemyOnTheWay: true);
+        output.WriteLine($"a nearer fleet to the east: {nearer.Six:F0}°, then {nearer.Twelve:F0}°; the enemy to the north: {barred.Six:F0}°");
+        Assert.True(Off(nearer.Six, 0) < 25, $"{nearer.Six:F0}°");         // his mind made up: still north
+        Assert.True(Off(nearer.Twelve, 90) < 35, $"{nearer.Twelve:F0}°");  // thought over again after ten minutes: the near one
+        Assert.True(Off(barred.Six, 90) < 35, $"{barred.Six:F0}°");        // at once for the other
+    }
 }
