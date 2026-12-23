@@ -21,6 +21,8 @@
     <EmbeddedResource Include="Data\dejavu-sans-bold.glyphs.json" LogicalName="dejavu-sans-bold.glyphs.json" />
     <EmbeddedResource Include="$(ContentRoot)Shaders\Compiled\shipbake.vert.spv" LogicalName="shipbake.vert.spv" />
     <EmbeddedResource Include="$(ContentRoot)Shaders\Compiled\shipbake.frag.spv" LogicalName="shipbake.frag.spv" />
+    <EmbeddedResource Include="$(ContentRoot)Shaders\Compiled\shipresolve.vert.spv" LogicalName="shipresolve.vert.spv" />
+    <EmbeddedResource Include="$(ContentRoot)Shaders\Compiled\shipresolve.frag.spv" LogicalName="shipresolve.frag.spv" />
   </ItemGroup>
 
 </Project>

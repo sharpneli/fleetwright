@@ -45,7 +45,8 @@ units where looks say otherwise.
 - **Relief since L2** (2026-10-14): the bake writes a relief layer (`GpuBaker.RenderRelief`, R32F metres) from draws
   with a `Style.Relief` (plateaus, and since L3 cylinders, domes and slopes, evaluated per pixel in `shipbake.frag`:
   the hull drawing's and the turret drawing's own parts; since 2026-12-23 the height map is taken from the same relief,
-  docs/visuals/sprite-rework.md R1, where the steps below speak of the height map's columns), and
+  docs/visuals/sprite-rework.md R1, where the steps below speak of the height map's columns; since R2 every layer is baked in
+  one pass at 3 x 3 samples and the normals and AO are made on the GPU, `shipresolve.frag`), and
   `ReliefMaps` makes each layer's normal + AO (RGBA8) on the building thread, mipped by coverage; the sprite shaders
   sample it beside the colour.
 - **Damage lit since L5** (2026-10-14): a heeled or trimmed hull takes the light in its own tilted frame, what the

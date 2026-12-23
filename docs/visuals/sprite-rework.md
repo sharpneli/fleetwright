@@ -36,6 +36,9 @@ close to the game but not a capture of it. The bench's sea is a backdrop, not ou
 lights at 30 px/m and averages down, sharpens the lit picture (`light.py`, `sharp=.35`) and raises the light by 1.28. The
 game does none of these, so judge a step by captures from the game, never against the mockups alone.
 
+Captures from the ship viewer after R2 and R3 (2026-12-23): `r2-before-after.jpg`, `r2-fleet.jpg` (the destroyer at the
+foot at wear 1), `r2-wear.jpg` (0, 0.3, 0.6, 1).
+
 **The mockups are a direction, not a specification** (user, 2026-12-23). They were made without our source, on purpose, so
 that today's drawing wouldn't anchor the style, and checked against the code once. What fits the game best wins as we
 learn more; the aim is **rugged realism**. A choice that isn't clear is settled over reference pictures.
@@ -169,14 +172,20 @@ ships share the hexagon for now.
 soot, rust, bleaching, paint gone to primer) over the era's own table, so a Victorian at 0.6 is still cleaner than a
 coal burner at 0.6.
 
-- **Nothing jumps.** Each kind of wear has its own random stream, and each rust spot its own point on the slider where it
-  breaks out. Turning the slider grows what is there. Measured on V25: a step of 0.1 moves the colour by 0.6-1.6 levels
-  of 255 on average, rising evenly.
-- **Where it's set:** the look (its default), over it the design (the designer's Style menu), over that a scenario's ship
-  or side. Worked into the bake, it is per class: two ships of a class at different wear are two bakes.
-- **Later, if ships should age in play:** store in the material texture's two spare channels at what wear a pixel turns
-  and to what, and let the shader compare that with the ship's own number. Then every ship has her own wear, live, with
-  one bake a class. It costs what the material layer costs now (137 MB at Jutland). Not in the first cut.
+**What it's for** (user, 2026-12-23): later, a sign that a ship is due for a refit or maintenance. So wear belongs to the
+**ship**, not to her class's bake, and rust says it more than grime does.
+
+- **How** (built 2026-12-23): the bake stores *where* wear shows, in the material texture's last two channels: dirt (the light
+  it takes at the default wear, a little below 0 where wood has bleached) and rust (the wear it breaks out at). The ship
+  shaders scale both by the ship's own number (`Include/shipwear.glsl`, `applyWear`), so one bake serves every ship of a
+  class at any wear, and the slider is live.
+- **Nothing jumps:** dirt grows evenly with the slider, and each rust spot has its own point on it where it breaks out.
+- **Where it's set:** the design (`look.wear`, the designer's View > Style), through `SpriteMeta.Wear` into each ship's quad
+  (`ShipQuad.Look`), 0.6 when unset; `-wear=` for captures. **For upkeep later:** the draw list needs only a number a ship from
+  the snapshot in place of the design's.
+- **By era:** `era_wear` in `looks.jsonc` (grime, soot, rust, weathered wood).
+- **Cost:** 137 MB more at Jutland by the sum of the layers (the material layer is RGBA now); no GPU time that measures
+  (nine Bismarcks, 3.6 ms a frame before and after).
 
 ## What changes
 
@@ -186,7 +195,7 @@ coal burner at 0.6.
 | Edges | ink strokes at half weight | a **chamfer** profile (width, drop), a new `Relief` kind |
 | Hollows | dark fills | a **well**: a fill that lowers the relief (funnels, tubs, boats, bulwarks) |
 | Decks and plates | vector lines, planks 1.25 m wide | a **finish** worked out per pixel in `shipbake.frag`: planks, plates, linoleum, canvas |
-| Wear | none | one **wear pass** over the finished hull, reading its relief: dirt in hollows, mottling, soot, rust |
+| Wear | none | marks of dirt, soot and rust drawn with the parts, hollows from the AO, scaled in the ship shader ("Wear") |
 | Height map | R8, a solid column under every pixel | RG8: the top, and the **underside** of what hangs clear (yards, tripod legs, rails, jibs, barrels) |
 | Sampling | colour 8x MSAA, but its shader runs once a pixel; relief one sample a pixel | every layer baked at 2-3x and averaged down: a rail or a chamfer under a pixel wide survives, and a plank's seam (0.4 px at 10 px/m) doesn't shimmer |
 
@@ -231,7 +240,16 @@ rangefinder in them) and goes for good in R4. The step as planned: `HullArt`, `T
 from them. No visible change meant. *Done when* `svg-check`, `sprite-check` and `png-check` pass, or differ only where
 the two old copies of a part disagreed.
 
-**R2. Finishes and edges.** Chamfers, wells, the finishes in the bake shader, the flattened greys, the outline at 0, the
+**R2. Finishes and edges.** Done 2026-12-23. The bake is one pass at 3 x 3 samples a pixel drawing every layer together
+(`shipbake.frag`), then a resolve that averages them down and makes the normals and AO (`shipresolve.frag`): no MSAA and no
+layer work on the CPU any more. `Finish` (planks, plates, linoleum, roofs) and `Relief.BevelW` are the new node attributes; a
+well is a later, lower plateau. Inks, plank lines and rims are gone from the plan (`Painter.Ink`: the profile keeps
+its own), the greys closed up (`Painter.Level`), open platforms stand inside bulwarks, funnels are hollow under gratings,
+guns take the ship's grey but for the Victorians' (`black_guns`). *Measured:* 0.03 s a ship's bake from 0.1; Jutland's 53
+classes' art 17 s of thread time from 33. Tests: every finish keeps its colour within 2 levels (linoleum 4, for its brass),
+the default wear moves an open deck's mean by under 5%, tiles don't show. `png-check` went with the inks: there is nothing of
+Python's left to compare. Done along with it: most of R5's bulwarks, funnels, AA tubs, searchlights and directors, and R6's
+ground tackle and breakwater. The step as planned: chamfers, wells, the finishes in the bake shader, the flattened greys, the outline at 0, the
 finer relief. The biggest change for the work: decks and plating go realistic on every ship at once. *Done when* a
 finish's mean colour is the palette's within 2 levels, on every look, and the bake's time is measured beside today's.
 
@@ -240,7 +258,8 @@ margin. Early, because it changes recognition at every zoom and touches little c
 finds no edge past its leeway and nothing off the deck, and the wakes' bakes are bit for bit the same. **Casemates count**:
 the bench's check left them out, and on a narrowed stern (Courbet's canoe) they stick out further than they did.
 
-**R3. Wear.** The wear pass, the era table and the slider ("Wear"), with its row in the designer's Style menu. *Done when*
+**R3. Wear.** Done 2026-12-23, with R2 ("Wear" says how it was built: live in the shader, not worked into the bake). As
+planned: the wear pass, the era table and the slider ("Wear"), with its row in the designer's Style menu. *Done when*
 dragging it from 0 to 1 shows no pop, and wear's own darkening has a limit: at the default 0.6 a deck's mean stays within 5%
 of the palette's (a sunlit strip of the mockup's Derfflinger came out about 10% darker than today's).
 

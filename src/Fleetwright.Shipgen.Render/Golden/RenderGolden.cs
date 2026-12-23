@@ -18,8 +18,7 @@ public static class RenderGolden
     public static JsonNode? State(string root, string kind, string name) =>
         JsonFile.Load(Path.Combine(root, "golden", kind, "capture.json"))!["cases"]![name];
 
-    public static ShipSprites Draw(GoldenCase c, double? outline = null) =>
-        ShipSprites.Build(ShipDesign.Build(Design.Load(c.DesignPath)), Scale, Mips, outline: outline);
+    public static ShipSprites Draw(GoldenCase c) => ShipSprites.Build(ShipDesign.Build(Design.Load(c.DesignPath)), Scale, Mips);
 
     /// <summary>Every SVG of the case against golden/svg, its solids with it (data-relief): the hull and each turret type. Empty when it
     /// matches or the case isn't drawn (it doesn't build).</summary>
@@ -63,7 +62,7 @@ public static class RenderGolden
 
     /// <summary>Rewrite golden/svg and golden/sprite (sprite.json) from ours for the cases that no longer match, after a
     /// deliberate change to the output, and write them for a new case that has none yet (it gets no PNGs: those are
-    /// Python's). The PNGs stay: png-check compares them by coverage. Returns the cases written.</summary>
+    /// Python's). Returns the cases written.</summary>
     public static (List<string> Svg, List<string> Sprite) Update(string root, IReadOnlyList<GoldenCase> cases)
     {
         var svgCapturePath = Path.Combine(root, "golden", "svg", "capture.json");

@@ -179,6 +179,21 @@ public static class Mips
         return o;
     }
 
+    /// <summary>Half the size, every channel the mean of its four pixels.</summary>
+    public static Image8 Mean(Image8 im)
+    {
+        int c = im.Channels, row = im.Width * c;
+        var o = new Image8(im.Width / 2, im.Height / 2, c);
+        for (int y = 0; y < o.Height; y++)
+            for (int x = 0; x < o.Width; x++)
+                for (int k = 0; k < c; k++)
+                {
+                    int i = 2 * y * row + 2 * x * c + k;
+                    o.Data[(y * o.Width + x) * c + k] = (byte)((im.Data[i] + im.Data[i + c] + im.Data[i + row] + im.Data[i + row + c] + 2) / 4);
+                }
+        return o;
+    }
+
     /// <summary>Level 0 and its halvings packed at rects ([x, y, w, h] each, level 0 first).</summary>
     public static Image8 Atlas(Image8 im, IReadOnlyList<long[]> rects, bool max)
     {

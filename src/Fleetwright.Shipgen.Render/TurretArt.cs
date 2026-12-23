@@ -106,7 +106,7 @@ public static class TurretArt
     public static Scene Build(TurretType t, Palette palette, double scale, int align = 2, string look = "standard",
         Shapes? shapes = null)
     {
-        var P = new Painter(palette, scale, shapes) { Outline = Looks.PlanOutline(shapes) };
+        var P = new Painter(palette, scale, shapes) { Ink = false };
         var p = palette;
         double r = t.R;
         long n = t.Barrels;
@@ -114,7 +114,7 @@ public static class TurretArt
         double half = Extent(t, scale, align);
         var scene = new Scene(-half, -half, 2 * half, 2 * half, scale);
         var s = scene.Root.Items;
-        string bodyCol = P.C("turret");
+        string bodyCol = P.C("turret"), gun = P.Gun(P.Shapes.BlackGuns == true);
         var G = Geometry.TurretShapesOf(t);
         string Shade(string c, double k) => Painter.Shade(c, k);
         double Gy(int i) => (i - (n - 1) / 2.0) * sp;
@@ -136,8 +136,8 @@ public static class TurretArt
             {
                 double y = Gy(i);
                 double xe = xStart + Geometry.BarrelShown(t);
-                s.Add(P.Ln(new PathNode(Painter.Poly(G.Barrels[i])).Fill(P.C("barrel")), 0.8).Profile(Relief.Cylinder(xStart, y, xe, y, bw / 2, bTop)));
-                s.Add(P.Ln(new RectNode(xe - bw * 0.9, y - bw * 0.58, bw * 0.9, bw * 1.16).Fill(Shade(P.C("barrel"), 0.7)), 0.6)
+                s.Add(P.Ln(new PathNode(Painter.Poly(G.Barrels[i])).Fill(gun), 0.8).Profile(Relief.Cylinder(xStart, y, xe, y, bw / 2, bTop)));
+                s.Add(P.Ln(new RectNode(xe - bw * 0.9, y - bw * 0.58, bw * 0.9, bw * 1.16).Fill(Shade(gun, 0.7)), 0.6)
                     .Profile(Relief.Cylinder(xStart, y, xe, y, bw * 0.58, axis + bw * 0.58)));   // the muzzle's swell
             }
         }
@@ -152,14 +152,14 @@ public static class TurretArt
                 s.Add(P.Ln(new RectNode(xf - 0.1 * r, Gy(i) - bw * 0.85, 0.2 * r, bw * 1.7, bw * 0.3).Fill(Shade(bodyCol, 0.55)), 0.6)
                     .Profile(Relief.Cylinder(0, Gy(i), 1, Gy(i), bw * 0.85, axis + bw * 0.85)));   // the blast bag
             s.Add(P.Ln(new PathNode(body).Fill(bodyCol), 1.2)
-                .Profile(look == "drum" ? Relief.Dome(-0.05 * r, 0, 0.9 * r, 0.9 * r, th, 0.25 * th) : Relief.Plateau(th)));
+                .Profile(look == "drum" ? Relief.Dome(-0.05 * r, 0, 0.9 * r, 0.9 * r, th, 0.25 * th) : Relief.Plateau(th) with { BevelW = 0.3, BevelDrop = 0.25 }));
             if (hf != 0)   // sloped face plate (a drum turret has none)
                 s.Add(new PathNode(new PathData().M(xf, -hf).L(xf, hf).L(xf - 0.22 * r, hf - 0.08 * r).L(xf - 0.22 * r, -hf + 0.08 * r).Z())
                     .Fill(bodyCol).Profile(Face(xf - 0.22 * r, xf)));
             foreach (var part in parts)
-                s.Add(P.Ln(new PathNode(Painter.Poly(part)).Fill(Shade(bodyCol, 0.85)), 0.8).Plateau(th + Fitting));
+                s.Add(P.Ln(new PathNode(Painter.Poly(part)).Fill(Shade(bodyCol, 0.85)), 0.8).Plateau(th + Fitting).Bevel(0.1, 0.1));
             string hood = Shade(bodyCol, 0.8);
-            T H<T>(T node) where T : Node => P.Ln(node, 0.5).Plateau(th + Fitting);
+            T H<T>(T node) where T : Node => P.Ln(node, 0.5).Plateau(th + Fitting).Bevel(0.1, 0.1);
             switch (look)
             {
                 case "slab":      // three periscope hoods forward, a vent box aft
@@ -240,22 +240,22 @@ public static class TurretArt
             for (int i = 0; i < n; i++)   // blast bags / gun ports
                 s.Add(P.Ln(new RectNode(0.75 * r, Gy(i) - bw * 0.85, 0.2 * r, bw * 1.7, bw * 0.3).Fill(Shade(bodyCol, 0.55)), 0.6)
                     .Profile(Relief.Cylinder(0, Gy(i), 1, Gy(i), bw * 0.85, axis + bw * 0.85)));   // the blast bag
-            s.Add(P.Ln(new PathNode(body).Fill(bodyCol), 1.2).Plateau(th));
+            s.Add(P.Ln(new PathNode(body).Fill(bodyCol), 1.2).Plateau(th).Bevel(0.3, 0.25));
             // sloped front face plate
             s.Add(new PathNode(new PathData().M(0.85 * r, -0.5 * r).L(0.85 * r, 0.5 * r).L(0.62 * r, 0.42 * r).L(0.62 * r, -0.42 * r).Z())
                 .Fill(bodyCol).Profile(Face(0.62 * r, 0.85 * r)));
             foreach (var part in G.Parts)   // rangefinder ears
-                s.Add(P.Ln(new PathNode(Painter.Poly(part)).Fill(Shade(bodyCol, 0.85)), 0.8).Plateau(th + Fitting));
+                s.Add(P.Ln(new PathNode(Painter.Poly(part)).Fill(Shade(bodyCol, 0.85)), 0.8).Plateau(th + Fitting).Bevel(0.1, 0.1));
             foreach (double yy in new[] { -0.45 * r, 0.45 * r })   // roof hatches / periscope hoods
-                s.Add(P.Ln(new RectNode(0.2 * r, yy - 0.09 * r, 0.22 * r, 0.18 * r, 0.05 * r).Fill(Shade(bodyCol, 0.8)), 0.5).Plateau(th + Fitting));
+                s.Add(P.Ln(new RectNode(0.2 * r, yy - 0.09 * r, 0.22 * r, 0.18 * r, 0.05 * r).Fill(Shade(bodyCol, 0.8)), 0.5).Plateau(th + Fitting).Bevel(0.1, 0.1));
             s.Add(Cup(new CircleNode(-0.15 * r, 0, 0.1 * r).Fill(Shade(bodyCol, 0.8)), -0.15 * r, 0, 0.1 * r, 0.1 * r));
         }
         else if (shape == "dp")
         {
             var body = Painter.Poly(G.Body);
             Barrels(BarrelRoot["dp"] * r);
-            s.Add(P.Ln(new PathNode(body).Fill(bodyCol), 1.1).Plateau(th));
-            s.Add(P.Ln(new RectNode(-0.55 * r, -0.18 * r, 0.3 * r, 0.36 * r, 0.06 * r).Fill(Shade(bodyCol, 0.8)), 0.5).Plateau(th + Fitting));
+            s.Add(P.Ln(new PathNode(body).Fill(bodyCol), 1.1).Plateau(th).Bevel(0.25, 0.25));
+            s.Add(P.Ln(new RectNode(-0.55 * r, -0.18 * r, 0.3 * r, 0.36 * r, 0.06 * r).Fill(Shade(bodyCol, 0.8)), 0.5).Plateau(th + Fitting).Bevel(0.1, 0.1));
         }
         else if (shape == "open")
         {
@@ -272,7 +272,7 @@ public static class TurretArt
             s.Add(P.Ln(new CircleNode(0, 0, rc).Fill(P.C("hull")), 1.1).Profile(Relief.Dome(0, 0, rc, rc, th, 0.4 * th)));   // the curved shield
             s.Add(new RectNode(0.2 * rc, -(n - 1) / 2.0 * sp - bw * 0.8, 0.8 * rc, (n - 1) * sp + bw * 1.6).Fill(Shade(P.C("hull"), 0.45)));
             for (int i = 0; i < n; i++)   // the barrels' roots in the gun port
-                s.Add(new RectNode(0.2 * rc, Gy(i) - bw * 0.62, 0.8 * rc, bw * 1.24).Fill(P.C("barrel")).Profile(Relief.Cylinder(0, Gy(i), 1, Gy(i), bw / 2, bTop)));
+                s.Add(new RectNode(0.2 * rc, Gy(i) - bw * 0.62, 0.8 * rc, bw * 1.24).Fill(gun).Profile(Relief.Cylinder(0, Gy(i), 1, Gy(i), bw / 2, bTop)));
         }
         else if (shape == "torp")
         {

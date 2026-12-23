@@ -61,8 +61,25 @@ public sealed class Style
     public Relief? Relief;          // what the node does to the relief layer (inherited); unset: leaves it alone
     public string? FillMat;         // the material key the fill's colour came with (Rgb.Keyed), set with the fill
     public string? StrokeMat;       // the stroke's
+    public Finish? Finish;          // the surface's texture (inherited), worked out in the bake shader
+    public System.Numerics.Vector4? Mark;   // a wear mark's own numbers (Finish.Soot, Finish.Rust)
     public string? Mat;             // a material key set where the drawing knows better (inherited, over the colours'
                                     // keys): brass, glass, bare steel. Not part of the SVG
+}
+
+/// <summary>What a surface is made of, as the bake shader draws it (shipbake.frag, docs/visuals/sprite-rework.md R2): a
+/// texture in ship metres over the fill's colour, its mean the colour itself; paint over a deck takes the deck's, so the
+/// planks show through. Soot and Rust are marks of wear alone (they leave the colour): Soot from (Mark.X, Mark.Y), Z long
+/// and W wide, blown aft; Rust breaks out at wear Mark.X.</summary>
+public enum Finish : byte
+{
+    Paint = 0,
+    Planks = 1,
+    Plates = 2,
+    Lino = 3,
+    Roof = 4,
+    Soot = 20,
+    Rust = 21,
 }
 
 /// <summary>A relief profile (docs/visuals/ship-lighting.md, "The bake"): how a draw shapes the relief layer the
@@ -83,6 +100,10 @@ public readonly record struct Relief(ReliefKind Kind, double TopM, double X0 = 0
     double Y1 = 0, double R = 0, double R2 = 0, double H = 0)
 {
     public bool Hangs { get; init; }
+
+    /// <summary>The chamfer round the fill's outline: how wide, and how far the height drops there, metres.</summary>
+    public double BevelW { get; init; }
+    public double BevelDrop { get; init; }
 
     public static Relief Plateau(double topM) => new(ReliefKind.Plateau, topM);
 
@@ -200,6 +221,11 @@ public sealed class Scene(double x, double y, double w, double h, double scale)
     public readonly double X = x, Y = y, W = w, H = h, Scale = scale;
     public readonly Group Root = new();
 
+    /// <summary>For the bake: the ship's own seed (0-1), so two ships' planks and dirt differ, and her era's grime, soot, rust
+    /// and wood wear (<see cref="Looks.Worn"/>).</summary>
+    public float Seed;
+    public System.Numerics.Vector4 Worn;
+
     public int WidthPx => (int)(long)Math.Round(W * Scale);
     public int HeightPx => (int)(long)Math.Round(H * Scale);
 }
@@ -244,6 +270,27 @@ public static class NodeStyle
     public static T Plateau<T>(this T n, double topM) where T : Node { n.S.Relief = Relief.Plateau(topM); return n; }
     /// <summary>Any relief profile (<see cref="Relief"/>).</summary>
     public static T Profile<T>(this T n, Relief r) where T : Node { n.S.Relief = r; return n; }
+    /// <summary>A chamfer round the fill's outline, w metres wide, dropping drop, on the profile it has.</summary>
+    public static T Bevel<T>(this T n, double w, double drop) where T : Node
+    {
+        n.S.Relief = n.S.Relief!.Value with { BevelW = w, BevelDrop = drop };
+        return n;
+    }
+    public static T Finish<T>(this T n, Finish f) where T : Node { n.S.Finish = f; return n; }
+    /// <summary>Soot from a funnel at (x, y), l long and w wide.</summary>
+    public static T Soot<T>(this T n, double x, double y, double l, double w) where T : Node
+    {
+        n.S.Finish = Render.Finish.Soot;
+        n.S.Mark = new((float)x, (float)y, (float)l, (float)w);
+        return n;
+    }
+    /// <summary>Rust that breaks out at this wear.</summary>
+    public static T Rust<T>(this T n, double at) where T : Node
+    {
+        n.S.Finish = Render.Finish.Rust;
+        n.S.Mark = new((float)at, 0, 0, 0);
+        return n;
+    }
     /// <summary>The material by key (the look's materials table), over the colours' own (<see cref="Style.Mat"/>).</summary>
     public static T Mat<T>(this T n, string key) where T : Node { n.S.Mat = key; return n; }
     public static T Tr<T>(this T n, params XOp[] ops) where T : Node
@@ -335,7 +382,7 @@ public static class SvgWriter
         ReliefKind.Dome => $"dome {F(r.TopM)} at {F(r.X0)} {F(r.Y0)} r {F(r.R)} {F(r.R2)} rise {F(r.H)}",
         ReliefKind.Slope => $"slope {F(r.TopM)} at {F(r.X0)} {F(r.Y0)} rise {F(r.X1)} {F(r.Y1)}",
         _ => throw new ArgumentException(r.Kind.ToString()),
-    } + (r.Hangs ? " hangs" : "");
+    } + (r.BevelW > 0 ? $" bevel {F(r.BevelW)} {F(r.BevelDrop)}" : "") + (r.Hangs ? " hangs" : "");
 
     static void Attrs(Node n, StringBuilder o)
     {
@@ -366,6 +413,8 @@ public static class SvgWriter
             o.Append($" opacity=\"{F(op)}\"");
         if (s.Relief is { } rl)
             o.Append($" data-relief=\"{ReliefText(rl)}\"");
+        if (s.Finish is { } fin)
+            o.Append($" data-finish=\"{fin.ToString().ToLowerInvariant()}{(s.Mark is { } mk ? $" {F(mk.X)} {F(mk.Y)} {F(mk.Z)} {F(mk.W)}" : "")}\"");
     }
 
     static string Xf(XOp x) => x switch

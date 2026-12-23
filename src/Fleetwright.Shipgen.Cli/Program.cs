@@ -35,7 +35,7 @@ public static class Program
             capture and compare against the goldens in one go, printing each failing case's first differences
         shipgen golden-update [--root DIR] [CASE|PREFIX*...]
             after a deliberate change to the output: rewrite the design, SVG and sprite.json goldens of the cases
-            that no longer match from ours (the PNGs stay; png-check compares them by coverage)
+            that no longer match from ours
         shipgen bench [--root DIR] [--repeat N] [CASE|PREFIX*...]
             single-threaded build time per case (best of N), next to Python's from the golden capture, and the
             time to compile the build into a ShipClass
@@ -49,9 +49,6 @@ public static class Program
         shipgen profile DESIGN.json... [--out DIR] [--scale S] [--navy N] [--era E]
             draw and bake each design's profile from the starboard side (default 10 px/m): DIR/<id>/profile.png (the
             full hull) and silhouette.png, and their SVGs; --navy and --era repaint it in another look
-        shipgen png-check [--root DIR] [--out DIR] [CASE|PREFIX*...]
-            bake every design with a sprite golden and compare its PNGs' coverage (IoU) with Python's; --out keeps
-            the PNGs
         shipgen fuzz DESIGN.json... [--cases 150] [--seed 1] [--jobs N] [--mem-gb 3] [--timeout 120] [--slow 30]
                      [--mode all|numbers|choices|structure] [--no-limits] [--out fuzz_out]
             mutate the designs and build every mutant in its own process with a time and memory cap: any valid
@@ -311,7 +308,6 @@ public static class Program
                 "mono-check" => MonoCheck(a),
                 "bake" => BakeCmd(a),
                 "profile" => ProfileCmd(a),
-                "png-check" => PngCheck(a),
                 "svg-check" => Check(a, RenderGolden.CheckSvgs),
                 "sprite-check" => Check(a, RenderGolden.CheckSprite),
                 "sim" => SimCmd(a),
@@ -951,7 +947,7 @@ public static class Program
         double scale = double.Parse(a.Get("scale", "10")!, System.Globalization.CultureInfo.InvariantCulture);
         int mips = a.Int("mips", 5);
         using var gpu = new GpuBaker();
-        Console.WriteLine($"GPU: {gpu.Driver}, {gpu.Samples}");
+        Console.WriteLine($"GPU: {gpu.Driver}");
         foreach (var path in a.Positional)
         {
             var design = LoadDesign(path);
@@ -962,7 +958,7 @@ public static class Program
             double tBake = sw.Elapsed.TotalSeconds - tBuild;
             string dir = Path.Combine(outDir, design.Id!);
             ShipBake.Save(sp, baked, dir);
-            Console.WriteLine($"baked {design.Id}: {baked.Hull.Width}x{baked.Hull.Height} px, {sp.Turrets.Count} turret types " +
+            Console.WriteLine($"baked {design.Id}: {baked.Hull.Colour.Width}x{baked.Hull.Colour.Height} px, {sp.Turrets.Count} turret types " +
                               $"(build+draw {tBuild:F2} s, bake {tBake:F2} s, save {sw.Elapsed.TotalSeconds - tBuild - tBake:F2} s) -> {dir}");
         }
         return 0;
@@ -990,40 +986,6 @@ public static class Program
                               $"(build+draw {tDraw:F2} s, bake {sw.Elapsed.TotalSeconds - tDraw:F2} s) -> {dir}");
         }
         return 0;
-    }
-
-    static int PngCheck(Args a)
-    {
-        string root = Root(a);
-        string? keep = a.Get("out");
-        var cases = SelectCases(root, a.Positional)
-            .Where(c => (string?)RenderGolden.State(root, "sprite", c.Name) == "ok")
-            .Where(c => File.Exists(Path.Combine(root, "golden", "sprite", c.Name, "hull.png"))).ToList();   // cases since the port have no PNGs
-        using var gpu = new GpuBaker();
-        Console.WriteLine($"GPU: {gpu.Driver}, {gpu.Samples}; {cases.Count} designs");
-        // build and draw in parallel, bake one at a time on the one device
-        var sprites = new ShipSprites[cases.Count];
-        Parallel.For(0, cases.Count, i => sprites[i] = RenderGolden.Draw(cases[i], outline: 1));   // Python's inks
-        double worst = 1;
-        var sw = Stopwatch.StartNew();
-        Console.WriteLine($"{"case",-22} {"hull",7} {"height",7} {"turret",7} {"colour",7}");
-        for (int i = 0; i < cases.Count; i++)
-        {
-            var c = cases[i];
-            var b = ShipBake.Bake(sprites[i], gpu);
-            if (keep != null)
-                ShipBake.Save(sprites[i], b, Path.Combine(keep, c.Name));
-            string gdir = Path.Combine(root, "golden", "sprite", c.Name);
-            double hull = ShipBake.CoverageIoU(Png.Load(Path.Combine(gdir, "hull.png")), b.Hull);
-            double height = ShipBake.CoverageIoU(Png.Load(Path.Combine(gdir, "height.png")), b.Height);
-            double tur = b.Turrets.Count == 0 ? 1 : b.Turrets.Min(t => ShipBake.CoverageIoU(Png.Load(Path.Combine(gdir, "turrets", t.Key + ".png")), t.Value));
-            double col = ShipBake.ColourDiff(Png.Load(Path.Combine(gdir, "hull.png")), b.Hull);
-            double m = Math.Min(hull, Math.Min(height, tur));
-            worst = Math.Min(worst, m);
-            Console.WriteLine($"{c.Name,-22} {hull,7:F4} {height,7:F4} {tur,7:F4} {col,7:F2}{(m < 0.98 ? "  LOW" : "")}");
-        }
-        Console.WriteLine($"worst IoU {worst:F4} over {cases.Count} designs (bake {sw.Elapsed.TotalSeconds:F1} s)");
-        return worst >= 0.98 ? 0 : 1;
     }
 
     /// <summary>The child of `fuzz`: build one mutant (IN.json) and write the outcome to OUT.txt, its first line the

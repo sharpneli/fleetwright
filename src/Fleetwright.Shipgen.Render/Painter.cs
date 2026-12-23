@@ -9,9 +9,9 @@ public sealed class Painter
     public List<(List<Pt> Pts, string Col)> Dazzle = [];   // dazzle camouflage panels, set by HullArt
     public readonly double Sw;         // outline width: at least ~0.6 px whatever the scale
 
-    /// <summary>The ink outlines' weight, 0-1 (<see cref="Render.Shapes.Outline"/>): the plan's painters set it, the
-    /// side view keeps 1.</summary>
-    public double Outline { get; init; } = 1;
+    /// <summary>Whether shapes are outlined in ink: the side view's are, the plan's have their edges from the light
+    /// (docs/visuals/sprite-rework.md, "The look: rules").</summary>
+    public bool Ink { get; init; } = true;
 
     public Painter(Palette palette, double scale, Shapes? shapes)
     {
@@ -28,13 +28,12 @@ public sealed class Painter
     /// <summary>The palette's colour for key, keyed, or fallback (as it is) when it has none.</summary>
     public string Or(string key, string fallback) => P.TryGet(key, out var c) ? Rgb.Keyed(c, key) : fallback;
 
-    /// <summary>The outline: palette "line", sw * k wide, round joins (Painter.stroke); weighed by <see cref="Outline"/>.</summary>
+    /// <summary>The outline: palette "line", sw * k wide, round joins (Painter.stroke); none without <see cref="Ink"/>.</summary>
     public T Ln<T>(T n, double k = 1.0) where T : Node
     {
-        if (Outline <= 0)
-            return n;
-        n.Stroke(C("line"), Sw * k * (0.5 + 0.5 * Math.Min(Outline, 1))).Join("round");
-        return Outline < 1 ? n.StrokeOp(Outline) : n;
+        if (Ink)
+            n.Stroke(C("line"), Sw * k).Join("round");
+        return n;
     }
 
     /// <summary>k &lt; 1 darkens, k &gt; 1 lightens toward white.</summary>
@@ -46,6 +45,23 @@ public sealed class Painter
         string o = "#" + string.Concat(c.ToArray().Select(v => Math.Max(0L, Math.Min(255L, v)).ToString("x2")));
         return Rgb.KeyOf(hex) is { } key ? Rgb.Keyed(o, key) : o;   // a shade of a keyed colour keeps its material
     }
+
+    /// <summary>A superstructure level's paint (1 the lowest) on the plan: a ship is one grey, and height is the shadows' to
+    /// tell, so the palette's ramp closes to a third of its spread.</summary>
+    public string Level(long lvl)
+    {
+        var cols = P.Colours("levels");
+        string a = cols[0], b = At(cols, Math.Clamp(lvl, 1, cols.Count) - 1);
+        return Rgb.Keyed(Looks.AdjustColour(a, new Looks.Adjust(Tint: (b, 0.35))), "levels");
+    }
+
+    /// <summary>The guns' paint on the plan: the ship's own grey, a shade down toward the look's barrels (a Victorian's are
+    /// black).</summary>
+    public string Gun(bool black) => black ? C("barrel")
+        : Rgb.Keyed(Looks.AdjustColour(Rgb.Plain(C("turret")), new Looks.Adjust(Tint: (Rgb.Plain(C("barrel")), 0.35))), "barrel");
+
+    /// <summary>A roof's or an open platform's deck: a shade under its walls.</summary>
+    public string RoofDeck(long lvl) => Shade(Level(lvl), 0.93);
 
     /// <summary>A list item by Python index (negative counts from the end).</summary>
     public static T At<T>(IReadOnlyList<T> l, long i) => l[(int)(i < 0 ? i + l.Count : i)];
@@ -77,12 +93,13 @@ public sealed class Painter
     public static PathData HullPath(Planform hull, double inset = 0.0, double? maxHw = null, double? xMin = null,
         double? xMax = null, int n = 260) => Poly(hull.Points(inset, maxHw, xMin, xMax, n));
 
-    /// <summary>The dazzle panels clipped to the outline d, or null with no dazzle.</summary>
-    public Node? Dazzled(PathData d, double opacity = 1.0)
+    /// <summary>The dazzle panels clipped to the outline d, or null with no dazzle; finish: the surface's they are
+    /// painted on.</summary>
+    public Node? Dazzled(PathData d, double opacity = 1.0, Finish finish = Finish.Paint)
     {
         if (Dazzle.Count == 0 || opacity <= 0)
             return null;
-        var g = new Group { Clip = [new PathNode(d)] };
+        var g = new Group { Clip = [new PathNode(d)] }.Finish(finish);
         if (opacity < 1)
             g.Opacity(opacity);
         foreach (var (pts, col) in Dazzle)
@@ -109,14 +126,15 @@ public sealed class Painter
         double r = cfg.R, ln = cfg.BarrelLen, bw = cfg.BarrelW, sp = cfg.Spacing;
         long n = cfg.Barrels;
         var g = new Group().Tr(new Translate(x, y), new Rotate(d));
-        g.Items.Add(Ln(new CircleNode(0, 0, r).Fill(C("tub"))));
-        g.Items.Add(new CircleNode(0, 0, r * 0.72).Fill(Shade(C("tub"), 0.8)).Plateau(z));
+        double tub = Math.Max(r * 1.05, 0.8), rim = z - 0.35;   // a splinter tub, the gun standing over its rim
+        g.Items.Add(new CircleNode(0, 0, tub).Fill(Level(1)).Plateau(rim).Bevel(0.06, 0.05));
+        g.Items.Add(new CircleNode(0, 0, tub - 0.14).Fill(Shade(Level(1), 0.6)).Plateau(rim - 0.9));
+        g.Items.Add(new RectNode(-0.5 * r, -0.42 * r, 0.75 * r, 0.84 * r, 0.1).Fill(C("turret")).Plateau(z - 0.1).Bevel(0.12, 0.12));
         for (int i = 0; i < n; i++)
         {
-            double yy = (i - (n - 1) / 2.0) * sp;
-            g.Items.Add(new RectNode(0, yy - bw / 2, ln, bw).Fill(C("barrel")));
+            double yy = (i - (n - 1) / 2.0) * sp, w = Math.Max(bw, 0.12);
+            g.Items.Add(new RectNode(0, yy - w / 2, ln, w).Fill(C("barrel")).Profile(Relief.Cylinder(0, yy, ln, yy, w / 2, z)));
         }
-        g.Items.Add(Ln(new RectNode(-r * 0.45, -r * 0.45, r * 0.8, r * 0.9, r * 0.15).Fill(C("turret")), 0.7));
         o.Add(g);
     }
 
@@ -124,17 +142,22 @@ public sealed class Painter
     public void Searchlight(List<Node> o, TopView.Light l, double z)
     {
         double x = l.X, y = l.Y, r = l.R;
-        o.Add(Ln(new CircleNode(x, y, r).Fill(Shade(C("tub"), 0.9))).Profile(Relief.Dome(x, y, r, r, z, r)));
-        o.Add(new CircleNode(x, y, r - 0.15).Fill("none").Stroke(C("mast"), Math.Max(0.08, Sw * 0.7)).Dash(0.12, 0.6).StrokeOp(0.8));
-        o.Add(Ln(new CircleNode(x, y, r * 0.55).Fill(C("fitting")), 0.5));
-        o.Add(new CircleNode(x + r * 0.25, y, r * 0.3).Fill("#d9dccf").Mat("glass"));
+        double a = Math.Abs(y) < 0.5 ? 0 : y > 0 ? 35 : -35;   // turned out from the side
+        o.Add(new CircleNode(x, y, r * 1.12).Fill(Level(1)).Plateau(z - r * 1.5).Bevel(0.08, 0.08));
+        var g = new Group().Tr(new Translate(x, y), new Rotate(a));
+        g.Items.Add(new RectNode(-0.55 * r, -0.62 * r, 1.1 * r, 1.24 * r, 0.25 * r).Fill(Shade(C("fitting"), 1.3))
+            .Profile(Relief.Cylinder(0, 0, 1, 0, 0.64 * r, z)));
+        g.Items.Add(new RectNode(0.5 * r, -0.56 * r, 0.2 * r, 1.12 * r).Fill("#cfd6d2").Mat("glass").Profile(Relief.Cylinder(0, 0, 1, 0, 0.58 * r, z - 0.1)));
+        o.Add(g);
     }
 
     public void Boat(List<Node> o, Boat b, double z)
     {
         double x = b.X, y = b.Y, l = b.L, w = b.W;
-        o.Add(Ln(new EllipseNode(x, y, l / 2, w / 2).Fill(C("boat"))).Profile(Relief.Dome(x, y, l / 2, w / 2, z, w / 2)));
-        o.Add(new EllipseNode(x, y, l / 2 - 0.5, w / 2 - 0.35).Fill(Shade(C("boat"), 0.82)));
+        o.Add(new EllipseNode(x, y, l / 2, w / 2).Fill(C("boat")).Plateau(z).Bevel(0.2, 0.35));
+        o.Add(new EllipseNode(x, y, l / 2 - 0.35, w / 2 - 0.25).Fill("#6d5436").Mat("wood").Plateau(z - 0.7));
+        for (int i = 1; i < 5; i++)
+            o.Add(new RectNode(x - l / 2 + l * i / 5 - 0.13, y - 0.36 * w, 0.26, 0.72 * w).Fill("#a9875a").Mat("wood").Plateau(z - 0.25));
     }
 
     public void Fitting(List<Node> o, Fitting ft) => Fitting(o, ft.X, ft.Y, ft.L, ft.W, ft.Color, ft.R);
@@ -145,10 +168,13 @@ public sealed class Painter
     {
         double rr = r ?? Math.Min(l, w) * 0.2;
         var n = Ln(new PathNode(RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, rr, rr)).Fill(P.Or(colour, colour)), 0.8);
-        o.Add(z is { } top ? n.Plateau(top) : n);
+        o.Add(z is { } top ? n.Plateau(top).Bevel(0.12, 0.12) : n);
     }
 
-    /// <summary>Superstructure block; higher "level" =&gt; lighter.</summary>
+    /// <summary>The splinter bulwark round an open platform, metres high.</summary>
+    const double Bulwark = 0.95;
+
+    /// <summary>Superstructure block: a deckhouse with its roof, or an open platform inside its bulwark.</summary>
     public void Block(List<Node> o, TopView.Block b, double z)
     {
         if (b.Director != null)
@@ -185,13 +211,14 @@ public sealed class Painter
                 };
             d = RrectPath(x0, y - w / 2, x1, y + w / 2, rf * kf, rb * kb);
         }
-        var cols = P.Colours("levels");
-        string col = At(cols, Math.Min(lvl, cols.Count) - 1);
-        o.Add(Ln(new PathNode(d).Fill(col)).Plateau(z));
+        string col = Level(lvl);
+        double rim = b.Open ? z + Bulwark : z;
+        o.Add(new PathNode(d).Fill(col).Plateau(rim).Bevel(b.Open ? 0.05 : 0.14, b.Open ? 0.04 : 0.14));
         Add(o, Dazzled(d, Shapes.DazzleUpperworks ?? 1.0));
-        // a thin lighter rim on the port/fwd edge suggests light from the upper-left
-        o.Add(new PathNode(d).Fill("none").Stroke(Shade(col, 1.25), Sw * 0.9)
-            .Tr(new Translate(-Sw * 0.6, -Sw * 0.6)).StrokeOp(0.7));
+        var inner = Poly(Clutter.InsetPolygon(b.Outline, b.Open ? 0.18 : 0.4));   // the platform inside its bulwark, or the roof's deck
+        o.Add(b.Open ? new PathNode(inner).Fill(RoofDeck(lvl)).Finish(Finish.Roof).Plateau(z) : new PathNode(inner).Fill(RoofDeck(lvl)).Finish(Finish.Roof));
+        if (!b.Open)
+            Add(o, Dazzled(inner, Shapes.DazzleUpperworks ?? 1.0, Finish.Roof));
     }
 
     /// <summary>A fire-control director on its roof, facing ahead, drawn from Geometry.DirectorParts (the same shape
@@ -204,38 +231,36 @@ public sealed class Painter
         double l = x1 - x0, xc = (x0 + x1) / 2;
         double rf = dr.RangefinderM;
         var parts = Geometry.DirectorParts(xc, y, l, w, rf);
-        var cols = P.Colours("levels");
-        string col = At(cols, Math.Min(dr.On + 1, cols.Count) - 1);   // a shade lighter than the roof it stands on
+        string col = C("turret");
         var hood = Poly(parts.Hood);
         if (rf != 0)
         {
+            // the hood's faces slope off a flat roof; the rangefinder's tube runs through it, lower, to its end hoods
             if (parts.Tube != null)
-                o.Add(Ln(new PathNode(Poly(parts.Tube)).Fill(Shade(col, 0.7))).Plateau(z));
+            {
+                double th = (parts.Tube.Max(p => p.X) - parts.Tube.Min(p => p.X)) / 2, tx = (parts.Tube.Max(p => p.X) + parts.Tube.Min(p => p.X)) / 2;
+                o.Add(new PathNode(Poly(parts.Tube)).Fill(col).Profile(Relief.Cylinder(tx, 0, tx, 1, th, z - 0.55)));
+            }
             foreach (var e in parts.Ends)
-                o.Add(Ln(new PathNode(Poly(e)).Fill(Shade(col, 0.85))).Plateau(z));
-            o.Add(Ln(new PathNode(hood).Fill(col)).Plateau(z));
+                o.Add(new PathNode(Poly(e)).Fill(col).Plateau(z - 0.3).Bevel(0.14, 0.14));
+            o.Add(new PathNode(hood).Fill(col).Plateau(z).Bevel(Math.Min(0.4, 0.14 * l), 0.4));
             Add(o, Dazzled(hood, Shapes.DazzleUpperworks ?? 1.0));
-            // the hood's roof: a sighting hatch aft, and the radar aerial (a flat dish seen edge-on) forward
             double hw = parts.Hood.Select(p => p.Y).Max() - y;
-            o.Add(Ln(new PathNode(RrectPath(x0 + 0.12 * l, y - 0.4 * hw, x0 + 0.32 * l, y + 0.4 * hw, 0.1, 0.1))
-                .Fill(Shade(col, 0.88)), 0.6));
-            if (dr.Radar)
+            o.Add(new CircleNode(xc - 0.12 * l, y, 0.13 * l).Fill(Shade(col, 0.92)).Profile(Relief.Dome(xc - 0.12 * l, y, 0.13 * l, 0.13 * l, z + 0.3, 0.3)));
+            if (dr.Radar)   // its aerial on the hood's roof: a flat dish seen edge-on
             {
                 double ax = xc + 0.22 * l, aw = 1.5 * hw;
-                o.Add(new LineNode(xc, y, ax, y).Stroke(C("mast"), Math.Max(Sw * 1.2, 0.18)));
-                o.Add(Ln(new PathNode(RrectPath(ax - 0.18, y - aw / 2, ax + 0.18, y + aw / 2, 0.12, 0.12)).Fill(C("mast")), 0.6));
+                o.Add(new LineNode(xc, y, ax, y).Stroke(C("mast"), Math.Max(Sw * 1.2, 0.18)).Plateau(z + 0.5));
+                o.Add(new PathNode(RrectPath(ax - 0.18, y - aw / 2, ax + 0.18, y + aw / 2, 0.12, 0.12)).Fill(Shade(C("mast"), 1.3)).Plateau(z + 1.2).Bevel(0.1, 0.2));
             }
         }
-        else
+        else   // a gyro sight in its tub
         {
             double r = Math.Min(l, w) / 2;
-            o.Add(Ln(new PathNode(hood).Fill(C("tub"))).Plateau(z));
-            o.Add(new CircleNode(xc, y, r * 0.72).Fill(Shade(C("tub"), 0.8)));
-            o.Add(Ln(new PathNode(RrectPath(xc - 0.3 * r, y - 0.35 * r, xc + 0.25 * r, y + 0.35 * r, 0.08, 0.08)).Fill(col), 0.6));
-            o.Add(new LineNode(xc + 0.25 * r, y, xc + 0.6 * r, y).Stroke(C("barrel"), Math.Max(Sw * 1.2, 0.15)));
+            o.Add(new PathNode(hood).Fill(col).Plateau(z - 0.4).Bevel(0.06, 0.05));
+            o.Add(new CircleNode(xc, y, r - 0.15).Fill(Shade(Level(1), 0.65)).Plateau(z - 1.3));
+            o.Add(new PathNode(RrectPath(xc - 0.35 * r, y - 0.35 * r, xc + 0.3 * r, y + 0.35 * r, 0.08, 0.08)).Fill(col).Plateau(z).Bevel(0.1, 0.1));
         }
-        o.Add(new PathNode(hood).Fill("none").Stroke(Shade(col, 1.25), Sw * 0.9)
-            .Tr(new Translate(-Sw * 0.6, -Sw * 0.6)).StrokeOp(0.7));
     }
 
     public void Funnel(List<Node> o, TopView.Funnel fn, double z)
@@ -244,8 +269,6 @@ public sealed class Painter
         var mode = Shapes.Funnel;
         double r = w / 2 * (Shapes.FunnelRound ?? (mode == "box" ? 0.44 : 1.0));
         var d = RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, r, r);
-        var inner = RrectPath(x - l / 2 + 0.6, y - w / 2 + 0.6, x + l / 2 - 0.6, y + w / 2 - 0.6, Math.Max(0.0, r - 0.6),
-            Math.Max(0.0, r - 0.6));
         if (mode == "oval")       // a smooth superellipse, fuller than an ellipse
         {
             double n = Shapes.FunnelSquareness ?? 2.6;
@@ -256,13 +279,15 @@ public sealed class Painter
                 return new Pt(x + a * Math.CopySign(Math.Pow(Math.Abs(c), 2 / n), c),
                     y + b_ * Math.CopySign(Math.Pow(Math.Abs(s), 2 / n), s));
             }));
-            (d, inner) = (Sup(l / 2, w / 2), Sup(l / 2 - 0.6, w / 2 - 0.6));
+            d = Sup(l / 2, w / 2);
         }
+        PathData Inset(double by) => Poly(Clutter.InsetPolygon(mode == "oval" ? d.Segs.Where(s => s.Kind != SegKind.Z).Select(s => new Pt(s.A, s.B)).ToList()
+            : Geometry.RrectPolygon(x - l / 2, y - w / 2, x + l / 2, y + w / 2, r, r), by));
         double rake = Shapes.FunnelRake ?? 0.0;   // a raked funnel: the top seen displaced aft of its foot
         var top = o;
         if (rake != 0)   // the foot, then the casing's forward face sloping back to the top
         {
-            o.Add(Ln(new PathNode(d).Fill(Shade(C("funnel"), 0.9))).Plateau(z));
+            o.Add(Ln(new PathNode(d).Fill(Shade(C("funnel"), 0.9))).Plateau(z - 2));
             o.Add(new RectNode(x - rake, y - w / 2, rake, w).Fill(Shade(C("funnel"), 0.9)));
             o.Add(Ln(new LineNode(x - rake, y - w / 2, x, y - w / 2)));
             o.Add(Ln(new LineNode(x - rake, y + w / 2, x, y + w / 2)));
@@ -270,31 +295,42 @@ public sealed class Painter
             o.Add(g);
             top = g.Items;
         }
-        top.Add(Ln(new PathNode(d).Fill(C("funnel"))).Plateau(z));
+        top.Add(new PathNode(d).Fill(C("funnel")).Plateau(z).Bevel(0.22, 0.25));
         Add(top, Dazzled(d, Shapes.DazzleUpperworks ?? 1.0));
-        top.Add(new PathNode(inner).Fill(C("funnel_cap")));
+        var lip = Inset(0.28);
+        top.Add(new PathNode(lip).Fill(C("funnel_cap")).Plateau(z - 0.5));   // inside the lip, the sooty cap plate
         if (P.Has("funnel_band"))   // a painted top band (a look's funnel marking), seen from above as a rim
         {
             var band = RrectPath(x - l / 2 + 0.2, y - w / 2 + 0.2, x + l / 2 - 0.2, y + w / 2 - 0.2, r - 0.2, r - 0.2);
             top.Add(new PathNode(band).Fill("none").Stroke(C("funnel_band"), Shapes.FunnelBandW ?? 0.25));
         }
-        long pipes = fn.Pipes;   // uptake openings
+        long pipes = Math.Max(1, fn.Pipes);   // the uptakes, open and dark a long way down, under their grating
+        double pitch = (l - 1.0) / pipes, hole = z - 5;
+        string bar = Shade(C("funnel_cap"), 1.15);
         for (int i = 0; i < pipes; i++)
         {
-            double cx = x - l / 2 + 0.6 + (l - 1.2) * (i + 0.5) / pipes;
-            top.Add(new EllipseNode(cx, y, (l - 1.2) / pipes / 2 - 0.25, w / 2 - 1.0).Fill("#0b0d0f"));
+            double cx = x - l / 2 + 0.5 + pitch * (i + 0.5), rx = pitch / 2 - 0.12, ry = w / 2 - 0.55;
+            if (rx <= 0.1 || ry <= 0.1)
+                continue;
+            top.Add(new EllipseNode(cx, y, rx, ry).Fill("#070707").Mat("funnel_cap").Plateau(hole));
+            foreach (double u in new[] { -0.5, 0, 0.5 })
+            {
+                double h = ry * Math.Sqrt(1 - u * u), bx = cx + u * rx;
+                top.Add(new LineNode(bx, y - h, bx, y + h).Stroke(bar, 0.13).Profile(Relief.Cylinder(bx, y - h, bx, y + h, 0.065, z - 0.3)));
+            }
+            top.Add(new LineNode(cx - rx, y, cx + rx, y).Stroke(bar, 0.13).Profile(Relief.Cylinder(cx - rx, y, cx + rx, y, 0.065, z - 0.3)));
         }
         if (mode == "capped")     // a cowl cap: a lighter ring standing proud round the top
         {
             var cap = RrectPath(x - l / 2 + 0.35, y - w / 2 + 0.35, x + l / 2 - 0.35, y + w / 2 - 0.35, r - 0.35, r - 0.35);
-            top.Add(new PathNode(cap).Fill("none").Stroke(Shade(C("funnel"), 1.25), 0.45));
+            top.Add(new PathNode(cap).Fill("none").Stroke(Shade(C("funnel"), 1.1), 0.4).Plateau(z + 0.35));
         }
         var capMode = Shapes.FunnelCap;
         if (capMode == "pan")         // an Italian "frying pan": a flat plate over the top, overhanging aft, open forward
         {
             double pl = l * 0.8, pw = w * 1.08, px = x - l * 0.22;
             top.Add(Ln(new PathNode(RrectPath(px - pl / 2, y - pw / 2, px + pl / 2, y + pw / 2, pw * 0.3, pw / 2))
-                .Fill(Shade(C("funnel"), 0.8)), 0.9));
+                .Fill(Shade(C("funnel"), 0.8)), 0.9).Plateau(z + 0.7).Bevel(0.2, 0.15));
             for (int i = 1; i < 4; i++)   // the plate's stiffeners
             {
                 double gx = px - pl / 2 + pl * i / 4;
@@ -305,19 +341,15 @@ public sealed class Painter
         {
             double hl = l + 1.2, hw_ = w + 1.2;
             var hd = RrectPath(x - hl / 2, y - hw_ / 2, x + hl / 2, y + hw_ / 2, Math.Min(hw_ / 2, r + 0.6), Math.Min(hw_ / 2, r + 0.6));
-            top.Add(Ln(new PathNode(hd).Fill(C("funnel_cap"))));
-            top.Add(new PathNode(inner).Fill(Shade(C("funnel_cap"), 1.25)).Tr(new Translate(x * 0.12, y * 0.12), new Scale(0.88)));
+            top.Add(new PathNode(hd).Fill(C("funnel_cap")).Plateau(z + 0.8).Bevel(0.5, 0.35));
+            top.Add(new PathNode(Inset(0.9)).Fill(Shade(C("funnel_cap"), 0.6)).Plateau(z - 0.4));
             long nv = Math.Max(2L, (long)(l / 1.5));
             for (int i = 0; i < nv; i++)   // vanes across the cap
             {
                 double vx = x - l / 2 + 0.3 + (l - 0.6) * (i + 0.5) / nv;
-                top.Add(new LineNode(vx, y - w / 2 - 0.4, vx, y + w / 2 + 0.4).Stroke(Shade(C("funnel_cap"), 2.2), Sw * 0.7)
-                    .StrokeOp(0.7));
+                top.Add(new LineNode(vx, y - w / 2 - 0.4, vx, y + w / 2 + 0.4).Stroke(Shade(C("funnel_cap"), 1.3), 0.14).Plateau(z + 0.75));
             }
         }
-        // cap grating highlight
-        top.Add(new PathNode(d).Fill("none").Stroke(Shade(C("funnel"), 1.3), Sw).Tr(new Translate(-Sw * 0.6, -Sw * 0.6))
-            .StrokeOp(0.6));
     }
 
     /// <summary>A mast from above, several parts at their own heights: its legs, struts and booms under its lowest tier,
@@ -377,8 +409,8 @@ public sealed class Painter
         {
             double r = m.Tops[i].R, z = deckM + m.Tops[i].Top;
             o = parts.At(z);
-            o.Add(Ln(new CircleNode(x, y, r).Fill(Shade(mast, 0.75 + 0.2 * i)), 0.8).Plateau(z));
-            o.Add(new CircleNode(x, y, r - 0.35).Fill("none").Stroke(Shade(mast, 1.2 + 0.2 * i), 0.2));
+            o.Add(new CircleNode(x, y, r).Fill(Level(1)).Plateau(z).Bevel(0.05, 0.05));   // a roofless top: its wall, its floor
+            o.Add(new CircleNode(x, y, r - 0.16).Fill(RoofDeck(1)).Finish(Finish.Roof).Plateau(z - 0.9));
         }
         double pr = m.Kind == "tower" ? m.R : 0.7;   // the pole's head, or a tower mast's column
         parts.At(head).Add(Ln(new CircleNode(x, y, pr).Fill(mast), 0.6).Profile(Relief.Dome(x, y, pr, pr, head, 0.5)));
@@ -395,7 +427,7 @@ public sealed class Painter
         double a = double.DegreesToRadians(c.Dir);
         double jx = x + c.Jib * Math.Cos(a), jy = y + c.Jib * Math.Sin(a);
         string col = C("crane");
-        o.Add(Ln(new CircleNode(x, y, r).Fill(Shade(col, 1.3))).Plateau(z));
+        o.Add(Ln(new CircleNode(x, y, r).Fill(Shade(col, 1.3))).Plateau(z).Bevel(0.15, 0.15));
         o.Add(new LineNode(x, y, jx, jy).Stroke(col, Math.Max(0.45, r * 0.4)).Cap("round"));
         o.Add(new CircleNode(jx, jy, 0.35).Fill(col));
         o.Add(Ln(new CircleNode(x, y, r * 0.55).Fill(Shade(col, 1.6)), 0.6));
@@ -406,7 +438,7 @@ public sealed class Painter
     {
         double x = h.X, y = h.Y, l = h.L, w = h.W;
         o.Add(Ln(new RectNode(x - l / 2, y - w / 2, l, w, 0.25).Fill(C("hatch_coaming"))).Plateau(z));
-        o.Add(new RectNode(x - l / 2 + 0.35, y - w / 2 + 0.35, l - 0.7, w - 0.7).Fill(C("hatch")));
+        o.Add(new RectNode(x - l / 2 + 0.3, y - w / 2 + 0.3, l - 0.6, w - 0.6).Fill(C("hatch")).Plateau(z + 0.15).Bevel(0.35, 0.12));
         long n = Math.Max(1L, (long)(l / 1.6));
         for (int i = 1; i < n; i++)
         {
@@ -420,8 +452,8 @@ public sealed class Painter
     public void ConningTower(List<Node> o, double x, double y, double r, double z)
     {
         string col = C("turret");
-        o.Add(Ln(new CircleNode(x, y, r).Fill(col), 1.1).Plateau(z));
-        o.Add(new CircleNode(x, y, r * 0.78).Fill(Shade(col, 1.12)));
+        o.Add(new CircleNode(x, y, r).Fill(col).Plateau(z).Bevel(0.35, 0.3));
+        o.Add(new CircleNode(x, y, r * 0.7).Fill(col).Plateau(z + 0.15).Bevel(0.1, 0.1));
         double rs = r * 0.88, a = double.DegreesToRadians(65);
         o.Add(new PathNode(new PathData().M(x + rs * Math.Cos(a), y - rs * Math.Sin(a)).A(rs, rs, 0, false, true, x + rs * Math.Cos(a), y + rs * Math.Sin(a)))
             .Fill("none").Stroke(Shade(col, 0.45), Math.Max(Sw, 0.1 * r)));
@@ -429,7 +461,7 @@ public sealed class Painter
 
     public void Barbette(List<Node> o, double x, double y, double r, double z)
     {
-        o.Add(Ln(new CircleNode(x, y, r).Fill(C("barbette"))).Plateau(z));
-        o.Add(new CircleNode(x, y, r * 0.8).Fill(Shade(C("barbette"), 0.75)));
+        o.Add(Ln(new CircleNode(x, y, r).Fill(C("barbette"))).Plateau(z).Bevel(0.18, 0.18));
+        o.Add(new CircleNode(x, y, r * 0.8).Fill(Shade(C("barbette"), 0.6)).Plateau(z - 0.5));
     }
 }

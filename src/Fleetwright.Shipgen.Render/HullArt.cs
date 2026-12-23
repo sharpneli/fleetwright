@@ -72,16 +72,16 @@ public static class HullArt
                     continue;
                 obstacles.Add((x, y, 1.6));
                 n--;
-                string col = Painter.Shade(P.P.Colours("levels")[0], 0.78);
+                string col = P.Level(1);
                 if (rng.Random() < 0.5)
                 {
-                    o.Add(P.Ln(new CircleNode(x, y, 0.55).Fill(col), 0.6));
-                    o.Add(new CircleNode(x + 0.12, y + 0.15, 0.3).Fill("#1d2125"));
+                    double z = v.DeckM + blk.Top + 0.8;
+                    o.Add(new CircleNode(x, y, 0.55).Fill(col).Profile(Relief.Dome(x, y, 0.55, 0.55, z, 0.4)));
                 }
                 else
                 {
                     var (l, w) = rng.Choice([(1.6, 1.0), (1.0, 1.4), (2.2, 1.2)]);
-                    o.Add(P.Ln(new RectNode(x - l / 2, y - w / 2, l, w, 0.2).Fill(col), 0.6));
+                    o.Add(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(col).Plateau(v.DeckM + blk.Top + 0.9).Bevel(0.12, 0.12));
                 }
             }
         }
@@ -227,10 +227,16 @@ public static class HullArt
     /// <summary>What build_hull returns: the drawing and the clutter items.</summary>
     public sealed record Result(Scene Scene, List<Clutter.Item> Clutter);
 
+    static Finish FinishOf(string? name, Finish otherwise) => name switch
+    {
+        null => otherwise, "planks" => Finish.Planks, "plates" => Finish.Plates, "lino" => Finish.Lino,
+        _ => throw new ArgumentException($"unknown deck finish '{name}'"),
+    };
+
     public static Result Build(TopView v, Palette pal, Shapes sh, double scale, int align = 2)
     {
         var spec = v.Dressing;
-        var P = new Painter(pal, scale, sh) { Outline = Looks.PlanOutline(sh) };
+        var P = new Painter(pal, scale, sh) { Ink = false };
         // the hull is the physical one, whatever the look: seen from above at its widest, and the deck inside it (narrower
         // where the sides lean in); what is drawn on deck keeps to the deck
         var outer = v.Hull;
@@ -240,6 +246,8 @@ public static class HullArt
         var hullD = Painter.HullPath(outer);
         if (sh.Dazzle == true && pal.Has("camo"))
             P.Dazzle = DazzleScheme.Of(v.Id, hull.L, hull.B, pal.Colours("camo")).Plan();
+
+        double DeckDazzle = 0.5 * (sh.DazzleDecks ?? 0.0);   // decks at half the look's: the sides tell the navy (decision 4)
 
         // part by part, the lowest first (Parts), so a roof never draws over what stands on it
         var parts = new Parts();
@@ -252,7 +260,7 @@ public static class HullArt
 
         // --- hull and deck -------------------------------------------------------
         var low = parts.At(v.KnuckleM);
-        low.Add(P.Ln(new PathNode(hullD).Fill(P.C("hull")), 1.4).Plateau(v.KnuckleM));
+        low.Add(P.Ln(new PathNode(hullD).Fill(P.C("hull"))).Plateau(v.KnuckleM).Bevel(0.14, 0.14));
         Add(low, P.Dazzled(hullD));
         // where the sides lean in (tumblehome), they turn toward the light the nearer the deck they are: each band of
         // the side a shade lighter than the one below it (the profile shades its side the same way, SideArt.Hull)
@@ -263,63 +271,34 @@ public static class HullArt
         if (v.ShadeBands.Count > 0)   // the side's last step, up to the deck's edge
             low.Add(new PathNode(Painter.HullPath(hull)).Fill("#ffffff").FillOp(TumblehomeLight).Plateau(deckM));
         double inset = spec.DeckInset ?? 0.55;
-        var deckD = Painter.HullPath(hull, inset: inset);
         bool wood = spec.Deck == "wood";
         string deckCol = wood ? P.C("wood") : P.C("deck");
-        low.Add(new PathNode(deckD).Fill(deckCol));
-        Add(low, P.Dazzled(deckD, sh.DazzleDecks ?? 0.0));   // painted decks, under the planking lines
-
-        // planking / plating lines
-        double spacing = spec.PlankSpacing ?? 1.25;
-        double seam = wood ? 9.0 : 6.0;
-
-        List<Node> PlankLines(double x0, double x1, double yOff = 0.0, double dashOff = 0.0)
+        var finish = FinishOf(wood ? sh.WoodFinish : sh.SteelFinish, wood ? Finish.Planks : Finish.Plates);
+        // a deck: a steel waterway round it at the hull's edge, a margin plank, then what it is laid with
+        var deckD = Painter.HullPath(hull, inset: inset);
+        void Deck(List<Node> o, PathData edge, PathData d, PathData margin, double z)
         {
-            // planks (or plates) along the deck from x0 to x1, their seams across it from x0 on: yOff shifts the
-            // planks across, dashOff the butt joints along each seam
-            var o = new List<Node>();
-            double yy = -hull.B / 2 + yOff;
-            while (yy < hull.B / 2)
-            {
-                o.Add(new LineNode(x0, yy, x1, yy));
-                yy += spacing;
-            }
-            double xx = x0;
-            while (xx < x1)
-            {
-                var ln = new LineNode(xx, -hull.B / 2, xx, hull.B / 2).Dash(spacing, spacing * 2);
-                if (dashOff != 0)
-                    ln.DashOff(dashOff);
-                o.Add(ln);
-                xx += seam;
-            }
-            return o;
+            string way = Looks.AdjustColour(Rgb.Plain(P.C("hull")), new Looks.Adjust(Tint: (Rgb.Plain(P.Level(1)), 0.35)));
+            o.Add(new PathNode(edge).Fill(Rgb.Keyed(way, "hull")));
+            Add(o, P.Dazzled(edge));
+            o.Add(new PathNode(d).Fill(wood ? Painter.Shade(deckCol, 0.86) : deckCol).Plateau(z + 0.03));
+            Add(o, P.Dazzled(d, DeckDazzle));
+            o.Add(new PathNode(margin).Fill(deckCol).Finish(finish));
+            Add(o, P.Dazzled(margin, DeckDazzle, finish));
         }
+        const double margin = 0.35;
+        Deck(low, Painter.HullPath(hull, inset: 0.14), deckD, Painter.HullPath(hull, inset: inset + margin), deckM);
 
-        var lines = PlankLines(-hull.L / 2, hull.L / 2);
-        string lineCol = wood ? P.C("deck_line") : P.P.Or("steel_line", P.C("deck_line"));
-        // a margin plank round the deck's edge (every deck has one, the raised ones too): the planking stops at it
-        double margin = 2 * spacing / 3;
-        var mainMarginD = Painter.HullPath(hull, inset: inset + margin);
-        double lineOp = Math.Round(sh.DeckLineOpacity ?? 0.45, 3);
-        low.Add(new PathNode(mainMarginD).Fill("none").Stroke(lineCol, P.Sw * 0.7).StrokeOp(lineOp));
-        var planks = new Group(lines) { Clip = [new PathNode(mainMarginD)] }.Stroke(lineCol, P.Sw * 0.7).StrokeOp(lineOp);
-        low.Add(planks);
-
-        // raised decks (forecastle, bridge deck, poop): the hull outline between x0 and x1, a step up, lighter per
-        // deck. Each is laid as its own deck: planks shifted half a plank on alternate levels, butt seams from its
-        // own end, and a margin plank round its edge, so the texture never runs on across a break
+        // raised decks (forecastle, bridge deck, poop): the hull outline between x0 and x1, a step up, each laid as its
+        // own deck
         foreach (var rd in v.RaisedDecks)
         {
-            long lv = rd.Levels;
-            low = parts.At(deckM + rd.Top);
-            var rdD = Painter.Poly(rd.Outline);
-            var marginD = Painter.HullPath(rd.Side, inset: Layout.RaisedInset + margin, xMin: rd.X0 + margin, xMax: rd.X1 - (rd.X1 < hull.L / 2 - 0.5 ? margin : 0.0));
-            var rdLines = PlankLines(rd.X0, rd.X1, lv % 2 != 0 ? spacing / 2 : 0.0, 1.5 * spacing * lv);
-            low.Add(P.Ln(new PathNode(rdD).Fill(Painter.Shade(deckCol, Math.Pow(1.07, lv)))).Plateau(deckM + rd.Top));
-            Add(low, P.Dazzled(rdD, sh.DazzleDecks ?? 0.0));
-            low.Add(new PathNode(marginD).Fill("none").Stroke(lineCol, P.Sw * 0.7).StrokeOp(0.45));
-            low.Add(new Group(rdLines) { Clip = [new PathNode(marginD)] }.Stroke(lineCol, P.Sw * 0.7).StrokeOp(0.45));
+            double z = deckM + rd.Top;
+            low = parts.At(z);
+            low.Add(new PathNode(Painter.Poly(rd.Outline)).Fill(P.C("hull")).Plateau(z).Bevel(0.12, 0.12));
+            PathData In(double by, double fore) => Painter.HullPath(rd.Side, inset: Layout.RaisedInset + by, xMin: rd.X0 + by,
+                xMax: rd.X1 - (rd.X1 < hull.L / 2 - 0.5 ? fore : 0.0));
+            Deck(low, In(0.1, 0.1), In(0.4, 0.4), In(0.4 + margin, 0.4 + margin), z);
         }
         foreach (var ht in spec.Hatches ?? [])
         {
@@ -330,34 +309,51 @@ public static class HullArt
         var (paint, number) = DeckPaint(v, hull, P, deckD);
         low.AddRange(paint);
 
-        // bow details: anchor chains, breakwater, bollards
+        // bow details: anchor chains on their plates, breakwater, bollards
+        void Rusty(double x, double y, double l, double at) =>
+            low.Add(new RectNode(x - l, y - 0.09, l, 0.18, 0.09).Rust(at).Fill("#000"));
         if (spec.ChainX is double bx && bx != 0)
         {
             double xHaw = hull.L / 2 - (spec.HawseBack ?? 6.0);
             double hwHaw = hull.HalfWidth(xHaw) - 0.6;
             foreach (int side in new[] { -1, 1 })
             {
-                low.Add(new LineNode(bx, side * 1.6, xHaw, side * hwHaw).Stroke(P.C("chain"), Math.Max(0.45, P.Sw * 2)).Dash(0.45, 0.25));
-                low.Add(P.Ln(new CircleNode(bx, side * 1.6, 0.9).Fill(P.C("fitting"))));
-                double px = xHaw - 1.2, py = side * (hwHaw + 0.2);
-                low.Add(new PathNode(new PathData().M(px, py).L(px + 1.6, py + side * 0.6).L(px + 2.2, py + side * 0.6 - side * 0.9).Z())
-                    .Fill(P.C("chain")));
+                double y0 = side * 1.6, y1 = side * hwHaw, z = v.FloorAt(bx, y0);
+                low.Add(new LineNode(bx, y0, xHaw, y1).Stroke(Painter.Shade(P.C("hull"), 0.85), 0.95));
+                low.Add(new LineNode(bx, y0, xHaw, y1).Stroke(P.C("chain"), 0.3).Dash(0.34, 0.12).Profile(Relief.Cylinder(bx, y0, xHaw, y1, 0.16, z + 0.25)));
+                low.Add(new CircleNode(bx, y0, 0.9).Fill(P.C("fitting")).Plateau(z + 0.9).Bevel(0.25, 0.3));
+                low.Add(new CircleNode(bx, y0, 0.45).Fill(P.Or("brass", Painter.Shade(P.C("fitting"), 1.15))).Plateau(z + 1.2).Bevel(0.15, 0.15));
+                low.Add(new EllipseNode(xHaw, y1, 0.75, 0.5).Fill(Painter.Shade(P.C("hull"), 0.7)).Plateau(z + 0.2).Bevel(0.15, 0.15));
+                low.Add(new EllipseNode(xHaw, y1, 0.42, 0.26).Fill("#060606").Mat("funnel_cap").Plateau(z - 1));
+                for (int i = 0; i < 4; i++)
+                    Rusty(xHaw + 0.6 - 0.5 * i, y1 + side * (0.15 * i - 0.3), 1.6, 0.25 + 0.17 * i);
             }
         }
         if (spec.BreakwaterX is double bw && bw != 0)
         {
-            double hwb = hull.HalfWidth(bw) - 1.2;
+            double hwb = hull.HalfWidth(bw) - 1.2, z = v.FloorAt(bw - 1, 0);
+            foreach (double t in new[] { 0.15, 0.32, 0.49, 0.66, 0.83 })   // its brackets, abaft it
+                foreach (int side in new[] { -1, 1 })
+                    low.Add(new RectNode(bw - hwb * 0.55 * t - 0.9, side * hwb * t - 0.06, 0.9, 0.12).Fill(P.RoofDeck(1)).Plateau(z + 0.6));
             low.Add(new PathNode(new PathData().M(bw - hwb * 0.55, -hwb).L(bw, 0).L(bw - hwb * 0.55, hwb)).Fill("none")
-                .Stroke(Painter.Shade(deckCol, 0.6), Math.Max(0.45, P.Sw * 2.2)));
+                .Stroke(P.Level(1), 0.2).Plateau(z + 1.1));
         }
         foreach (double bxx in spec.Bollards ?? [])
         {
             foreach (int side in new[] { -1, 1 })
             {
-                double by = side * (hull.HalfWidth(bxx) - 1.1);
-                low.Add(P.Ln(new CircleNode(bxx, by, 0.35).Fill(P.C("fitting")), 0.6));
-                low.Add(P.Ln(new CircleNode(bxx + 0.9, by, 0.35).Fill(P.C("fitting")), 0.6));
+                double by = side * (hull.HalfWidth(bxx) - 1.1), z = v.FloorAt(bxx, by);
+                low.Add(new RectNode(bxx - 0.4, by - 0.32, 1.7, 0.64, 0.1).Fill(Painter.Shade(P.C("fitting"), 0.8)).Plateau(z + 0.12));
+                foreach (double dx in new[] { 0, 0.9 })
+                    low.Add(new CircleNode(bxx + dx, by, 0.27).Fill(P.C("fitting")).Plateau(z + 0.65).Bevel(0.08, 0.08));
             }
+        }
+        // rust streaks in along the deck's edge, each breaking out at its own wear
+        var rust = new ShipRng(v.Id + "/rust");
+        for (int i = 0; i < (int)(hull.L / 2.2); i++)
+        {
+            double x = rust.Uniform(-0.47, 0.47) * hull.L, at = rust.Uniform(0.2, 1.05), y = hull.HalfWidth(x) - rust.Uniform(0.15, 0.9), l = rust.Uniform(0.3, 1.8);
+            Rusty(x, rust.Random() < 0.5 ? y : -y, l, at);
         }
 
         low.AddRange(number);   // over the chains, so it stays readable
@@ -372,7 +368,7 @@ public static class HullArt
                 P.Fitting(parts.At(deckM + el.Top), (el.X0 + el.X1) / 2, (el.Y0 + el.Y1) / 2, el.X1 - el.X0, el.Y1 - el.Y0, P.C("flight_deck"), 0.4, deckM + el.Top);
             var fdD = Painter.Poly(fdp.Outline);
             low = parts.At(deckM + fdp.Top);
-            low.Add(P.Ln(new PathNode(fdD).Fill(P.C("flight_deck")), 1.3).Plateau(deckM + fdp.Top));
+            low.Add(P.Ln(new PathNode(fdD).Fill(P.C("flight_deck")), 1.3).Plateau(deckM + fdp.Top).Bevel(0.2, 0.2).Finish(Finish.Plates));
             var pk = fd.Planks;
             var fl = new Group { Clip = [new PathNode(fdD)] }.Stroke(Painter.Shade(P.C("flight_deck"), 0.75), P.Sw * 0.7).StrokeOp(0.6);
             double yy = pk.Y0;
@@ -412,7 +408,7 @@ public static class HullArt
         double roofPlanks = kit != null ? sh.RoofPlanks ?? kit.RoofPlanks : 0;
         bool rails = kit != null && (sh.RoofRails ?? kit.RoofRails);
         foreach (var c in v.Casings)
-            parts.At(deckM + c.Top).Add(P.Ln(new PathNode(Painter.Poly(c.Outline)).Fill(Painter.Shade(deckCol, 0.9)), 0.8).Plateau(deckM + c.Top));
+            parts.At(deckM + c.Top).Add(P.Ln(new PathNode(Painter.Poly(c.Outline)).Fill(P.RoofDeck(1)), 0.8).Plateau(deckM + c.Top).Bevel(0.12, 0.12).Finish(Finish.Roof));
         if (v.ConningTower is { } ct)   // mostly under the bridge's front; what stands clear of it shows
             P.ConningTower(parts.At(deckM + ct.Top), ct.X, ct.Y, ct.R, deckM + ct.Top);
         foreach (var sb in v.Blocks)
@@ -420,14 +416,13 @@ public static class HullArt
             var o = parts.At(deckM + sb.Top);
             P.Block(o, sb, deckM + sb.Top);
             if (kit != null && sb.Director == null)
-                Clutter.RoofFinish(o, sb, P, roofPlanks, rails, P.C("wood"));
+                Clutter.RoofFinish(o, sb, P, sb.Open ? 0 : roofPlanks, rails && !sb.Open, P.C("wood"), FinishOf(sh.WoodFinish, Finish.Planks), deckM + sb.Top);
         }
         if (kit != null)
         {
-            var levels = pal.Colours("levels");
             foreach (var it in items)
             {
-                string col = it.Level == 0 ? deckCol : Painter.At(levels, Math.Min(it.Level, levels.Count) - 1);
+                string col = P.Level(Math.Max(1, it.Level));
                 double floor = v.FloorAt(it.X, it.Y);
                 Clutter.Draw(parts.At(floor + it.H), it, P, col, floor);
             }
@@ -455,6 +450,8 @@ public static class HullArt
         // --- tall stuff ----------------------------------------------------------
         foreach (var fn in v.Funnels)
             P.Funnel(parts.At(deckM + fn.Top), fn, deckM + fn.Top);
+        foreach (var fn in v.Funnels)   // soot aft of each, over whatever stands there
+            parts.At(deckM + fn.Top - 0.5).Add(new RectNode(fn.X - fn.L / 2 - 40, fn.Y - 9, 42, 18).Fill("#000").Soot(fn.X - 0.3 * fn.L, fn.Y, 14, 0.9 * fn.W));
         foreach (var m in v.Masts)
             P.Mast(parts, m, deckM);
         foreach (var c in spec.Cranes ?? [])

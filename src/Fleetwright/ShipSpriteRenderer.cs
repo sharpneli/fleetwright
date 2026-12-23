@@ -25,6 +25,9 @@ public struct ShipSpriteView
     public float SunAzimuthDeg, SunElevationDeg, MoonAzimuthDeg, MoonElevationDeg, MoonPhaseDeg;
     public bool Shadows;
 
+    /// <summary>How worn she looks, 0-1 (docs/visuals/sprite-rework.md, "Wear"); below 0: as her design says.</summary>
+    public float Wear;
+
     /// <summary>Lit by the sun and moon, or flat: the albedo as drawn (the poster's choice).</summary>
     public bool Lit;
 
@@ -34,7 +37,7 @@ public struct ShipSpriteView
 
     public static ShipSpriteView Default => new()
     {
-        Zoom = 1, Mip = -1, SunAzimuthDeg = 300, SunElevationDeg = 50, MoonAzimuthDeg = 120, MoonElevationDeg = 35,
+        Zoom = 1, Mip = -1, Wear = -1, SunAzimuthDeg = 300, SunElevationDeg = 50, MoonAzimuthDeg = 120, MoonElevationDeg = 35,
         Shadows = true, Lit = true, Show = ShadeView.Lit,
     };
 
@@ -277,7 +280,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
         var canvas = CanvasM;
         float cw = canvas.X, ch = canvas.Y;
         var centre = view.Centre;
-        float zoom = view.Zoom;
+        float zoom = view.Zoom, wear = view.Wear >= 0 ? view.Wear : (float)meta.Wear;
         int mip = view.Mip;
         Vector2 Ndc(Vector2 ship) => new((ship.X - centre.X) * zoom * 2 / w, -(ship.Y - centre.Y) * zoom * 2 / h);
         Quad Q(Vector2 o, Vector2 u, Vector2 v)
@@ -322,7 +325,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
 
         // the hull
         Sprite(hullTex, hullNormal, hullMaterial, Q(new(-cw / 2, -ch / 2), new(cw, 0), new(0, ch)),
-            new SpriteParams { P = new(mip, 0, 1, 0), HMap = hmap, SunL = new(sunW, 0), MoonL = new(moonW, 0) });
+            new SpriteParams { P = new(mip, 0, wear, 0), HMap = hmap, SunL = new(sunW, 0), MoonL = new(moonW, 0) });
 
         // the hull's shadow, over the canvas and as far down-light of it as a shadow can reach: under the turrets, which
         // take it at their roofs
@@ -378,7 +381,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
                     var along = new Vector2(MathF.Cos(a), MathF.Sin(a));
                     Sprite(tex, normal, material, Q(o, ax, ay), new SpriteParams
                     {
-                        P = new(mip, 0, 1, top), HMap = hmap, SunL = InFrame(sunW, along), MoonL = InFrame(moonW, along),
+                        P = new(mip, 0, wear, top), HMap = hmap, SunL = InFrame(sunW, along), MoonL = InFrame(moonW, along),
                         Shadow = shadowL, March = shadows ? Map.ShipDrawList.HullMarch(maxH, top, k, lod, Scale) : default,
                         Frame = new(Map.ShipDrawList.CoverM(m), 0, 0, 0),
                     });

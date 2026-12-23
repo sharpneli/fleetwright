@@ -382,7 +382,7 @@
    "clutter": 60
   },
   "fuzz_lim_025": {
-   "max_height_m": 128.7,
+   "max_height_m": 129,
    "clutter": 589
   },
   "fuzz_lim_026": {
@@ -398,7 +398,7 @@
    "clutter": 0
   },
   "fuzz_lim_029": {
-   "max_height_m": 25.89,
+   "max_height_m": 26.19,
    "clutter": 28
   },
   "fuzz_lim_030": "invalid",
@@ -757,7 +757,7 @@
    "clutter": 54
   },
   "fuzz_lim_130": {
-   "max_height_m": 103.1,
+   "max_height_m": 103.4,
    "clutter": 385
   },
   "fuzz_lim_131": {
@@ -1077,7 +1077,7 @@
   },
   "fuzz_free_068": "invalid",
   "fuzz_free_069": {
-   "max_height_m": 26.6,
+   "max_height_m": 26.9,
    "clutter": 108
   },
   "fuzz_free_070": {

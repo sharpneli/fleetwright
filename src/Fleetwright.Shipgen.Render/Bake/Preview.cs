@@ -37,17 +37,17 @@ public static class Preview
         var sh = meta.Shadow;
         double k = Math.Tan(Sun.El * Math.PI / 180);
         int pad = Math.Max(0, (int)Math.Ceiling(sh.MaxHeightM / k * S));
-        int W = b.Hull.Width + 2 * pad, H = b.Hull.Height + 2 * pad;
+        int W = b.Hull.Colour.Width + 2 * pad, H = b.Hull.Colour.Height + 2 * pad;
         var canvas = new double[W * H * 4];          // premultiplied
-        Over(canvas, W, H, Premul(b.Hull), b.Hull.Width, b.Hull.Height, pad, pad);
+        Over(canvas, W, H, Premul(b.Hull.Colour), b.Hull.Colour.Width, b.Hull.Colour.Height, pad, pad);
         var turrets = new double[W * H * 4];
         var tShadow = new double[W * H];
-        var height = PadHeight(b.Height, pad);
+        var height = PadHeight(b.Hull.Height, pad);
         double az = Sun.Az * Math.PI / 180;
         var rotated = new Dictionary<(string, double), double[]>();   // mounts of one type mostly share an angle
         foreach (var m in meta.Mounts.OrderBy(m => m.Z))
         {
-            var img = b.Turrets[m.Type];
+            var img = b.Turrets[m.Type].Colour;
             double deg = angle(m);
             if (!rotated.TryGetValue((m.Type, deg), out var rot))
                 rotated[(m.Type, deg)] = rot = Rotate(img, deg);

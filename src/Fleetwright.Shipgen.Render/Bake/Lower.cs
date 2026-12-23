@@ -11,13 +11,15 @@ public enum OpKind
     GroupEnd,    // an opacity group is done: clear its coverage flag over these triangles
 }
 
-/// <summary>One step of a lowered scene. Colour is premultiplied. Union: the triangles are a union of positively
+/// <summary>One step of a lowered scene. Colour is straight. Union: the triangles are a union of positively
 /// wound pieces (a stroke), so coverage is set rather than counted. InGroup: inside an opacity group, which is drawn
-/// topmost first, each pixel by the first op that reaches it. Relief: the profile the relief layer gets, in canvas
-/// pixels (<see cref="ReliefPx"/>; Kind 0 for none). Mat: the material's key (the node's own, else its colour's;
-/// null: the look's default paint).</summary>
+/// topmost first, each pixel by the first op that reaches it. Relief: the profile the heights get, in canvas pixels
+/// (<see cref="ReliefPx"/>; Kind 0 for paint on a surface). Mat: the material's key (the node's own, else its colour's;
+/// null: the look's default paint). Finish: the surface's (<see cref="Render.Finish"/>), Mark: a wear mark's own numbers.
+/// FirstEdge, Edges: its outline in DrawList.Edges, when it is chamfered.</summary>
 public readonly record struct DrawOp(OpKind Kind, int First, int Count, Vector4 Colour = default, bool Union = false,
-    bool InGroup = false, ReliefPx Relief = default, string? Mat = null);
+    bool InGroup = false, ReliefPx Relief = default, string? Mat = null, Finish Finish = Finish.Paint, Vector4 Mark = default,
+    int FirstEdge = 0, int Edges = 0);
 
 /// <summary>A relief profile in canvas pixels for the bake shader (shipbake.frag): its kind, and two parameter
 /// vectors, heights in metres. Plateau: P0.z the top. Cylinder: P0 (a point on the axis, the axis height, the radius
@@ -26,6 +28,8 @@ public readonly record struct DrawOp(OpKind Kind, int First, int Count, Vector4 
 public readonly record struct ReliefPx(ReliefKind Kind, Vector4 P0, Vector4 P1)
 {
     public bool Hangs { get; init; }   // clear of what is under it: not in the height map
+    public float BevelPx { get; init; }   // the chamfer round its outline: how wide, and how far it drops there, m
+    public float BevelM { get; init; }
 }
 
 /// <summary>A scene lowered to triangles in canvas pixels (x right, y down), ready for stencil-then-cover.</summary>
@@ -34,27 +38,7 @@ public sealed class DrawList(int width, int height)
     public readonly int Width = width, Height = height;
     public readonly List<Vector2> Verts = [];
     public readonly List<DrawOp> Ops = [];
-
-    /// <summary>The same triangles with each fill's colour its material's (roughness, metallic) by
-    /// <paramref name="materials"/>, at the fill's own alpha: drawn as a colour layer, the material layer
-    /// (docs/visuals/ship-lighting.md, L4).</summary>
-    public DrawList WithMaterials(Materials materials)
-    {
-        var o = new DrawList(Width, Height);
-        o.Verts.AddRange(Verts);
-        foreach (var op in Ops)
-        {
-            if (op.Kind != OpKind.Fill)
-            {
-                o.Ops.Add(op);
-                continue;
-            }
-            var (r, m) = materials[op.Mat];
-            float a = op.Colour.W;
-            o.Ops.Add(op with { Colour = new Vector4((float)r * a, (float)m * a, 0, a) });
-        }
-        return o;
-    }
+    public readonly List<Vector4> Edges = [];   // chamfered outlines, a segment each: from (x, y) to (z, w)
 }
 
 /// <summary>Lowers a Scene (SVG's model) to a DrawList: transforms applied, styles inherited, arcs, curves, circles
@@ -101,16 +85,17 @@ public static class Lower
     /// children inherit it where it is.</summary>
     sealed record Paint(Rgb? Fill, bool FillNone, double FillOpacity, Rgb? Stroke, double StrokeWidth, string? Join,
         string? Cap, double[]? Dash, double DashOffset, double StrokeOpacity, ReliefPx ReliefOp, string? FillMat,
-        string? StrokeMat, string? Mat)
+        string? StrokeMat, string? Mat, Finish Finish, Vector4 Mark)
     {
-        public static readonly Paint Default = new(null, false, 1, null, 1, null, null, null, 0, 1, default, null, null, null);
+        public static readonly Paint Default = new(null, false, 1, null, 1, null, null, null, 0, 1, default, null, null, null, Finish.Paint, default);
 
         public Paint With(Style s, Affine m, double pxPerM) => new(
             s.FillNone ? null : s.Fill ?? Fill, s.FillNone || (s.Fill == null && FillNone),
             s.FillOpacity ?? FillOpacity, s.Stroke ?? Stroke, s.StrokeWidth ?? StrokeWidth, s.LineJoin ?? Join,
             s.LineCap ?? Cap, s.Dash ?? Dash, s.DashOffset ?? DashOffset, s.StrokeOpacity ?? StrokeOpacity,
-            s.Relief is { } r ? InPixels(r, m, pxPerM) with { Hangs = r.Hangs } : ReliefOp,
-            s.Fill != null ? s.FillMat : FillMat, s.Stroke != null ? s.StrokeMat : StrokeMat, s.Mat ?? Mat);
+            s.Relief is { } r ? InPixels(r, m, pxPerM) with { Hangs = r.Hangs, BevelPx = (float)(r.BevelW * m.Scale), BevelM = (float)r.BevelDrop } : ReliefOp,
+            s.Fill != null ? s.FillMat : FillMat, s.Stroke != null ? s.StrokeMat : StrokeMat, s.Mat ?? Mat, s.Finish ?? Finish,
+            s.Mark ?? Mark);
     }
 
     /// <summary>A profile from a node's coordinates to canvas pixels (its heights stay metres; a radius scaled by the
@@ -155,12 +140,13 @@ public static class Lower
         public int GroupDepth;
     }
 
-    public static DrawList Run(Scene sc)
+    /// <summary>The scene's triangles on its canvas at samples x samples a pixel.</summary>
+    public static DrawList Run(Scene sc, int samples = 1)
     {
-        var dl = new DrawList(sc.WidthPx, sc.HeightPx);
+        var dl = new DrawList(sc.WidthPx * samples, sc.HeightPx * samples);
         var m = new Affine(1, 0, 0, 1, -sc.X, -sc.Y).Then(new Affine(sc.Scale, 0, 0, sc.Scale, 0, 0));
         // cairosvg fits the view box to the canvas: scale by the rounded size over the view box
-        m = m.Then(new Affine(sc.WidthPx / (sc.W * sc.Scale), 0, 0, sc.HeightPx / (sc.H * sc.Scale), 0, 0));
+        m = m.Then(new Affine(sc.WidthPx / (sc.W * sc.Scale), 0, 0, sc.HeightPx / (sc.H * sc.Scale), 0, 0)).Then(new Affine(samples, 0, 0, samples, 0, 0));
         Walk(sc.Root, m, Paint.Default, new Ctx(dl, m.Scale));
         return dl;
     }
@@ -233,8 +219,7 @@ public static class Lower
         cx.GroupDepth--;
     }
 
-    static Vector4 Premul(Rgb c, double a) =>
-        new((float)(c.R / 255.0 * a), (float)(c.G / 255.0 * a), (float)(c.B / 255.0 * a), (float)a);
+    static Vector4 Straight(Rgb c, double a) => new((float)(c.R / 255.0), (float)(c.G / 255.0), (float)(c.B / 255.0), (float)a);
 
     /// <summary>A shape's fill, then its stroke. m already includes the shape's own transform.</summary>
     static void Shape(Node n, Affine m, Paint p, Ctx cx, double opacity)
@@ -251,9 +236,14 @@ public static class Lower
             {
                 int first = dl.Verts.Count;
                 FanFill(contours, dl.Verts);
+                int edge = dl.Edges.Count;
+                if (p.ReliefOp.BevelPx > 0)
+                    foreach (var c in contours)
+                        for (int i = 0; i < c.Count; i++)
+                            dl.Edges.Add(new Vector4(c[i], c[(i + 1) % c.Count].X, c[(i + 1) % c.Count].Y));
                 if (dl.Verts.Count > first)
-                    dl.Ops.Add(new DrawOp(OpKind.Fill, first, dl.Verts.Count - first, Premul(p.Fill ?? new Rgb(0, 0, 0), a),
-                        Relief: p.ReliefOp, Mat: p.Mat ?? p.FillMat));
+                    dl.Ops.Add(new DrawOp(OpKind.Fill, first, dl.Verts.Count - first, Straight(p.Fill ?? new Rgb(0, 0, 0), a),
+                        Relief: p.ReliefOp, Mat: p.Mat ?? p.FillMat, Finish: p.Finish, Mark: p.Mark, FirstEdge: edge, Edges: dl.Edges.Count - edge));
             }
         }
         if (p.Stroke is Rgb sc && p.StrokeWidth > 0 && n is not TextNode)
@@ -267,8 +257,8 @@ public static class Lower
                 Stroker.Stroke(pts, closed, p.StrokeWidth * k, p.Join ?? "miter", p.Cap ?? "butt", dash, p.DashOffset * k,
                     TolPx, dl.Verts);
             if (dl.Verts.Count > first && a > 0)
-                dl.Ops.Add(new DrawOp(OpKind.Fill, first, dl.Verts.Count - first, Premul(sc, a), Union: true, Relief: p.ReliefOp,
-                    Mat: p.Mat ?? p.StrokeMat));
+                dl.Ops.Add(new DrawOp(OpKind.Fill, first, dl.Verts.Count - first, Straight(sc, a), Union: true, Relief: p.ReliefOp,
+                    Mat: p.Mat ?? p.StrokeMat, Finish: p.Finish, Mark: p.Mark));
         }
     }
 

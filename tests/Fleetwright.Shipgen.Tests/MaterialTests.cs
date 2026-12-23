@@ -40,14 +40,4 @@ public class MaterialTests
         Assert.Equal(wwii[Materials.Paint], wwii["no such key"]);
         Assert.Equal(wwii[Materials.Paint], wwii[null]);
     }
-
-    [Fact]
-    public void The_material_layer_carries_each_fill_s_alpha()
-    {
-        var sc = new Scene(-5, -5, 10, 10, 10);
-        sc.Root.Items.Add(new RectNode(-4, -4, 3, 3).Fill(Rgb.Keyed("#808080", "chain")).FillOp(0.5));
-        var table = new Materials(new() { ["chain"] = (0.4, 1.0) });
-        var op = Lower.Run(sc).WithMaterials(table).Ops.Single(o => o.Kind == OpKind.Fill);
-        Assert.Equal(new System.Numerics.Vector4(0.2f, 0.5f, 0, 0.5f), op.Colour);
-    }
 }

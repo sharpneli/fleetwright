@@ -1061,6 +1061,8 @@ public sealed record LookInput
 {
     public string? Navy { get; init; }
     public string? Era { get; init; }
+    /// <summary>How worn she looks, 0 (fresh from the yard) to 1 (the end of a long war); unset: 0.6.</summary>
+    public double? Wear { get; init; }
     /// <summary>A pennant number, drawn by looks with hull_number.</summary>
     [JsonConverter(typeof(TextConverter))]
     public string? Number { get; init; }

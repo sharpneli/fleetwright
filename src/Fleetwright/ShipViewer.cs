@@ -52,7 +52,7 @@ public sealed unsafe class ShipViewer : IScene
     const uint InsetW = 320, InsetH = 180;
 
     /// <summary>The view's settings for captures (the -viewer= flag): sun:AZ:EL, moon:AZ:EL:PHASE, shade:NAME (lit,
-    /// albedo, normal, ao, roughness, metallic), at:X:Y:ZOOM (ship metres at the centre, px/m), mip:N.</summary>
+    /// albedo, normal, ao, roughness, metallic), at:X:Y:ZOOM (ship metres at the centre, px/m), mip:N, wear:0-1.</summary>
     public static string? Dev;
 
     void ApplyDev()
@@ -67,6 +67,7 @@ public sealed unsafe class ShipViewer : IScene
                 case "moon": (view.MoonAzimuthDeg, view.MoonElevationDeg, view.MoonPhaseDeg) = (F(1), F(2), F(3)); break;
                 case "shade": view.Show = ShowViews[Math.Max(0, Array.FindIndex(ShowNames, n => n.Equals(p[1], StringComparison.OrdinalIgnoreCase)))]; break;
                 case "at": (view.Centre, view.Zoom, fit) = (new Vector2(F(1), F(2)), F(3), false); break;
+                case "wear": view.Wear = F(1); break;
                 case "mip": view.Mip = (int)F(1); break;
                 default: Console.Error.WriteLine($"Bad -viewer item: {item}"); break;
             }
@@ -248,6 +249,9 @@ public sealed unsafe class ShipViewer : IScene
             session.SetLook(Look());
         ImGui.Separator();
         ImGui.SliderInt("mip", ref view.Mip, -1, MipLevels, view.Mip < 0 ? "auto" : "%d");
+        float wear = view.Wear >= 0 ? view.Wear : (float)(renderer.Meta?.Wear ?? SpriteMeta.DefaultWear);
+        if (ImGui.SliderFloat("wear", ref wear, 0, 1, "%.2f"))
+            view.Wear = wear;
         ImGui.Text("turrets");
         ImGui.SameLine();
         ImGui.RadioButton("rest", ref turretMode, 0);

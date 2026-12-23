@@ -4,7 +4,7 @@ namespace Fleetwright.Shipgen.Render.Bake;
 public static class ProfileBake
 {
     public static (Image8 Full, Image8 Silhouette) Bake(ShipProfile p, GpuBaker g) =>
-        (g.Render(Lower.Run(p.Full)), g.Render(Lower.Run(p.Silhouette)));
+        (g.Bake(p.Full, Materials.None).Colour, g.Bake(p.Silhouette, Materials.None).Colour);
 
     /// <summary>Writes profile.png and silhouette.png into dir.</summary>
     public static void Save(string dir, Image8 full, Image8 silhouette)

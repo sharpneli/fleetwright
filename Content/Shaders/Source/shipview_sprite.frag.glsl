@@ -10,11 +10,11 @@ layout(location = 1) in vec2 fragShip;
 layout(set = 2, binding = 0) uniform sampler2D spriteTex;
 layout(set = 2, binding = 1) uniform sampler2D heightTex;
 layout(set = 2, binding = 2) uniform sampler2D normalTex;   // the sprite's normal + AO
-layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness and metallic, by the colour's coverage
+layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness, metallic, dirt and rust, by the colour's coverage
 
 layout(set = 3, binding = 0) uniform Params
 {
-    vec4 p;       // x: mip level (< 0: by the hardware), y: 1 = a turret's shadow, z: opacity, w: the turret's roof, m (0: the hull)
+    vec4 p;       // x: mip level (< 0: by the hardware), y: 1 = a turret's shadow, z: how worn she is, 0-1, w: the turret's roof, m (0: the hull)
     vec4 hmap;    // height map uv = ship metres * xy + zw
     vec4 sunL;    // xyz: toward the sun, in the quad's frame (x along u, y along v, z up)
     vec4 moonL;   // xyz: toward the moon
@@ -27,6 +27,7 @@ layout(set = 3, binding = 0) uniform Params
 #define LIGHTS_BINDING 1
 #include "Include/shiplight.glsl"
 #include "Include/shipshadow.glsl"
+#include "Include/shipwear.glsl"
 
 layout(location = 0) out vec4 outColour;
 
@@ -47,7 +48,7 @@ void main()
         if (a <= 0.0)
             discard;
         float hs = hullShadow(heightTex, hmap, fragShip, h, shadow.xy, shadow.z, march);
-        outColour = vec4(0.0, 0.0, 0.0, shadowOver(a, hs, shadow.w) * p.z);
+        outColour = vec4(0.0, 0.0, 0.0, shadowOver(a, hs, shadow.w));
         return;
     }
     if (p.w > 0.0 && frame.x > 0.0 && shadowHeight(heightTex, hmap, fragShip, 0.0) >= frame.x)
@@ -56,9 +57,12 @@ void main()
     vec3 rgb = c.a > 0.0 ? c.rgb / c.a : vec3(0.0);
     const vec3 up = vec3(0.0, 0.0, 1.0);
     vec4 nt = p.x < 0.0 ? texture(normalTex, fragUv) : textureLod(normalTex, fragUv, p.x);
-    vec2 mat = unpackMaterial(p.x < 0.0 ? texture(materialTex, fragUv) : textureLod(materialTex, fragUv, p.x), c.a);
+    vec4 mt = p.x < 0.0 ? texture(materialTex, fragUv) : textureLod(materialTex, fragUv, p.x);
+    vec2 mat = unpackMaterial(mt, c.a);
+    if (c.a > 0.0)
+        applyWear(rgb, mat.x, mt.ba / c.a, p.z);
     rgb = shipShade(rgb, unpackNormal(nt), up, sunL.xyz, moonL.xyz, mat.x, mat.y, nt.a);
     if (p.w > 0.0 && march.y > 0.0)   // a turret, in the hull's shadow at its roof's height
         rgb *= 1.0 - hullShadow(heightTex, hmap, fragShip, p.w, shadow.xy, shadow.z, march) * shadow.w;
-    outColour = vec4(rgb * c.a, c.a) * p.z;
+    outColour = vec4(rgb * c.a, c.a);
 }

@@ -42,8 +42,8 @@ public sealed class DesignResult
 
 /// <summary>A sprite's baked layers as mip chains: colour premultiplied (so filtering doesn't bleed the transparent
 /// border's black in), the height map reduced by max, the normal + AO layers averaged by coverage
-/// (<see cref="ReliefMaps.Chain"/>), the material layers two channels (roughness, metallic) premultiplied by the
-/// colour's coverage, which they share: the shader divides by the colour's alpha.</summary>
+/// (<see cref="ReliefMaps.Chain"/>), the material layers (roughness, metallic, and where dirt and rust show) premultiplied by
+/// the colour's coverage, which they share: the shader divides by the colour's alpha.</summary>
 public sealed class SpriteImages
 {
     public required Image8[] Hull { get; init; }
@@ -57,29 +57,32 @@ public sealed class SpriteImages
     /// <summary>A bake's layers as chains of level 0 and up to <paramref name="levels"/> halvings.</summary>
     public static SpriteImages Of(Baked b, int levels)
     {
-        var hull = Chain(b.Hull, false, levels);
-        var turrets = b.Turrets.ToDictionary(t => t.Key, t => Chain(t.Value, false, levels), StringComparer.Ordinal);
+        var hull = Chain(b.Hull.Colour, false, levels);
+        var turrets = b.Turrets.ToDictionary(t => t.Key, t => Chain(t.Value.Colour, false, levels), StringComparer.Ordinal);
         return new SpriteImages
         {
             Hull = hull,
-            Height = Chain(b.Height, true, levels),
+            Height = Chain(b.Hull.Height, true, levels),
             Turrets = turrets,
-            HullNormal = ReliefMaps.Chain(b.HullNormal, hull),
-            TurretNormals = turrets.ToDictionary(t => t.Key, t => ReliefMaps.Chain(b.TurretNormal[t.Key], t.Value), StringComparer.Ordinal),
-            HullMaterial = MaterialChain(b.HullMaterial, levels),
-            TurretMaterials = b.TurretMaterial.ToDictionary(t => t.Key, t => MaterialChain(t.Value, levels), StringComparer.Ordinal),
+            HullNormal = ReliefMaps.Chain(b.Hull.Normal, hull),
+            TurretNormals = turrets.ToDictionary(t => t.Key, t => ReliefMaps.Chain(b.Turrets[t.Key].Normal, t.Value), StringComparer.Ordinal),
+            HullMaterial = MaterialChain(b.Hull, levels),
+            TurretMaterials = b.Turrets.ToDictionary(t => t.Key, t => MaterialChain(t.Value, levels), StringComparer.Ordinal),
         };
     }
 
-    /// <summary>A material layer (straight RGBA: roughness, metallic, -, coverage) as a premultiplied two-channel chain.</summary>
-    static Image8[] MaterialChain(Image8 level0, int levels) =>
-        [.. Chain(level0, false, levels).Select(l =>
-        {
-            var o = new Image8(l.Width, l.Height, 2);
-            for (int i = 0, n = l.Width * l.Height; i < n; i++)
-                (o.Data[i * 2], o.Data[i * 2 + 1]) = (l.Data[i * 4], l.Data[i * 4 + 1]);
-            return o;
-        })];
+    /// <summary>A layer's materials premultiplied by its colour's coverage, and their halvings (the four channels are all
+    /// numbers: coverage is the colour's alpha).</summary>
+    static Image8[] MaterialChain(BakedLayers b, int levels)
+    {
+        var o = new Image8(b.Material.Width, b.Material.Height, 4);
+        for (int i = 0; i < o.Data.Length; i++)
+            o.Data[i] = (byte)((b.Material.Data[i] * b.Colour.Data[i | 3] + 127) / 255);
+        var chain = new List<Image8> { o };
+        while (chain.Count <= levels && chain[^1].Width % 2 == 0 && chain[^1].Height % 2 == 0)
+            chain.Add(Mips.Mean(chain[^1]));
+        return [.. chain];
+    }
 
     /// <summary>Level 0 and up to <paramref name="levels"/> halvings, while the size stays even.</summary>
     public static Image8[] Chain(Image8 level0, bool height, int levels)

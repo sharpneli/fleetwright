@@ -44,8 +44,8 @@ public sealed class ShipSprites
 
     /// <summary>Draw a designed ship at S px/m with the given mip levels. look (navy, era; either may be left out)
     /// overrides the design's own look key by key, so the game can repaint a design into a later era without touching
-    /// it. outline: the plan's ink weight instead of the look's (Shapes.Outline; png-check draws at Python's 1).</summary>
-    public static ShipSprites Build(Ship ship, double S, int mips = 0, LookInput? look = null, double? outline = null)
+    /// it.</summary>
+    public static ShipSprites Build(Ship ship, double S, int mips = 0, LookInput? look = null)
     {
         var design = ship.Design;
         var v = TopView.Of(ship);
@@ -57,15 +57,16 @@ public sealed class ShipSprites
         int align = 1 << (mips + 1);
         var pal = Looks.Palette(design);
         var shapes = Looks.Shapes(design);
-        if (outline != null)
-            shapes = shapes with { Outline = outline };
         string turretLook = Looks.TurretLook(design);
+        float seed = HullArt.Crc32(System.Text.Encoding.UTF8.GetBytes(design.Id ?? "")) % 1000 / 1000f;
+        var worn = Looks.Worn(design);
 
         var turrets = new Dictionary<string, Scene>(StringComparer.Ordinal);
         var tmeta = new OrderedDictionary<string, TurretSprite>(StringComparer.Ordinal);
         foreach (var (tid, t) in v.TurretTypes)
         {
             var sc = TurretArt.Build(t, pal, S, align, turretLook, shapes);
+            (sc.Seed, sc.Worn) = (seed, worn);
             turrets[tid] = sc;
             long w = sc.WidthPx, h = sc.HeightPx;
             string file = $"turrets/{tid}.png";
@@ -74,6 +75,7 @@ public sealed class ShipSprites
         }
 
         var hr = HullArt.Build(v, pal, shapes, S, align);
+        (hr.Scene.Seed, hr.Scene.Worn) = (seed, worn);
         double deckM = v.DeckM;
         double maxH = Parts.Tallest(hr.Scene.Root.Items);
         long W = hr.Scene.WidthPx, H = hr.Scene.HeightPx;
@@ -82,7 +84,7 @@ public sealed class ShipSprites
             m.Traverse, m.Z, Math.Round(deckM + m.Top, 2)) { Mount = m.Casemate ? "casemate" : null }).ToList();
         var meta = new SpriteMeta
         {
-            Id = design.Id, Name = design.Name ?? design.Id, ScalePxPerM = S, SizePx = [W, H], OriginPx = [ox, oy],
+            Id = design.Id, Name = design.Name ?? design.Id, ScalePxPerM = S, Wear = Math.Clamp(design.Look?.Wear ?? SpriteMeta.DefaultWear, 0, 1), SizePx = [W, H], OriginPx = [ox, oy],
             Layers = new SpriteLayers("hull.png", MipsFile("hull.png")), TurretTypes = tmeta,
             Mips = new SpriteMips(mips, [.. Enumerable.Range(0, mips + 1).Select(k => S / (1L << k))],
                 "each layer has <name>_mips.png with level k at mip_rects[k] = [x, y, w, h]; " +

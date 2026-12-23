@@ -30,11 +30,12 @@ layout(location = 12) in vec3 fragPos;
 layout(location = 13) flat in vec3 fragAxisU;
 layout(location = 14) flat in vec3 fragAxisV;
 layout(location = 15) flat in vec4 fragClip;
+layout(location = 16) flat in float fragWear;
 
 layout(set = 2, binding = 0) uniform sampler2D spriteTex;
 layout(set = 2, binding = 1) uniform sampler2D heightTex;
 layout(set = 2, binding = 2) uniform sampler2D normalTex;   // the sprite's normal + AO (an icon: unused)
-layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness and metallic, by the colour's coverage
+layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness, metallic, dirt and rust, by the colour's coverage
 
 layout(location = 0) out vec4 outColour;
 
@@ -42,6 +43,7 @@ layout(location = 0) out vec4 outColour;
 #define SHIP_CLIP
 #include "Include/shiplight.glsl"
 #include "Include/shipshadow.glsl"
+#include "Include/shipwear.glsl"
 
 // the flashes' light on a normal in the quad's frame (docs/visuals/muzzle-flashes.md F4), by its cosine; the hull's
 // tilt left out
@@ -242,6 +244,10 @@ void main()
     {
         vec4 c = texture(spriteTex, uv);
         vec3 rgb = c.a > 0.0 ? c.rgb / c.a : vec3(0.0);   // the albedo as drawn, sRGB-coded
+        vec4 mt = texture(materialTex, uv);
+        vec2 mat = unpackMaterial(mt, c.a);
+        if (c.a > 0.0)
+            applyWear(rgb, mat.x, mt.ba / c.a, fragWear);
         if (fragTint.a > 0.0)
             rgb = mix(rgb, rgb * fragTint.rgb, fragTint.a);
         rgb = mix(rgb, vec3(0.05, 0.045, 0.04), 0.85 * charred);
@@ -249,7 +255,6 @@ void main()
         float grayed = floor(fragSoot / 2.0), soot = fragSoot - 2.0 * grayed;
         rgb = mix(rgb, vec3(dot(rgb, vec3(0.3, 0.59, 0.11))), grayed / 32.0);
         vec4 nt = texture(normalTex, uv);
-        vec2 mat = unpackMaterial(texture(materialTex, uv), c.a);
         mat = mix(mat, vec2(1.0, 0.0), soot);
         // a turret stands as high as its roof, where it stands untilted
         vec2 own = fragMode.z > 0.0 ? fragShip - fragMode.z * fragSea.yz : at;

@@ -18,14 +18,14 @@ using static SDL.SDL3;
 
 namespace Fleetwright.Map;
 
-/// <summary>One quad the ship shaders draw (shipmap.vert's Quad, std430: 11 vec4s). Corners are metres from the eye, so
+/// <summary>One quad the ship shaders draw (shipmap.vert's Quad, std430: 12 vec4s). Corners are metres from the eye, so
 /// the floats are small numbers and nothing jitters at the ship band. Clip: a piece of her (docs/visuals/destruction.md
-/// D5-D6), ship x from and to, the cut's ragged depth, on.</summary>
+/// D5-D6), ship x from and to, the cut's ragged depth, on. Look: how worn she is (docs/visuals/sprite-rework.md, "Wear").</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct ShipQuad
 {
-    public Vector4 O, U, V, Ship, ShipV, Sun, March, Hmap, Tint, Sea, Clip;
-    public const int SizeInBytes = 176;
+    public Vector4 O, U, V, Ship, ShipV, Sun, March, Hmap, Tint, Sea, Clip, Look;
+    public const int SizeInBytes = 192;
 }
 
 public enum ShipDrawKind : byte
@@ -82,6 +82,9 @@ public interface IThrownParts
 
 public sealed class ShipDrawList
 {
+    /// <summary>Every ship this worn, for side-by-side captures (-wear=); null: each her design's.</summary>
+    public static double? WearOverride;
+
     /// <summary>The gunhouses thrown by magazines going up, drawn on their arcs (null: none).</summary>
     public IThrownTurrets? Thrown { get; set; }
 
@@ -888,6 +891,7 @@ public sealed class ShipDrawList
             Tint = tint,
             Sea = mode == 5 ? default : p.Sea,
             Clip = clip && mode is not (2 or 5) ? p.Clip : default,
+            Look = new Vector4((float)(WearOverride ?? art?.Meta.Wear ?? 0), 0, 0, 0),
         };
     }
 

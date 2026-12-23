@@ -45,7 +45,7 @@ dotnet run --project src/Fleetwright -- -view=hitbox -camera=internal -show=inte
 dotnet run --project src/Fleetwright -- -view=ship [-navy=kure] [-era=wwii]
 dotnet run --project src/Fleetwright -- -view=profile                      # the ship card's side view
 dotnet run --project src/Fleetwright -- -lights=roughness:0.5,specular:0   # the ships' light table knobs (ShipLight.cs: roughness scales the looks' materials; eye, the night eye's gain, below, purkinje, moonsky: docs/visuals/night-lights.md Q10a; lightknee, the eye's response to artificial light, Q10f), for side-by-side captures
-dotnet run --project src/Fleetwright -- -view=ship -viewer=sun:300:30,shade:normal,at:10:0:8 [-outline=0.5]   # the viewer for captures: sun, moon, debug view (lit, albedo, normal, ao, ...), centre and zoom; the plan's ink weight
+dotnet run --project src/Fleetwright -- -view=ship -viewer=sun:300:30,shade:normal,at:10:0:8 [-wear=0.8]   # the viewer for captures: sun, moon, debug view (lit, albedo, normal, ao, ...), centre and zoom, wear:0-1
 dotnet run --project src/Fleetwright -- -uiscale=1.25                     # UI size over the window-height scale (1080 px = 1.0), over the player's saved option for this run
 dotnet run --project src/Fleetwright -- -map=56.7,5.8,150 -grid=units:nm,squares:100,graticule:300   # the map grid's knobs (docs/visuals/grid.md; Map/GridLook.cs: units (nm, km), hidden, minorfrom, majorfrom, majorat, labelfrom, labelat, minoralpha, majoralpha, minorwidth, majorwidth, squares, graticule (the blend band, m/px at 1080p), reanchordeg, reanchornm, reanchors)
 dotnet run --project src/Fleetwright -- -scenario=squadrons -symbols=casing:1.5,motion:0   # the map symbols' knobs (docs/map-ui/symbols.md; Map/SymbolLook.cs: chord (a curve's error, reference px), width (a gain on strokes), casing, casingalpha, labelfade (s), halo (0 the old shadow), motion (0 no eases))
@@ -238,7 +238,6 @@ dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- bench bismarck ya
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- draw shipgen/designs/bismarck.json --out out   # sprite.json + SVGs
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- bake shipgen/designs/bismarck.json --out out   # PNGs on the GPU
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- profile shipgen/designs/bismarck.json --out out [--scale 10]   # the side: profile.png, silhouette.png + SVGs
-dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- png-check             # bake all, IoU vs Python's PNGs (turrets; hulls retired)
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- svg-check             # every case's SVGs, ~20 s
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- fuzz shipgen/designs/*.json --cases 1600   # robustness
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- verify out_designs/*  # sprites vs hitboxes
@@ -398,8 +397,8 @@ src/
     Sprite.cs                 #   sprite.json (ShipSprites.Build)
     ShipRng.cs                #   the drawing's seeded RNG (per feature)
     RenderTypes.cs            #   Palette, Shapes and the sprite.json records
-    Bake/                     #   the GPU bake: Lower (scene -> triangles), Stroker, Glyphs, GpuBaker (SDL_GPU: colour, height
-                              #   map, relief), Relief (ReliefMaps: normals and AO from the relief), PNG, mips
+    Bake/                     #   the GPU bake: Lower (scene -> triangles), Stroker, Glyphs, GpuBaker (SDL_GPU: every
+                              #   layer in one pass at 3x3 samples, then the resolve: normals, AO, height map), PNG, mips
     Golden/                   #   the SVG comparer and the drawing's golden checks
   Fleetwright.Shipgen.Cli/    # `shipgen` command, the port's test harness (and `sim`, an empty world on its thread)
   Fleetwright.Sim.Core/       # the sim's lowest layer, pure values (docs/battle/plan.md "Inside Fleetwright.Sim"):
@@ -492,7 +491,7 @@ docs/visuals/torpedoes.md     # torpedoes in the world view: the bubble track as
 docs/visuals/splashes.md      # shell splashes in the world view: columns through the 3/4 effects camera, foam, shadow, dye, time compression (P0-P5 done 2026-10-15)
 docs/visuals/destruction.md   # destruction in the world view: effects ride with the ship, plating blown out, gas venting, magazine columns, thrown parts, ends off, ships broken in two (D0-D7 built 2026-11-08; D8 by eye next)
 docs/visuals/ship-lighting.md # the ship sprites lit: relief and normals, materials, the sun and moon, in the one forward pass (L1 done)
-docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1 done 2026-12-23; R2 next; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
+docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1-R3 done 2026-12-23: finishes, chamfers, wear a ship; R2b hulls next; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
 research/                     # research notes, see below
 ```
 

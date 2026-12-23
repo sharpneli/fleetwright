@@ -29,6 +29,7 @@ public static class Looks
     public static readonly Palette DefaultPalette = new(Paints(Data["default_palette"]));
     static readonly JsonObject DefaultMaterials = Obj(Data["default_materials"]);
     static readonly JsonObject EraMaterials = Obj(Data["era_materials"]);
+    static readonly JsonObject EraWear = Obj(Data["era_wear"]);
     static readonly JsonObject StylePalettes = Obj(Data["style_palettes"]);
     static readonly JsonObject NavyTable = Obj(Data["navies"]);
 
@@ -164,7 +165,7 @@ public static class Looks
 
     /// <summary>The design's look with the defaults filled in (generic, wwii).</summary>
     public static LookInput LookOf(Design design) =>
-        new() { Navy = design.Look?.Navy ?? "generic", Era = design.Look?.Era ?? "wwii", Number = design.Look?.Number };
+        new() { Navy = design.Look?.Navy ?? "generic", Era = design.Look?.Era ?? "wwii", Number = design.Look?.Number, Wear = design.Look?.Wear };
 
     static JsonObject LooksOf(string navy) => Obj(Obj(NavyTable[navy])["eras"]);
 
@@ -266,17 +267,6 @@ public static class Looks
     static string MarksRef(Design design) => DefaultPalette.Over(Overrides(design with { Palette = null }, mute: false)).Colours("levels")[1];
 
     /// <summary>The look's drawing shapes for the design (Data/looks.jsonc, "shapes").</summary>
-    /// <summary>A dev override of every look's plan outline (<see cref="Render.Shapes.Outline"/>), for side-by-side
-    /// captures; null: the looks' own.</summary>
-    public static double? OutlineOverride;
-
-    /// <summary>The plan sprites' outline weight for a look's shapes: 0.5 unless the look says (settled by side-by-side
-    /// captures at L2, docs/visuals/ship-lighting.md: the relief carries the edges up close, half-weight inks keep
-    /// small fittings legible at 3 m/px).</summary>
-    public const double DefaultOutline = 0.5;
-
-    public static double PlanOutline(Shapes? sh) => OutlineOverride ?? sh?.Outline ?? DefaultOutline;
-
     public static Shapes Shapes(Design design)
     {
         var lk = Get(design);
@@ -308,6 +298,15 @@ public static class Looks
             if (v is JsonArray { Count: 2 } a)
                 t[k] = ((double)a[0]!, (double)a[1]!);
         return new Materials(t);
+    }
+
+    /// <summary>How the look's era shows its wear (docs/visuals/sprite-rework.md, "Wear"): grime, soot, rust and the wood's
+    /// weathering, each beside the coal-burning Great War's.</summary>
+    public static System.Numerics.Vector4 Worn(Design design)
+    {
+        var (_, era) = Resolve(design);
+        var a = EraWear[era]!.AsArray();
+        return new((float)a[0]!, (float)a[1]!, (float)a[2]!, (float)a[3]!);
     }
 
     /// <summary>The design's palette: DefaultPalette under the look's own colours, muted by EraMute.</summary>

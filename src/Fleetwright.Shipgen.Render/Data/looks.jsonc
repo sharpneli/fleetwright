@@ -68,7 +68,8 @@
 //     tower_level        the lowest superstructure level drawn as a tower by blocks "tower" (3)
 //     funnel_rake        how far aft a raked funnel's top stands from its foot, in m (0)
 //     funnel_cap         "pan" (an Italian flat plate overhanging aft) or "hat" (a broad black French cap)
-//     deck_line_opacity  planking and plate seam lines (0.45; 0 = a plain deck)
+//     black_guns         barrels in the palette's own colour, not the turrets' grey (false)
+//     wood_finish, steel_finish   what a wooden and a steel deck are laid with: planks, plates or lino
 //     clutter            the kit of roof and deck gear (Clutter.KITS; defaults to the look's era, None = none),
 //                        with clutter_density, roof_planks and roof_rails (see Clutter.cs)
 //
@@ -151,6 +152,12 @@
     "wwii": {},
     "cold_war": {"paint": [0.55, 0], "deck": [0.9, 0], "steel_line": [0.9, 0]}
   },
+  // How each era shows its wear, [grime, soot, rust, weathered wood], 1 a hard-used coal burner's (docs/visuals/sprite-rework.md,
+  // "Wear"): a Victorian ship is clean and polished at any age beside her
+  "era_wear": {
+    "victorian": [0.4, 0.4, 0.25, 0.4], "great_war": [1.0, 1.0, 0.75, 0.9], "treaty": [0.6, 0.55, 0.4, 0.55],
+    "wwii": [1.0, 0.75, 1.0, 1.0], "cold_war": [0.75, 0.45, 0.75, 0.7]
+  },
   // Each style's own colours, under any look: merchants are not navy grey
   "style_palettes": {
     "merchant": {
@@ -194,7 +201,7 @@
             }
           },
           "turrets": "drum",
-          "shapes": {"funnel": "oval", "blocks": "soft"}
+          "shapes": {"funnel": "oval", "blocks": "soft", "black_guns": true}
         },
         // 1904-1920: the first service greys, darker than later ones; tall tripods with spotting tops, teak,
         // black funnel tops. Merchants keep their own colours
@@ -207,8 +214,7 @@
             {"keys": "decks", "tint": ["#8a6a3e", 0.25], "styles": ["warship", "carrier", "planing"]}
           ],
           "shapes": {
-            "funnel": "oval", "funnel_band_w": 0.4,
-            "deck_line_opacity": 0.6
+            "funnel": "oval", "funnel_band_w": 0.4
           }
         },
         // 1920-1936: light peacetime grey, holystoned white teak, tripods with director tops
@@ -238,7 +244,7 @@
           "adjust": [
             {"keys": ["hull", "upperworks", "armament", "funnels"], "tint": ["#6e7d8c", 0.12], "styles": ["warship", "carrier", "planing"]}
           ],
-          "shapes": {"blocks": "boxy", "funnel": "capped", "deck_line_opacity": 0.2}
+          "shapes": {"blocks": "boxy", "funnel": "capped"}
         }
       }
     },
@@ -357,7 +363,7 @@
             {"keys": "wood", "tint": ["#8e5a3c", 1.0], "styles": ["warship", "carrier", "planing"]}
           ],
           "turrets": "classic",
-          "shapes": {"blocks": "soft", "funnel_band_w": 0.7}
+          "shapes": {"blocks": "soft", "funnel_band_w": 0.7, "wood_finish": "lino"}
         },
         // Japan-inspired 1920s-30s: the Kure look before the rebuilds: smaller early pagodas, finer bows
         "treaty": {
@@ -367,7 +373,7 @@
             {"keys": "wood", "tint": ["#6b4635", 1.0], "styles": ["warship", "carrier", "planing"]},
             {"keys": "deck_line", "tint": ["#b39050", 1.0], "styles": ["warship", "carrier", "planing"]}
           ],
-          "shapes": {"deck_line_opacity": 0.6}
+          "shapes": {"wood_finish": "lino"}
         },
         // Japan-inspired: dark Kure grey, pale hinoki wood, brown linoleum on steel decks, black-topped funnels,
         // rounded turrets with long rangefinder arms, red and white carrier deck stripes
@@ -393,7 +399,7 @@
           },
           "turrets": "round",
           "shapes": {
-            "funnel": "oval", "blocks": "soft"
+            "funnel": "oval", "blocks": "soft", "steel_finish": "lino"
           }
         },
         // Japan-inspired 1950s-60s: Kure-tinted haze grey over a muted brown non-skid (the linoleum's echo), rounded
@@ -434,7 +440,7 @@
             {"keys": "wood", "tint": ["#7a6a55", 1.0], "styles": ["warship", "carrier", "planing"]}
           ],
           "shapes": {
-            "funnel_band_w": 0.6, "deck_line_opacity": 0.7, "dazzle": true,
+            "funnel_band_w": 0.6, "dazzle": true,
             "dazzle_decks": 0.6, "turret_bands": ["recog_a", "recog_b"]
           },
           "shapes_by_style": {
@@ -615,8 +621,7 @@
             "funnel_rake": 0.0,
             "funnel_cap": null,
             "dazzle": false,
-            "deck_stripes": {"ends": "fore", "pattern": "chevron", "n": 3},
-            "deck_line_opacity": 0.55
+            "deck_stripes": {"ends": "fore", "pattern": "chevron", "n": 3}
           }
         },
         // Italy-inspired 1920s-30s: the palest grey afloat, raked funnels with frying-pan caps, tower bridges,
@@ -731,8 +736,7 @@
             {"keys": "deck_line", "tint": ["#2c3846", 1.0], "styles": ["warship", "carrier", "planing"]}
           ],
           "shapes": {
-            "funnel": "oval", "funnel_rake": 0.0, "turret_bands": null,
-            "deck_line_opacity": 0.6, "funnel_band_w": 0.5
+            "funnel": "oval", "funnel_rake": 0.0, "turret_bands": null, "funnel_band_w": 0.5
           }
         },
         // France-inspired 1920s-30s: light blue-grey, white teak, tripods with director tops, awnings aft
@@ -839,7 +843,7 @@
             {"keys": "deck_line", "tint": ["#8c7a58", 1.0], "styles": ["warship", "carrier", "planing"]}
           ],
           "turrets": "classic",
-          "shapes": {"funnel": "oval", "funnel_band_w": 1.0, "deck_line_opacity": 0.5}
+          "shapes": {"funnel": "oval", "funnel_band_w": 1.0}
         },
         // Russia-inspired 1920s-30s, the new Red fleet: the old dreadnoughts rebuilt with round tower bridges and a
         // capped fore funnel raked aft (Marat, Parizhskaya Kommuna), mid grey, grey-washed pine, red funnel bands

@@ -627,7 +627,7 @@ public static class Clutter
         double top = floor + it.H;
         Relief Round() => Relief.Dome(x, y, l / 2, l / 2, top, Math.Min(l / 2, it.H));   // a cowl's bell, a mushroom vent
         string Shade(string c, double f) => Painter.Shade(c, f);
-        string metal = Shade(surfaceCol, 0.8);
+        string metal = surfaceCol;
         const string dark = "#1d2125";
         string fitting = P.C("fitting");
         T St<T>(T n) where T : Node => P.Ln(n, 0.6);
@@ -639,7 +639,7 @@ public static class Clutter
                     double r = l / 2;
                     int fx = it.Face;
                     var (mx, my) = fx != 0 ? (x + fx * r * 0.25, y) : (x, y + (y >= 0 ? r * 0.25 : -r * 0.25));
-                    o.Add(St(new CircleNode(x, y, r).Fill(Shade(surfaceCol, 0.92))).Profile(Round()));
+                    o.Add(St(new CircleNode(x, y, r).Fill(surfaceCol)).Profile(Round()));
                     o.Add(new EllipseNode(mx, my, r * (fx != 0 ? 0.45 : 0.62), r * (fx != 0 ? 0.62 : 0.45)).Fill(dark));
                     return;
                 }
@@ -651,7 +651,7 @@ public static class Clutter
                     return;
                 }
             case "vent_box":
-                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(metal)).Plateau(top));
+                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(metal)).Plateau(top).Bevel(0.08, 0.08));
                 for (int i = 1; i < 4; i++)
                 {
                     double xx = x - l / 2 + l * i / 4;
@@ -661,7 +661,7 @@ public static class Clutter
             case "skylight" or "engine_skylight":   // a pitched glazed skylight: frame, two glass slopes and the glazing bars
                 {
                     string glass = Pal("glass", "#5f7782");
-                    o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(fitting)).Plateau(top));
+                    o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(fitting)).Plateau(top).Bevel(0.08, 0.08));
                     o.Add(new RectNode(x - l / 2 + 0.2, y - w / 2 + 0.2, l - 0.4, w / 2 - 0.2).Fill(Shade(glass, 1.15)).Mat("glass"));
                     o.Add(new RectNode(x - l / 2 + 0.2, y, l - 0.4, w / 2 - 0.2).Fill(glass).Mat("glass"));
                     long n = Math.Max(2L, (long)(l / 0.6));
@@ -673,14 +673,14 @@ public static class Clutter
                     return;
                 }
             case "hatch":   // a companionway: a box with its sliding hood
-                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(Shade(surfaceCol, 0.88))).Plateau(top));
+                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(Shade(surfaceCol, 0.88))).Plateau(top).Bevel(0.08, 0.08));
                 o.Add(P.Ln(new PathNode(Painter.RrectPath(x - l / 2 + 0.15, y - w / 2 + 0.15, x + 0.1, y + w / 2 - 0.15, 0.0, 0.35))
                     .Fill(Shade(surfaceCol, 1.08)), 0.4));
                 return;
             case "capstan":
                 {
                     double r = l / 2;
-                    o.Add(St(new CircleNode(x, y, r).Fill(fitting)).Plateau(top));
+                    o.Add(St(new CircleNode(x, y, r).Fill(fitting)).Plateau(top).Bevel(0.08, 0.08));
                     o.Add(new CircleNode(x, y, r * 0.55).Fill(P.Or("brass", Shade(fitting, 1.3))));   // a brass drum where the look has brass
                     for (int a = 0; a < 360; a += 45)
                         o.Add(new LineNode(x, y, x + r * Math.Cos(double.DegreesToRadians(a)), y + r * Math.Sin(double.DegreesToRadians(a)))
@@ -688,20 +688,20 @@ public static class Clutter
                     return;
                 }
             case "reel":   // a hose or wire reel on its frame
-                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w).Fill(fitting)).Plateau(top));
+                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w).Fill(fitting)).Plateau(top).Bevel(0.08, 0.08));
                 o.Add(new RectNode(x - l / 2 + 0.2, y - w / 2 + 0.1, l - 0.4, w - 0.2).Fill(Shade(fitting, 0.65)));
                 for (int i = 1; i < 5; i++)
                     o.Add(new LineNode(x - l / 2 + 0.2, y - w / 2 + w * i / 5, x + l / 2 - 0.2, y - w / 2 + w * i / 5)
                         .Stroke(Shade(fitting, 1.2), P.Sw * 0.6));
                 return;
             case "locker":   // a ready-use ammunition locker
-                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.08).Fill(Shade(surfaceCol, 0.9))).Plateau(top));
+                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.08).Fill(Shade(surfaceCol, 0.9))).Plateau(top).Bevel(0.08, 0.08));
                 o.Add(new LineNode(x, y - w / 2, x, y + w / 2).Stroke(Shade(surfaceCol, 0.65), P.Sw * 0.7));
                 return;
             case "float":   // a Carley float: an oval ring round its net
                 {
                     string col = Pal("float", "#b7a87e");
-                    o.Add(St(new PathNode(Painter.RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, w / 2, w / 2)).Fill(col)).Plateau(top));
+                    o.Add(St(new PathNode(Painter.RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, w / 2, w / 2)).Fill(col)).Plateau(top).Bevel(0.08, 0.08));
                     o.Add(new PathNode(Painter.RrectPath(x - l / 2 + 0.25, y - w / 2 + 0.25, x + l / 2 - 0.25, y + w / 2 - 0.25,
                         w / 2 - 0.25, w / 2 - 0.25)).Fill(Shade(col, 0.55)));
                     return;
@@ -709,12 +709,12 @@ public static class Clutter
             case "raft":   // an inflatable liferaft canister lying across its cradle
                 {
                     string col = Pal("raft", "#e9e7e0");
-                    o.Add(St(new PathNode(Painter.RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, l / 2, l / 2)).Fill(col)).Plateau(top));
+                    o.Add(St(new PathNode(Painter.RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, l / 2, l / 2)).Fill(col)).Plateau(top).Bevel(0.08, 0.08));
                     o.Add(new LineNode(x - l / 2, y, x + l / 2, y).Stroke(Shade(col, 0.7), P.Sw * 0.7));
                     return;
                 }
             case "fan_house":   // a boiler-room fan house: a steel box, louvres down both sides, a cap on top
-                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.15).Fill(metal)).Plateau(top));
+                o.Add(St(new RectNode(x - l / 2, y - w / 2, l, w, 0.15).Fill(metal)).Plateau(top).Bevel(0.08, 0.08));
                 o.Add(P.Ln(new RectNode(x - l / 2 + 0.5, y - w / 2 + 0.55, l - 1.0, w - 1.1, 0.1).Fill(Shade(metal, 1.12)), 0.5));
                 for (int i = 1; i < 9; i++)
                 {
@@ -730,15 +730,15 @@ public static class Clutter
             case "paravane":   // a paravane on the deck edge: a stubby torpedo with its fins
                 {
                     string col = Pal("paravane", Shade(fitting, 1.35));
-                    o.Add(St(new PathNode(Painter.RrectPath(x - l / 2, y - 0.2, x + l / 2, y + 0.2, 0.2, 0.2)).Fill(col)).Plateau(top));
+                    o.Add(St(new PathNode(Painter.RrectPath(x - l / 2, y - 0.2, x + l / 2, y + 0.2, 0.2, 0.2)).Fill(col)).Plateau(top).Bevel(0.08, 0.08));
                     o.Add(P.Ln(new PathNode(new PathData().M(x - l / 2 + 0.3, y - w / 2).L(x - l / 2 + 0.9, y).L(x - l / 2 + 0.3, y + w / 2).Z())
-                        .Fill(col), 0.5).Plateau(top));
+                        .Fill(col), 0.5).Plateau(top).Bevel(0.08, 0.08));
                     return;
                 }
             case "dc_rack":   // a depth-charge rack: two rails and the drums between them
                 o.Add(new RectNode(x - l / 2, y - w / 2, l, w).Fill("none").Stroke(fitting, P.Sw * 1.2).Plateau(top));
                 for (int i = 0; i < 5; i++)
-                    o.Add(P.Ln(new CircleNode(x - l / 2 + 0.4 + i * (l - 0.8) / 4, y, 0.38).Fill(Shade(fitting, 0.8)), 0.5).Plateau(top));
+                    o.Add(P.Ln(new CircleNode(x - l / 2 + 0.4 + i * (l - 0.8) / 4, y, 0.38).Fill(Shade(fitting, 0.8)), 0.5).Plateau(top).Bevel(0.08, 0.08));
                 return;
             case "boat":
                 DrawBoat(o, it, P, top);
@@ -798,7 +798,7 @@ public static class Clutter
 
     /// <summary>A block's roof: planked like a deck (Victorian boat decks and the like) inside a steel waterway, and a
     /// guardrail round its edge. Drawn over the block, under whatever stands on it.</summary>
-    public static void RoofFinish(List<Node> o, TopView.Block b, Painter P, double areaMin, bool rails, string wood)
+    public static void RoofFinish(List<Node> o, TopView.Block b, Painter P, double areaMin, bool rails, string wood, Finish planks, double floor)
     {
         var pts = b.Outline;
         if (pts.Count < 3)
@@ -807,30 +807,13 @@ public static class Clutter
         if (areaMin != 0 && Geometry.PolygonArea(pts) >= areaMin)
         {
             var inner = InsetPolygon(pts, 0.7);
-            string col = Painter.Shade(wood, Math.Pow(1.03, lvl));
-            double xmin = inner.Select(q => q.X).Min(), xmax = inner.Select(q => q.X).Max();
-            double ymin = inner.Select(q => q.Y).Min(), ymax = inner.Select(q => q.Y).Max();
-            var g = new Group { Clip = [new PathNode(Painter.Poly(inner))] }.Stroke(P.C("deck_line"), P.Sw * 0.6).StrokeOp(0.4);
-            double yy = ymin;
-            while (yy < ymax)
-            {
-                g.Items.Add(new LineNode(xmin, yy, xmax, yy));
-                yy += 1.0;
-            }
-            double xx = xmin;
-            while (xx < xmax)
-            {
-                g.Items.Add(new LineNode(xx, ymin, xx, ymax).Dash(1, 2));
-                xx += 7.0;
-            }
-            o.Add(new PathNode(Painter.Poly(inner)).Fill(col));
-            o.Add(g);
+            o.Add(new PathNode(Painter.Poly(inner)).Fill(wood).Finish(planks));
         }
         if (rails && Geometry.PolygonArea(pts) >= 12.0)
         {
-            var rl = Painter.Poly(InsetPolygon(pts, 0.2));
-            o.Add(new PathNode(rl).Fill("none").Stroke(P.C("mast"), Math.Max(0.06, P.Sw * 0.5)).StrokeOp(0.55));
-            o.Add(new PathNode(rl).Fill("none").Stroke(P.C("mast"), Math.Max(0.14, P.Sw * 1.1)).Dash(0.12, 1.4).StrokeOp(0.7));
+            var rl = Painter.Poly(InsetPolygon(pts, 0.2));   // its wires, and the stanchions, which stand clear
+            o.Add(new PathNode(rl).Fill("none").Stroke(P.C("mast"), 0.05).StrokeOp(0.5));
+            o.Add(new PathNode(rl).Fill("none").Stroke(Painter.Shade(P.C("mast"), 1.4), 0.12).Dash(0.12, 1.5).Profile(Relief.Plateau(floor + 1) with { Hangs = true }));
         }
     }
 }

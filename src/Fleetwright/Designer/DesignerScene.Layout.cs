@@ -421,10 +421,13 @@ public sealed unsafe partial class DesignerScene
 
     // ------------------------------------------------------------------ popups
 
+    float? wearDrag;   // the wear slider's value while it is dragged
+
     /// <summary>The navy and era the sprite is drawn in: tried on without touching the design (and shown in the other
     /// scenes too), or kept in it.</summary>
     void StylePopup()
     {
+        topView.Wear = wearDrag ?? (float)(doc.Current.Look?.Wear ?? Shipgen.Render.SpriteMeta.DefaultWear);   // the plan follows the drag
         if (!ImGui.BeginPopup("style"))
             return;
         ImGui.TextColored(T.Muted, "How she looks: a navy's paint and fittings in an era");
@@ -445,13 +448,27 @@ public sealed unsafe partial class DesignerScene
             Edit(d with { Look = (d.Look ?? new LookInput()) with { Number = v.Length > 0 ? v : null } }, $"Pennant number: {(v.Length > 0 ? v : "none")}");
         }
         ImGui.TextColored(T.Muted, "painted on the hull by the looks that carry numbers (cold war)");
+        // how worn she is: one edit, when the slider is let go
+        double kept = doc.Current.Look?.Wear ?? Shipgen.Render.SpriteMeta.DefaultWear;
+        float wear = wearDrag ?? (float)kept;
+        ImGui.SetNextItemWidth(P(260));
+        if (ImGui.SliderFloat("wear", ref wear, 0, 1, "%.2f"))
+            wearDrag = wear;
+        if (ImGui.IsItemDeactivatedAfterEdit() && wearDrag is { } let)
+        {
+            var d = doc.Current;
+            double w = Math.Round(let, 2);
+            Edit(d with { Look = (d.Look ?? new LookInput()) with { Wear = w == Shipgen.Render.SpriteMeta.DefaultWear ? null : w } }, $"Wear: {w:0.00}");
+            wearDrag = null;
+        }
+        ImGui.TextColored(T.Muted, "0 fresh from the yard, 1 the end of a long war");
         if (look != null)
         {
             if (ImGui.Button("Keep in the design"))
             {
                 var d = doc.Current;
-                var kept = (d.Look ?? new LookInput()) with { Navy = look.Navy ?? d.Look?.Navy, Era = look.Era ?? d.Look?.Era };
-                Edit(d with { Look = kept }, $"Look: {kept.Navy ?? "generic"}, {kept.Era ?? "wwii"}");
+                var own = (d.Look ?? new LookInput()) with { Navy = look.Navy ?? d.Look?.Navy, Era = look.Era ?? d.Look?.Era };
+                Edit(d with { Look = own }, $"Look: {own.Navy ?? "generic"}, {own.Era ?? "wwii"}");
                 SetLook(null);
             }
             ImGui.SameLine();

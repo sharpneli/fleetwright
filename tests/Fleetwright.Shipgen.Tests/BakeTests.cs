@@ -5,45 +5,132 @@ using Fleetwright.Shipgen.Render.Golden;
 
 namespace Fleetwright.Shipgen.Tests;
 
-/// <summary>The GPU bake (PORTING.md Step 5) against Python's PNGs: coverage IoU of the turrets (Python's own clutter
-/// and dazzle differ from ours, which barely moves coverage). The hull and height map are drawn from the physical hull
-/// since 2026-10-10, no longer Python's look hull, so they aren't compared. Needs a GPU (SDL_GPU, Vulkan); `shipgen
-/// png-check` runs every design.</summary>
+/// <summary>The GPU bake (docs/visuals/sprite-rework.md R2): the finishes keep the colour they are laid over, wear at its
+/// default hardly darkens it, heights and chamfers come out as drawn, and the tiles don't show. Needs a GPU (SDL_GPU,
+/// Vulkan).</summary>
 [Trait("Category", "Gpu")]
 [Collection("Gpu")]   // one GPU device at a time
-public partial class BakeTests
+public class BakeTests
 {
-    [System.Text.RegularExpressions.GeneratedRegex(@"_rf[0-9.]+$")]
-    private static partial System.Text.RegularExpressions.Regex RangefinderSuffix();
+    const double Px = 10;
+    static readonly System.Numerics.Vector4 GreatWar = new(1, 1, 0.75f, 0.9f);
 
-    static readonly string Root = Paths.Shipgen();
+    static double Linear(byte v)
+    {
+        double c = v / 255.0;
+        return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    static double Coded(double c) => 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.Pow(c, 1 / 2.4) - 0.055);
+
+    /// <summary>A layer's channel over the canvas, all but its rim: the mean of f.</summary>
+    static double Mean(Image8 im, int channel, Func<byte, double> f)
+    {
+        double s = 0;
+        long n = 0;
+        for (int y = 5; y < im.Height - 5; y++)
+            for (int x = 5; x < im.Width - 5; x++, n++)
+                s += f(im.Data[(y * im.Width + x) * im.Channels + channel]);
+        return s / n;
+    }
 
     [Fact]
-    public void TurretBakesMatchPythonCoverage()
+    public void A_finish_keeps_the_colour_it_is_laid_over()
     {
-        // a battleship, a carrier (text, flight deck), a small craft (small turrets) and the widest canvas (tiles)
-        string[] names = ["bismarck", "fleet_carrier", "mtb", "gangut"];
-        var cases = GoldenCases.Load(Root).Where(c => names.Contains(c.Name)).ToList();
         using var gpu = new GpuBaker();
-        foreach (var c in cases)
-        {
-            var sp = RenderGolden.Draw(c, outline: 1);   // Python's full-weight inks
-            var b = ShipBake.Bake(sp, gpu);
-            string g = Paths.Shipgen("golden", "sprite", c.Name);
-            int compared = 0;
-            foreach (var (tid, im) in b.Turrets)   // a turret with a rangefinder (fire-control.md F4b) against Python's same turret
+        foreach (var colour in new[] { "#a68c63", "#e9dcb6", "#8e5a3c", "#5f666d", "#97a5b5" })
+            foreach (var finish in new[] { Finish.Planks, Finish.Plates, Finish.Roof, Finish.Lino })
             {
-                // a housing the design chose since format 12 (docs/battle/magazines.md V1) may be a type Python never drew for it
-                string png = Path.Combine(g, "turrets", RangefinderSuffix().Replace(tid, "") + ".png");
-                if (!File.Exists(png))
-                    continue;
-                Assert.True(ShipBake.CoverageIoU(Png.Load(png), im) >= 0.965, $"{c.Name} {tid}");
-                compared++;
+                var sc = new Scene(0, 0, 126, 25, Px);
+                sc.Root.Items.Add(new RectNode(0, 0, 126, 25).Fill(colour).Finish(finish).Plateau(5));
+                var b = gpu.Bake(sc, Materials.None);
+                var c = Rgb.Parse(colour);
+                double limit = finish == Finish.Lino ? 4 : 2;   // its brass edging isn't the linoleum's colour
+                foreach (var (k, want) in new[] { (0, c.R), (1, c.G), (2, c.B) })
+                    Assert.InRange(Coded(Mean(b.Colour, k, Linear)) - want, -limit, limit);
             }
-            Assert.True(compared > 0, $"{c.Name}: no turret to compare with Python's");
-            var rects = sp.Meta.MipRects;
-            var atlas = Mips.Atlas(b.Hull, rects, max: false);
-            Assert.Equal(b.Hull.Width * 3 / 2, atlas.Width);
+    }
+
+    [Fact]
+    public void The_default_wear_hardly_darkens_an_open_deck()
+    {
+        using var gpu = new GpuBaker();
+        foreach (var finish in new[] { Finish.Planks, Finish.Plates, Finish.Roof, Finish.Paint })
+        {
+            var sc = new Scene(0, 0, 200, 60, Px) { Worn = GreatWar };
+            sc.Root.Items.Add(new RectNode(0, 0, 200, 60).Fill("#8a8a8a").Finish(finish).Plateau(5));
+            double dirt = Mean(gpu.Bake(sc, Materials.None).Material, 2, v => v / 255.0 * 0.9 - 0.25);   // shipwear.glsl's coding
+            Assert.InRange(dirt, -0.05, 0.05);
+        }
+    }
+
+    [Fact]
+    public void Heights_stand_as_drawn_paint_leaves_them_and_what_hangs_stays_out_of_the_height_map()
+    {
+        var sc = new Scene(0, 0, 8, 8, Px);
+        sc.Root.Items.Add(new RectNode(0, 0, 4, 4).Fill("#808080").Plateau(3));
+        sc.Root.Items.Add(new RectNode(1, 1, 5, 2).Fill("#ff0000"));               // paint
+        sc.Root.Items.Add(new RectNode(5, 5, 3, 3).Fill("#808080").Plateau(6));
+        sc.Root.Items.Add(new RectNode(6, 6, 1, 1).Fill("#808080").Plateau(2));    // a well: the later goes lower
+        sc.Root.Items.Add(new RectNode(0, 2, 4, 0.5).Fill("#808080").Profile(Relief.Plateau(20) with { Hangs = true }));
+        sc.Root.Items.Add(new RectNode(0, 5, 4, 2).Fill("#808080").Profile(Relief.Cylinder(0, 6, 1, 6, 1, 4)));
+        using var gpu = new GpuBaker();
+        var h = gpu.Bake(sc, Materials.None).Height;
+        double H(double x, double y) => h.Data[(int)(y * Px) * h.Width + (int)(x * Px)] * HeightMap.HeightStepM;
+        Assert.Equal(3, H(1.5, 1.5));   // under the paint
+        Assert.Equal(0, H(5.5, 1.5));   // paint alone has none
+        Assert.Equal(6, H(5.5, 5.5));
+        Assert.Equal(2, H(6.5, 6.5));
+        Assert.Equal(3, H(1.5, 2.25));  // under what hangs
+        Assert.Equal(4, H(2, 6.02));    // on the barrel's axis
+        Assert.Equal(3 + Math.Sqrt(1 - 0.6 * 0.6), H(2, 6.62), tolerance: 0.15);
+    }
+
+    [Fact]
+    public void A_chamfer_tilts_the_light_round_its_edge_and_a_walls_foot_is_dark()
+    {
+        var sc = new Scene(0, 0, 12, 12, Px);
+        sc.Root.Items.Add(new RectNode(0, 0, 12, 12).Fill("#808080").Plateau(5));
+        sc.Root.Items.Add(new RectNode(4, 4, 4, 4).Fill("#808080").Plateau(8).Bevel(0.5, 0.5));
+        using var gpu = new GpuBaker();
+        var n = gpu.Bake(sc, Materials.None).Normal;
+        (double X, double Y, double Z, double Ao) At(double x, double y)
+        {
+            int i = ((int)(y * Px) * n.Width + (int)(x * Px)) * 4;
+            return (n.Data[i] / 127.5 - 1, n.Data[i + 1] / 127.5 - 1, n.Data[i + 2] / 127.5 - 1, n.Data[i + 3] / 255.0);
+        }
+        var aft = At(4.25, 6);   // on the 45 degree chamfer, facing aft
+        Assert.Equal(-Math.Sqrt(0.5), aft.X, tolerance: 0.05);
+        Assert.Equal(0, aft.Y, tolerance: 0.05);
+        Assert.True(At(6, 6).Z > 0.98);
+        Assert.True(At(6, 6).Ao > 0.97);
+        Assert.True(At(3.7, 6).Ao < 0.75, $"foot {At(3.7, 6).Ao}");
+        Assert.True(At(0.5, 0.5).Ao > At(3.7, 6).Ao + 0.15);
+    }
+
+    /// <summary>The same block baked in a canvas of one tile and in a wide one, where a tile's edge runs through it.</summary>
+    [Fact]
+    public void Tiles_do_not_show()
+    {
+        using var gpu = new GpuBaker();
+        BakedLayers Bake(double from, double to)
+        {
+            var sc = new Scene(from, -2, to - from, 24, Px);   // an empty margin, as every sprite has
+            sc.Root.Items.Add(new RectNode(0, 0, 200, 20).Fill("#a68c63").Finish(Finish.Planks).Plateau(5));
+            for (int x = 2; x < 200; x += 5)
+                sc.Root.Items.Add(new RectNode(x, 8, 3, 4).Fill("#808080").Plateau(9).Bevel(0.3, 0.3));
+            return gpu.Bake(sc, Materials.None);
+        }
+        var wide = Bake(0, 200);
+        var part = Bake(40, 100);   // over the wide one's first tile edges
+        foreach (var (a, b) in new[] { (wide.Colour, part.Colour), (wide.Normal, part.Normal), (wide.Height, part.Height), (wide.Material, part.Material) })
+        {
+            int c = a.Channels, worst = 0;
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 60; x < b.Width - 60; x++)   // clear of the part's own ends
+                    for (int k = 0; k < c; k++)
+                        worst = Math.Max(worst, Math.Abs(a.Data[(y * a.Width + x + 400) * c + k] - b.Data[(y * b.Width + x) * c + k]));
+            Assert.True(worst <= 3, $"off by {worst}");
         }
     }
 

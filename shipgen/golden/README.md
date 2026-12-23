@@ -247,6 +247,9 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
   `height.svg.gz` is gone. Every SVG case rewritten (328); design records and sprite.json unchanged. Changed to the eye:
   wing turrets' sponsons drawn (danton), raised decks on tumblehome hulls at their own outline, gear over the roof it
   stands on (tanker, seaplane_carrier).
+- 2026-12-23, finishes, edges and wear (docs/visuals/sprite-rework.md R2, R3), on purpose: no inks, plank lines or rims on the
+  plan; solids chamfered, finishes as `data-finish`, bulwarks, hollow funnels, soot and rust marks. Every SVG case rewritten
+  (328), and every sprite.json (73: `wear`). `png-check` is gone, and with it the last use of Python's PNGs.
 
 ## Layout
 

@@ -42,10 +42,10 @@ public sealed record Shapes
     /// <summary>The clutter kit (Clutter.Kits), by default the era's.</summary>
     public string? Clutter { get; init; }
 
-    /// <summary>The plan sprites' ink outlines (Painter.Ln), 0-1: their opacity, and their width from half to full;
-    /// 0 none. Lit sprites carry their edges in the relief (docs/visuals/ship-lighting.md, L2). Unset:
-    /// Looks.DefaultOutline.</summary>
-    public double? Outline { get; init; }
+    /// <summary>What a wooden deck and a steel one are laid with: "planks", "plates" or "lino" (linoleum in strips under
+    /// brass edging). Unset: planks on wood, plates on steel.</summary>
+    public string? WoodFinish { get; init; }
+    public string? SteelFinish { get; init; }
     public double? ClutterDensity { get; init; }
     public double? RoofPlanks { get; init; }
     public bool? RoofRails { get; init; }
@@ -69,12 +69,13 @@ public sealed record Shapes
     public bool? Dazzle { get; init; }
     public double? DazzleDecks { get; init; }
     public double? DazzleUpperworks { get; init; }
-    public double? DeckLineOpacity { get; init; }
     public DeckStripes? DeckStripes { get; init; }
     public bool? Awnings { get; init; }
     public bool? HullNumber { get; init; }
     /// <summary>The hull number (the design's own).</summary>
     public string? Number { get; init; }
+    /// <summary>Guns painted black (the Victorian's), not in the ship's grey.</summary>
+    public bool? BlackGuns { get; init; }
     /// <summary>Recognition bands across armoured turret roofs: palette keys or #rrggbb.</summary>
     public List<string>? TurretBands { get; init; }
 }
@@ -90,6 +91,11 @@ public sealed class SpriteMeta
     public string? Id { get; init; }
     public string? Name { get; init; }
     public double ScalePxPerM { get; init; }
+
+    /// <summary>How worn she looks, 0 fresh from the yard to 1 the end of a long war (docs/visuals/sprite-rework.md, "Wear"):
+    /// the design's, for a ship with none of her own. The bake is the same whatever it is.</summary>
+    public double Wear { get; init; } = DefaultWear;
+    public const double DefaultWear = 0.6;
     public required long[] SizePx { get; init; }
     public required double[] OriginPx { get; init; }
     public string Orientation { get; init; } = ShipSprites.Orientation;
@@ -136,6 +142,9 @@ public sealed partial class RenderJson : JsonSerializerContext;
 public sealed class Materials(Dictionary<string, (double Roughness, double Metallic)> table)
 {
     public const string Paint = "paint";
+
+    /// <summary>For a drawing that isn't lit (the profile): everything paint.</summary>
+    public static readonly Materials None = new([]);
 
     public IReadOnlyDictionary<string, (double Roughness, double Metallic)> Table => table;
 

@@ -16,7 +16,11 @@ public sealed class TopView
     /// <summary>A superstructure block (or a director): its box X0..X1, W wide about Y, its corner radii, or its own
     /// outline (Points); Outline is the hitbox polygon either way. Level counts from what it stands on.</summary>
     public sealed record Block(string Id, double X0, double X1, double Y, double W, double Rf, double Rb, List<Pt>? Points, List<Pt> Outline,
-        long Level, double Top, Director? Director);
+        long Level, double Top, Director? Director, string? Role = null)
+    {
+        /// <summary>An open platform (a bridge, a control position): its deck inside a splinter bulwark.</summary>
+        public bool Open => Role is "bridge" or "aft_control" && Level > 1;
+    }
 
     /// <summary>A director's rangefinder base (0: a gyro sight), radar, and the level it stands on.</summary>
     public sealed record Director(double RangefinderM, bool Radar, long On);
@@ -113,11 +117,11 @@ public sealed class TopView
             long level = c.Level ?? 1;
             var dir = c.Role is "director" or "rangefinder" ? new Director(c.RangefinderM ?? 0.0, c.Radar ?? false, (long)Math.Round(c.Base / Layout.LevelH)) : null;
             if (c.Rrect is { } rr)
-                blocks.Add(new Block(c.Id, rr.X0, rr.X1, (rr.Y0 + rr.Y1) / 2, rr.Y1 - rr.Y0, rr.Rf, rr.Rb, null, c.Points!, level, c.Top, dir));
+                blocks.Add(new Block(c.Id, rr.X0, rr.X1, (rr.Y0 + rr.Y1) / 2, rr.Y1 - rr.Y0, rr.Rf, rr.Rb, null, c.Points!, level, c.Top, dir, c.Role));
             else
             {
                 var (x0, x1, y0, y1) = Box(c.Points!);
-                blocks.Add(new Block(c.Id, x0, x1, (y0 + y1) / 2, y1 - y0, 0.0, 0.0, c.Points, c.Points!, level, c.Top, dir));
+                blocks.Add(new Block(c.Id, x0, x1, (y0 + y1) / 2, y1 - y0, 0.0, 0.0, c.Points, c.Points!, level, c.Top, dir, c.Role));
             }
         }
 
