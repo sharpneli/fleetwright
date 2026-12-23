@@ -9,7 +9,19 @@ against it, agree the step's details with the user, then build. Most steps grew 
 where it and this file differ; the step's section here says what was done and what changed. **Keep "Status" below up to
 date** when a step or a sub-plan starts or finishes, and take stock against it from time to time (the user, 2026-10-30).
 
-## Status (2026-11-29)
+## Status (2026-12-23)
+
+**Next, in order (the user, 2026-12-23):** some visual changes, in a session of their own (`docs/visuals/sprite-rework.md` is
+the one agreed); then **one final balance pass before the next release drop**, starting with the standard coarse panel both
+ways (`shipgen coarse-parity`), owed since the coarse tier's changes below.
+
+**Just done: the sim made fast and repeatable** (2026-12-22 and 23). The state in rows and blocks (`storage.md`), the matchup,
+gunnery and captains laid out for it (`matchup-layout.md`, `captains-layout.md`), maths of the sim's own (`maths.md`: not
+yet proven on a second PC; older replays no longer match), the AI's choices held at a man's pace, and the coarse tier made
+coarse (`coarse.md`). The Jutland: fine 816 to some 320 s, coarse 83 to some 50-60 s by the size of its fight. What moved
+in the losses is in `balance.md`'s log.
+
+**As of 2026-11-29:**
 
 **Now: the alpha's release window** (from the start of December 2026). The road below is walked: BL3, BL5, BL6 and P11
 done, the alpha's diagnostics in (2026-11-21), torpedo use TU0-TU1 (2026-11-22); the user has been playtesting with no
