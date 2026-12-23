@@ -150,9 +150,9 @@ public static class Program
             faster side picks and A's confidence (the share of B's tonnage it puts out of the fight for the share of its
             own it loses); :t0 takes a class's torpedoes away; --range fixes the range, --sight the defence's guns'
             opening range on an attack (night)
-        shipgen matchup --captured [FILE] [--seconds 3] | --capture FILE [SCENARIO] [--hours 14] [--every 15] [--keep 96] [--max-wall 300]
+        shipgen matchup --captured [FILE] [--seconds 3] [--answers FILE] | --capture FILE [SCENARIO] [--hours 14] [--every 15] [--keep 96] [--max-wall 300]
             the matchup's cost on sides kept from a battle (docs/battle/matchup-bench/jutland.txt: damaged ships an entry each)
-            and a hash of every bit it answers (a change of layout changes none); --capture plays a scenario and keeps them
+            and a hash of every bit it answers (--answers: the numbers themselves, to set beside another build's); --capture plays a scenario and keeps them
         shipgen matchup --kinds A[,C...] B[,D...] [--ranges 4000,8000,12000,16000] [--hits K] [--ships 200] [--settle 30]
             the shell kinds (docs/battle/shell-choice.md A0): each of A's batteries, each kind it carries, on each of B's
             classes by range: out of the fight after K hits as the matchup judges it beside the damage model's, and each
@@ -423,7 +423,7 @@ public static class Program
                 "matchup" when a.Has("captured") => MatchupBench.Captured(a.Positional.FirstOrDefault() ?? Path.Combine(Root(a), "..", "docs", "battle", "matchup-bench", "jutland.txt"),
                     a.Get("settings") ?? Path.Combine(Root(a), "..", "Content", "Sim", "settings.json"),
                     n => Path.Combine(Root(a), "..", "Content", "Scenarios", "Designs", n + ".json") is var own && File.Exists(own) ? LoadDesign(own) : LoadDesign(Resolve(a, n)),
-                    D(a, "seconds", 3)),
+                    D(a, "seconds", 3), a.Get("answers")),
                 // --kinds takes A as its value when it comes first: matchup --kinds A B
                 "matchup" when a.Has("kinds") => MatchupBench.Kinds(a.Get("kinds") ?? a.Positional.ElementAtOrDefault(0) ?? "iron_duke",
                     a.Positional.ElementAtOrDefault(a.Get("kinds") != null ? 0 : 1) ?? "v25",

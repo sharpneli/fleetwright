@@ -91,7 +91,7 @@ static partial class MatchupBench
         return 0;
     }
 
-    public static int Captured(string file, string settingsPath, Func<string, Design> load, double seconds)
+    public static int Captured(string file, string settingsPath, Func<string, Design> load, double seconds, string? answers)
     {
         var s = SimSettings.Load(settingsPath);
         var tables = new Dictionary<BallisticKey, BallisticTable>();
@@ -122,6 +122,12 @@ static partial class MatchupBench
         }
         // every bit of the answers
         var hash = new StateHash();
+        var all = new List<double>();
+        void Answer(double v)
+        {
+            hash.Add(v);
+            all.Add(v);
+        }
         for (int i = 0; i < cases.Length; i++)
         {
             Judge(i);
@@ -131,24 +137,26 @@ static partial class MatchupBench
             for (int k = 1; k <= 4; k++)
                 for (int style = 0; style < 4; style++)
                     Terms(Matchup.Engage(c.A, c.B, 4000 * k, (MatchupStyle)style, s, style > 1 ? c.Light : null));
-            hash.Add(Matchup.Threat(c.A, c.B, 8000, s.WantedThreatMin, 1, s));
-            hash.Add(Matchup.LetBeM(c.A, c.B[0], 0.01, 0.0001, true, 20_000, s));
+            Answer(Matchup.Threat(c.A, c.B, 8000, s.WantedThreatMin, 1, s));
+            Answer(Matchup.LetBeM(c.A, c.B[0], 0.01, 0.0001, true, 20_000, s));
         }
         void Add(MatchupResult r)
         {
             foreach (double v in new[] { r.Confidence, r.SpeedA, r.SpeedB, r.BandA, r.BandB })
-                hash.Add(v);
+                Answer(v);
             Terms(r.Terms);
         }
         void Terms(MatchupTerms t)
         {
             foreach (double v in new[] { t.RangeM, t.AttackA, t.AttackB, t.Minutes, t.GunsOnB, t.TorpedoesOnB, t.GunsOnA, t.TorpedoesOnA, t.RunInLost, t.LostA,
                 t.LostB, t.AttackTakenT, t.AttackLostT })
-                hash.Add(v);
-            hash.Add((int)t.Style);
-            hash.Add((double)t.AttackersA);
-            hash.Add((double)t.AttackersB);
+                Answer(v);
+            Answer((int)t.Style);
+            Answer(t.AttackersA);
+            Answer(t.AttackersB);
         }
+        if (answers != null)
+            File.WriteAllLines(answers, all.Select(v => v.ToString("R", Inv)));   // to set beside another build's, number by number
         int[] Sorted(Func<Case, int> of) => [.. cases.Select(of).Order()];
         var (na, nb) = (Sorted(c => c.A.Length), Sorted(c => c.B.Length));
         Console.WriteLine(string.Format(Inv, "{0} matchups, {1} classes; entries a side: A median {2}, most {3}; B median {4}, most {5}", cases.Length, profiles.Count,
@@ -163,8 +171,8 @@ static partial class MatchupBench
         void Time(string what, Action<int> run)
         {
             var passes = new List<double>();
-            var all = Stopwatch.StartNew();
-            while (all.Elapsed.TotalSeconds < seconds || passes.Count < 5)
+            var clock = Stopwatch.StartNew();
+            while (clock.Elapsed.TotalSeconds < seconds || passes.Count < 5)
             {
                 long t0 = Stopwatch.GetTimestamp();
                 for (int i = 0; i < cases.Length; i++)

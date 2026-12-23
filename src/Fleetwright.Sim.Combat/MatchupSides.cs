@@ -1,3 +1,4 @@
+using System.Runtime.Intrinsics;
 using Fleetwright.Sim.Core;
 
 namespace Fleetwright.Sim.Combat;
@@ -11,9 +12,10 @@ sealed class MatchupFlat
 {
     const int Max = Matchup.MaxClasses;
 
-    // by entry
+    // by entry; nothing (0) from the last to a whole number of vectors (Room), so the loops over them need no tail
     public int Count;
-    public readonly double[] Ships = new double[Max], Tough = new double[Max], Kn = new double[Max], Tonnes = new double[Max],
+    public int Room => Count + 3 & ~3;
+    public readonly double[] Ships = new double[Max], Tough = new double[Max], InvTough = new double[Max], Kn = new double[Max], Tonnes = new double[Max],
         Seen = new double[Max], TorpedoesLeft = new double[Max];
     public readonly double[]?[] OutTable = new double[]?[Max];   // MatchupProfile.OutTable
     public readonly int[] ClassOf = new int[Max];
@@ -29,6 +31,8 @@ sealed class MatchupFlat
     public readonly MatchupProfile?[] Class = new MatchupProfile?[Max];
     readonly int[] firstGun = new int[Max];
     int guns;
+    /// <summary>How many guns in all, a class's batteries counted once: the grids' rows.</summary>
+    public int Guns => guns;
     MatchupGun?[] gun = new MatchupGun?[64];
 
     // of the whole side
@@ -56,6 +60,7 @@ sealed class MatchupFlat
             var p = e.Profile;
             double kn = e.SpeedKn;
             (Ships[i], Tough[i], Kn[i], Tonnes[i]) = (e.Count, Math.Max(e.Toughness, 1e-3), kn, p.DisplacementT * e.Count);
+            InvTough[i] = 1 / Tough[i];
             Seen[i] = dark ? light!.Value.SeenM(e, s) : double.PositiveInfinity;
             Dark |= double.IsFinite(Seen[i]);
             TorpedoesLeft[i] = e.TorpedoesLeft;
@@ -92,6 +97,8 @@ sealed class MatchupFlat
                 (Biggest, biggest) = (i, p.DisplacementT);
         }
         FirstBattery[side.Length] = batteries;
+        for (int i = side.Length; i < Room; i++)
+            (Ships[i], InvTough[i], Seen[i], ClassOf[i]) = (0, 0, 0, 0);
         if (SlowestKn == double.MaxValue)
             SlowestKn = 0;
         if (UnderWayKn == double.MaxValue)
@@ -141,7 +148,7 @@ sealed class MatchupFlat
     long used;
     MatchupFlat other = null!;
     SimSettings settings = null!;
-    readonly double[] hit = new double[Max], exponent = new double[Max];
+    readonly double[] hit = new double[Max], exponent = new double[Max];   // by class; a hit's harm after the row is begun
     /// <summary>What one of a class's torpedoes that hits does to the other's biggest, its duds counted; NaN: not worked out yet.</summary>
     readonly double[] torpedoHarm = new double[Max];
 
@@ -172,15 +179,15 @@ sealed class MatchupFlat
         if (oldest.Made.Length < guns)
             oldest.Made = new bool[Math.Max(guns, 2 * oldest.Made.Length)];
         oldest.Made.AsSpan(0, guns).Clear();
-        if (oldest.Cells.Length < guns * other.Count)
-            oldest.Cells = new double[Math.Max(guns * other.Count, 2 * oldest.Cells.Length)];
+        if (oldest.Cells.Length < guns * other.Room)
+            oldest.Cells = new double[Math.Max(guns * other.Room, 2 * oldest.Cells.Length)];
         return oldest;
     }
 
-    /// <summary>A gun's row of a grid, by the other side's entries.</summary>
+    /// <summary>A gun's row of a grid, by the other side's entries (to its <see cref="Room"/>, nothing past the last).</summary>
     public ReadOnlySpan<double> Row(Grid at, int row)
     {
-        int n = other.Count;
+        int n = other.Room;
         var cells = at.Cells.AsSpan(row * n, n);
         if (at.Made[row])
             return cells;
@@ -193,10 +200,16 @@ sealed class MatchupFlat
             return cells;
         }
         g.Chosen(other.Class.AsSpan(0, other.Classes), r, settings, hit, exponent);
+        for (int c = 0; c < other.Classes; c++)
+            hit[c] *= exponent[c];
         ReadOnlySpan<int> cls = other.ClassOf.AsSpan(0, n);
-        ReadOnlySpan<double> seen = other.Seen.AsSpan(0, n), tough = other.Tough.AsSpan(0, n);
-        for (int j = 0; j < cells.Length; j++)
-            cells[j] = r > seen[j] ? 0 : hit[cls[j]] * (exponent[cls[j]] / tough[j]);
+        ReadOnlySpan<double> seen = other.Seen.AsSpan(0, n), tough = other.InvTough.AsSpan(0, n);
+        var range = Vector256.Create(r);
+        for (int j = 0; j < cells.Length; j += 4)
+        {
+            var does = Vector256.Create(hit[cls[j]], hit[cls[j + 1]], hit[cls[j + 2]], hit[cls[j + 3]]) * Vector256.Create(tough.Slice(j, 4));
+            (does & Vector256.LessThanOrEqual(range, Vector256.Create(seen.Slice(j, 4)))).CopyTo(cells.Slice(j, 4));
+        }
         return cells;
     }
 

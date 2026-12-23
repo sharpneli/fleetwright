@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using Fleetwright.Sim.Core;
 using Fleetwright.Sim.Ships;
 
@@ -691,7 +693,7 @@ public static class Matchup
         if (from.Length == 0 || to.Length == 0 || from.Length > MaxClasses || to.Length > MaxClasses)
             return 0;
         var (f, t) = MatchupFlat.Of(from, to, null, s);
-        Span<double> outs = stackalloc double[to.Length], none = stackalloc double[from.Length];
+        Span<double> outs = stackalloc double[t.Room], none = stackalloc double[f.Room];
         Span<bool> all = stackalloc bool[from.Length];
         outs.Clear();
         none.Clear();
@@ -766,7 +768,7 @@ public static class Matchup
     static ulong Attackers(MatchupFlat a, MatchupFlat b, SimSettings s)
     {
         Span<bool> sel = stackalloc bool[a.Count];
-        Span<double> none = stackalloc double[a.Count], outB = stackalloc double[b.Count];
+        Span<double> none = stackalloc double[a.Room], outB = stackalloc double[b.Room];
         none.Clear();
         ulong mask = 0;
         bool dark = a.Dark || b.Dark;
@@ -784,10 +786,10 @@ public static class Matchup
             Torpedoes(a, sel, b, fireM, s, outB, none, 1, !dark);
             double torpedoes = b.Lost(outB);
             outB.Clear();
-            Guns(a, sel, default, b, default, default, run.FarMidM, run.FarMidM, run.FarMidM, run.FarMin, outB);
-            Guns(a, sel, default, b, default, default, run.NearMidM, run.NearMidM, run.NearMidM, run.NearMin, outB);
-            Guns(a, sel, default, b, default, default, run.OutMidM, run.OutMidM, run.OutMidM, run.OutMin, outB);
-            Guns(a, sel, default, b, default, default, fireM, fireM, fireM, s.MatchupTorpedoFireMin, outB);
+            Guns(a, sel, default, b, default, default, run.FarMidM, run.FarMidM, run.FarMidM, run.FarMin, outB, only: i);
+            Guns(a, sel, default, b, default, default, run.NearMidM, run.NearMidM, run.NearMidM, run.NearMin, outB, only: i);
+            Guns(a, sel, default, b, default, default, run.OutMidM, run.OutMidM, run.OutMidM, run.OutMin, outB, only: i);
+            Guns(a, sel, default, b, default, default, fireM, fireM, fireM, s.MatchupTorpedoFireMin, outB, only: i);
             if (torpedoes > b.Lost(outB))
                 mask |= 1UL << i;
         }
@@ -825,9 +827,9 @@ public static class Matchup
     static MatchupTerms Engage(MatchupFlat a, MatchupFlat b, double rangeM, MatchupStyle style, ulong byA, ulong byB, SimSettings s, double openM = 0,
         double closeKn = 0)
     {
-        Span<double> outA = stackalloc double[a.Count], outB = stackalloc double[b.Count];
-        Span<double> preA = stackalloc double[a.Count], preB = stackalloc double[b.Count];
-        Span<bool> inA = stackalloc bool[a.Count], inB = stackalloc bool[b.Count];
+        Span<double> outA = stackalloc double[a.Room], outB = stackalloc double[b.Room];
+        Span<double> preA = stackalloc double[a.Room], preB = stackalloc double[b.Room];
+        Span<bool> inA = stackalloc bool[a.Room], inB = stackalloc bool[b.Room];
         outA.Clear();
         outB.Clear();
         inA.Clear();
@@ -835,7 +837,9 @@ public static class Matchup
         bool dark = a.Dark || b.Dark;
         double attackA = (style & MatchupStyle.AttackByA) != 0 ? AttackRange(a, byA, inA, s, dark) : 0;
         double attackB = (style & MatchupStyle.AttackByB) != 0 ? AttackRange(b, byB, inB, s, dark) : 0;
-        Span<bool> lineA = stackalloc bool[a.Count], lineB = stackalloc bool[b.Count];
+        Span<bool> lineA = stackalloc bool[a.Room], lineB = stackalloc bool[b.Room];
+        lineA.Clear();
+        lineB.Clear();
         for (int i = 0; i < a.Count; i++)
             lineA[i] = !inA[i];
         for (int i = 0; i < b.Count; i++)
@@ -869,7 +873,7 @@ public static class Matchup
             if (attackA > 0)
             {
                 // A's salvo apart, for the attack's own exchange
-                Span<double> salvo = stackalloc double[b.Count];
+                Span<double> salvo = stackalloc double[b.Room];
                 salvo.Clear();
                 torpOnB += Torpedoes(a, inA, b, attackA, s, salvo, preA, 1, !dark);
                 for (int j = 0; j < b.Count; j++)
@@ -956,52 +960,87 @@ public static class Matchup
     /// dark. Each battery's shells go over the targets by what they do there (more where they do more), at most the rounds
     /// it has left.</summary>
     static void Guns(MatchupFlat from, ReadOnlySpan<bool> fromSel, ReadOnlySpan<bool> inFrom, MatchupFlat to, ReadOnlySpan<bool> toSel,
-        ReadOnlySpan<bool> inTo, double lineM, double fromAttackM, double toAttackM, double minutes, Span<double> outTo, double evaded = 1)
+        ReadOnlySpan<bool> inTo, double lineM, double fromAttackM, double toAttackM, double minutes, Span<double> outTo, double evaded = 1, int only = -1)
     {
         if (minutes <= 0)
             return;
-        ReadOnlySpan<double> ships = to.Ships.AsSpan(0, to.Count);
-        Span<double> mixed = stackalloc double[to.Count];
-        MatchupFlat.Grid? line = null, attack = null, onAttackers = null;
-        for (int i = 0; i < from.Count; i++)
+        // the shells of every battery alike, gun by gun: those fired at the lines' range, and an attacker's at his
+        Span<double> line = stackalloc double[from.Guns], attack = stackalloc double[from.Guns];
+        line.Clear();
+        attack.Clear();
+        bool lines = false, attacks = false;
+        for (int i = Math.Max(only, 0), end = only >= 0 ? only + 1 : from.Count; i < end; i++)
         {
             if (from.Ships[i] == 0 || fromSel.Length > 0 && !fromSel[i])
                 continue;
             bool attacking = inFrom.Length > 0 && inFrom[i];
+            var into = attacking ? attack : line;
+            (lines, attacks) = (lines || !attacking, attacks || attacking);
             for (int q = from.FirstBattery[i]; q < from.FirstBattery[i + 1]; q++)
+                into[from.GunOf[q]] += Math.Min(from.Rate[q] * minutes, from.Rounds[q]) * from.Ships[i];
+        }
+        int n = to.Room;
+        ReadOnlySpan<double> ships = to.Ships.AsSpan(0, n);
+        if (toSel.Length > 0)
+        {
+            Span<double> marked = stackalloc double[n];
+            for (int j = 0; j < n; j++)
+                marked[j] = toSel[j] ? ships[j] : 0;
+            Fire(marked, inTo, outTo, line, attack);
+        }
+        else
+            Fire(ships, inTo, outTo, line, attack);
+
+        void Fire(ReadOnlySpan<double> ships, ReadOnlySpan<bool> inTo, Span<double> outTo, ReadOnlySpan<double> line, ReadOnlySpan<double> attack)
+        {
+            Span<double> does = stackalloc double[n];
+            var (atLine, onAttackers) = (lines ? from.At(lineM) : null, lines && inTo.Length > 0 ? from.At(toAttackM) : null);
+            var atAttack = attacks ? from.At(fromAttackM) : null;
+            for (int g = 0; g < line.Length; g++)
             {
-                double shells = Math.Min(from.Rate[q] * minutes, from.Rounds[q]) * from.Ships[i];
-                if (shells <= 0)
-                    continue;
-                int g = from.GunOf[q];
-                var at = attacking ? from.Row(attack ??= from.At(fromAttackM), g) : from.Row(line ??= from.At(lineM), g);
-                if (toSel.Length == 0 && inTo.Length == 0)
+                if (line[g] > 0)
                 {
-                    Share(shells, ships, at, outTo);
-                    continue;
+                    var at = from.Row(atLine!, g);
+                    Share(line[g], ships, inTo.Length == 0 ? at : Evading(at, from.Row(onAttackers!, g), inTo, evaded, does), outTo);
                 }
-                var on = attacking || inTo.Length == 0 ? at : from.Row(onAttackers ??= from.At(toAttackM), g);
-                // an attacker running in or out zigzags (the defence's fire on it spoilt by the share given)
-                for (int j = 0; j < mixed.Length; j++)
-                    mixed[j] = toSel.Length > 0 && !toSel[j] ? 0 : inTo.Length > 0 && inTo[j] ? on[j] * evaded : at[j];
-                Share(shells, ships, mixed, outTo);
+                if (attack[g] > 0)
+                {
+                    var at = from.Row(atAttack!, g);
+                    Share(attack[g], ships, inTo.Length == 0 ? at : Evading(at, at, inTo, evaded, does), outTo);
+                }
             }
         }
     }
 
+    /// <summary>A gun's row with the attackers' (<paramref name="inTo"/>) taken from the grid at their range: running in or
+    /// out they zigzag, the fire on them spoilt by the share given.</summary>
+    static ReadOnlySpan<double> Evading(ReadOnlySpan<double> line, ReadOnlySpan<double> attackers, ReadOnlySpan<bool> inTo, double evaded, Span<double> does)
+    {
+        for (int j = 0; j < does.Length; j++)
+            does[j] = inTo[j] ? attackers[j] * evaded : line[j];
+        return does;
+    }
+
     /// <summary>A battery's shells over the ships there are to fire at, more where a shell does more
-    /// (<paramref name="does"/>, by entry), and what they put out of them added in.</summary>
+    /// (<paramref name="does"/>, by entry), and what they put out of them added in. Batteries alike fire as one: at the same
+    /// targets they share their shells out alike. Four targets at a time whatever the CPU, and each multiply-add rounded once
+    /// (Vector256.FusedMultiplyAdd, exact in hardware or without; never MultiplyAddEstimate): the same bits on every PC, as
+    /// replays need. The spans are a whole number of vectors long (<see cref="MatchupFlat.Room"/>).</summary>
     static void Share(double shells, ReadOnlySpan<double> ships, ReadOnlySpan<double> does, Span<double> outTo)
     {
-        does = does[..ships.Length];
-        outTo = outTo[..ships.Length];
-        double sum = 0;
-        for (int j = 0; j < ships.Length; j++)
-            sum += ships[j] * does[j];
+        var s = MemoryMarshal.Cast<double, Vector256<double>>(ships);
+        var d = MemoryMarshal.Cast<double, Vector256<double>>(does)[..s.Length];
+        var o = MemoryMarshal.Cast<double, Vector256<double>>(outTo)[..s.Length];
+        var four = Vector256<double>.Zero;
+        for (int j = 0; j < s.Length; j++)
+            four = Vector256.FusedMultiplyAdd(s[j], d[j], four);
+        var two = four.GetLower() + four.GetUpper();   // in this order everywhere (Vector256.Sum's isn't given)
+        double sum = two.GetElement(0) + two.GetElement(1);
         if (sum <= 0)
             return;
-        for (int j = 0; j < ships.Length; j++)
-            outTo[j] += shells * ships[j] * does[j] / sum * does[j];
+        var each = Vector256.Create(shells / sum);
+        for (int j = 0; j < s.Length; j++)
+            o[j] = Vector256.FusedMultiplyAdd(s[j] * d[j] * d[j], each, o[j]);
     }
 
     /// <summary>The lines' gunfight at a range over some minutes (the ships marked of each side), fought in
@@ -1015,36 +1054,36 @@ public static class Matchup
             return;
         slices = Math.Max(slices, 1);
         var (onB, onA) = (a.At(rangeM), b.At(rangeM));
-        Span<double> leftA = stackalloc double[a.Count], leftB = stackalloc double[b.Count];
+        Span<double> leftA = stackalloc double[a.Room], leftB = stackalloc double[b.Room], shells = stackalloc double[Math.Max(a.Guns, b.Guns)];
+        leftA.Clear();
+        leftB.Clear();
         for (int t = 0; t < slices; t++)
         {
             // both sides' ships still in it at the slice's start
-            for (int i = 0; i < leftA.Length; i++)
+            for (int i = 0; i < a.Count; i++)
                 leftA[i] = lineA[i] ? a.Left(i, outA[i]) : 0;
-            for (int j = 0; j < leftB.Length; j++)
+            for (int j = 0; j < b.Count; j++)
                 leftB[j] = lineB[j] ? b.Left(j, outB[j]) : 0;
-            Fire(a, leftA, leftB, onB, minutes / slices, 1.0 / slices, outB);
-            Fire(b, leftB, leftA, onA, minutes / slices, 1.0 / slices, outA);
+            Fire(a, leftA, leftB, onB, minutes / slices, 1.0 / slices, shells[..a.Guns], outB);
+            Fire(b, leftB, leftA, onA, minutes / slices, 1.0 / slices, shells[..b.Guns], outA);
         }
     }
 
     /// <summary>A slice of the lines' fight from one side (<see cref="LinesFight"/>): its ships still in it
     /// (<paramref name="left"/>) fire their batteries for the minutes, at most the slice's share of their rounds, over the
-    /// other's still in it (<paramref name="toLeft"/>), into <paramref name="outTo"/>.</summary>
+    /// other's still in it (<paramref name="toLeft"/>), into <paramref name="outTo"/>; <paramref name="shells"/> is room for
+    /// each gun's, of every battery alike.</summary>
     static void Fire(MatchupFlat from, ReadOnlySpan<double> left, ReadOnlySpan<double> toLeft, MatchupFlat.Grid at, double minutes, double roundsShare,
-        Span<double> outTo)
+        Span<double> shells, Span<double> outTo)
     {
-        for (int i = 0; i < left.Length; i++)
-        {
-            if (left[i] <= 0)
-                continue;
-            for (int q = from.FirstBattery[i]; q < from.FirstBattery[i + 1]; q++)
-            {
-                double shells = Math.Min(from.Rate[q] * minutes, from.Rounds[q] * roundsShare) * left[i];
-                if (shells > 0)
-                    Share(shells, toLeft, from.Row(at, from.GunOf[q]), outTo);
-            }
-        }
+        shells.Clear();
+        for (int i = 0; i < from.Count; i++)
+            if (left[i] > 0)
+                for (int q = from.FirstBattery[i]; q < from.FirstBattery[i + 1]; q++)
+                    shells[from.GunOf[q]] += Math.Min(from.Rate[q] * minutes, from.Rounds[q] * roundsShare) * left[i];
+        for (int g = 0; g < shells.Length; g++)
+            if (shells[g] > 0)
+                Share(shells[g], toLeft, from.Row(at, g), outTo);
     }
 
     /// <summary>One salvo of torpedoes from every ship of <paramref name="from"/> marked (an attack's, or a line's firing
