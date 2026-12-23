@@ -1,3 +1,4 @@
+using System.Runtime.Intrinsics;
 using Fleetwright.Sim.Core;
 using Fleetwright.Sim.Ships;
 
@@ -390,28 +391,23 @@ public sealed class BallisticTable
         double fe = (elevationDeg - MinElevation) / ElevationStep;
         int e0 = Math.Clamp((int)Math.Floor(fe) - 1, 0, rows - 4);
         double u = fe - e0;
-        Span<double> we = [Lagrange4(u, 0), Lagrange4(u, 1), Lagrange4(u, 2), Lagrange4(u, 3)];
+        ReadOnlySpan<double> we = [Lagrange4(u, 0), Lagrange4(u, 1), Lagrange4(u, 2), Lagrange4(u, 3)];
         double fv = (speed - Speeds[0]) / (Speeds[1] - Speeds[0]);
-        Span<double> wv = [(fv - 1) * (fv - 2) / 2, -fv * (fv - 2), fv * (fv - 1) / 2];
+        ReadOnlySpan<double> wv = [(fv - 1) * (fv - 2) / 2, -fv * (fv - 2), fv * (fv - 1) / 2];
         double fh = Math.Clamp(h0, 0, FallHeightMax) / FallHeightStep;
         int k0 = Math.Clamp((int)Math.Round(fh) - 1, 0, FallHeights - 3);
         double g = fh - k0;
-        Span<double> wh = [(g - 1) * (g - 2) / 2, -g * (g - 2), g * (g - 1) / 2];
-        double range = 0, tof = 0, fall = 0, strike = 0;
+        Vector256<double> h1 = Vector256.Create((g - 1) * (g - 2) / 2), h2 = Vector256.Create(-g * (g - 2)), h3 = Vector256.Create(g * (g - 1) / 2);
+        var sum = Vector256<double>.Zero;   // range, time, fall, strike: the four fields at once
         for (int i = 0; i < 4; i++)
             for (int j = 0; j < 3; j++)
             {
-                int at = (((e0 + i) * 3 + j) * FallHeights + k0) * FallFields;
-                for (int l = 0; l < 3; l++, at += FallFields)
-                {
-                    double w = we[i] * wv[j] * wh[l];
-                    range += w * falls[at];
-                    tof += w * falls[at + 1];
-                    fall += w * falls[at + 2];
-                    strike += w * falls[at + 3];
-                }
+                // the three heights' rows lie one after another
+                var at = falls.AsSpan((((e0 + i) * 3 + j) * FallHeights + k0) * FallFields, 3 * FallFields);
+                var row = Wide.MulAdd(h3, Vector256.Create(at[8..]), Wide.MulAdd(h2, Vector256.Create(at.Slice(4, 4)), h1 * Vector256.Create(at[..4])));
+                sum = Wide.MulAdd(Vector256.Create(we[i] * wv[j]), row, sum);
             }
-        return (range, tof, fall, strike);
+        return (sum.GetElement(0), sum.GetElement(1), sum.GetElement(2), sum.GetElement(3));
     }
 
     /// <summary>The elevation that throws to a range along the sea from a muzzle h0 high (the lower of the two), or NaN

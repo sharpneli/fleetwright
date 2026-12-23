@@ -366,6 +366,8 @@ public static class Program
                 "scheme" => SchemeCommand.Run(a.Get("catalogue") ?? Path.Combine(Root(a), "..", "Content", "Templates", "protection.json"),
                     a.Positional.ElementAtOrDefault(0) ?? "", [.. a.Positional.Skip(1).Select(n => Resolve(a, n))], a.Has("write")),
                 "contents" => ContentsBench.Run(a.Positional.Count > 0 ? a.Positional : ["m_class"], n => Class(a, n), Settings(a)),
+                "roll" when a.Has("cost") => SeaBench.Run(a.Positional.Count > 0 ? a.Positional : ["destroyer", "arethusa", "lion", "iron_duke"], n => Class(a, n), Settings(a),
+                    D(a, "seconds", 1.5), a.Get("answers")),
                 "roll" => RollBench.Run(a.Positional.Count > 0 ? a.Positional : ["dreadnought", "destroyer"], n => Class(a, n), Settings(a), a.Int("ss", 0), D(a, "wind", 0),
                     D(a, "wind-from", 0), D(a, "swell", 1), D(a, "swell-s", 12), D(a, "swell-from", double.NaN),
                     [.. a.Get("speeds", "0,15,25")!.Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture))], a.Has("developed"), a.Has("wet"), a.Has("held")),
@@ -479,7 +481,7 @@ public static class Program
                 int eq = s.IndexOf('=');
                 if (eq > 0)
                     flags[s[2..eq]] = s[(eq + 1)..];
-                else if (s is "--no-limits" or "--captured" or "--no-sprites" or "--previews" or "--gratings" or "--no-land" or "--replay" or "--research" or "--trace" or "--damage" or "--cells" or "--play" or "--dry" or "--loadouts" or "--summary" or "--rooms" or "--write" or "--materials" or "--fire-trace" or "--race" or "--smoke" or "--no-smoke" or "--fire-table" or "--developed" or "--hashes" or "--wet" or "--held" or "--girder" or "--volumes" or "--slices" or "--passes" or "--anchors" or "--explain" or "--ammo" or "--torpedo-use")   // the switches
+                else if (s is "--no-limits" or "--cost" or "--captured" or "--no-sprites" or "--previews" or "--gratings" or "--no-land" or "--replay" or "--research" or "--trace" or "--damage" or "--cells" or "--play" or "--dry" or "--loadouts" or "--summary" or "--rooms" or "--write" or "--materials" or "--fire-trace" or "--race" or "--smoke" or "--no-smoke" or "--fire-table" or "--developed" or "--hashes" or "--wet" or "--held" or "--girder" or "--volumes" or "--slices" or "--passes" or "--anchors" or "--explain" or "--ammo" or "--torpedo-use")   // the switches
                     flags[s[2..]] = null;
                 else if (i + 1 < list.Count)
                     flags[s[2..]] = list[++i];
