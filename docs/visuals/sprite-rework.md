@@ -1,0 +1,298 @@
+# The sprites reworked: one realistic look
+
+Drafted 2026-12-23, with mockups. **The look is agreed**; the decisions are at the end. The ship sprites go from flat
+vector drawings that are lit to small models of ships seen from above: planked decks, chamfered plate, real shadows,
+paint that has been to sea. One set of rules draws every navy and era.
+
+**Why:** the lighting (ship-lighting.md) already asked for "realistic, not illustrated", and the sea, splashes, flashes
+and fires went that way. The drawing under it is still an illustration: one flat colour a part, ink outlines, a lighter
+grey for each level up. Lighting it better doesn't change that; the drawing has to give the light something to work on.
+
+**The anchors:** three battleships the user had made elsewhere (a small Python renderer, 10 px/m). We take their style, not
+their method: they are placed by hand, have the sun baked in and know nothing of designs, navies or damage.
+
+## The mockups
+
+In `sprite-rework/img/`. **Every ship in them is a real design**, built by our generator (`ShipDesign.Build`, `TopView`,
+`Clutter.Plan`, `Looks`) and drawn by a bench (`sprite-rework/bench/`) from that data alone: hitboxes, mounts, turret
+types, clutter, palette, dazzle. Nothing is placed by hand.
+
+| Picture | What it shows |
+|---|---|
+| `before-after-bismarck.jpg` | today's drawing and the new one, same data, same light |
+| `before-after-iron-duke.jpg` | the same with dazzle, painted decks and turret bands: a look's paint survives |
+| `fleet.jpg` | ten ships, 1902 to WWII, five navies' looks and the generic one, at one scale: the unified look |
+| `zooms.jpg` | today and new at 10, 3 and 1 px/m |
+| `lights.jpg` | one bake under four lights: two suns, a low sun, a full moon |
+| `turrets.jpg` | 18 turret shapes by navy and era, the one hitbox dashed over each |
+| `navies.jpg` | seven navies' Great War ships at 3 and 1 px/m: whose ship is that? |
+| `bows.jpg`, `sterns.jpg` | nine bows and seven sterns: the hitbox dashed blue, the waterline dotted orange |
+| `silhouettes.jpg` | eight hulls' outlines, today and new |
+| `wear.jpg` | the wear slider, 0 to 1 |
+| `layers.jpg` | what the bake stores: colour, height, normal, roughness |
+
+"Today" is our own SVGs lit by the bench (the height map's columns, turrets as plateaus with round barrels), so it is
+close to the game but not a capture of it. The bench's sea is a backdrop, not ours. The bench also flatters a little: it
+lights at 30 px/m and averages down, sharpens the lit picture (`light.py`, `sharp=.35`) and raises the light by 1.28. The
+game does none of these, so judge a step by captures from the game, never against the mockups alone.
+
+**The mockups are a direction, not a specification** (user, 2026-12-23). They were made without our source, on purpose, so
+that today's drawing wouldn't anchor the style, and checked against the code once. What fits the game best wins as we
+learn more; the aim is **rugged realism**. A choice that isn't clear is settled over reference pictures.
+
+Checked on the mockups: the new drawing covers the same ground as today's (intersection over union of the two outlines at
+10 px/m: 0.996-0.998 on Bismarck, Mikasa, Derfflinger and Iron Duke with the new turrets; 0.957-0.991 with the new hulls,
+Bismarck's the furthest off for her flared bow).
+
+## The look: rules
+
+1. **No ink.** Edges come from the relief: a chamfer that catches the light, a dark foot where a wall meets a deck.
+2. **Height is shown by shadow, not by paint.** Today each level up is a lighter grey. A ship is one paint; the four
+   `levels` greys close to about a third of their spread.
+3. **Everything has a thickness.** Bulwarks round open platforms, coamings, a hollow funnel with its grating, boats you
+   can see into, barrels in steps with their blast bags.
+4. **Surfaces at true scale.** Planks 26 cm wide and 7 m long, each its own tone; steel plates 6 x 1.6 m; linoleum in
+   strips under brass edging where a look has it. A texture never changes the look's colour: its mean is the palette's.
+5. **Used, by era.** Dirt in corners, soot aft of the funnels, bleached wood, a little rust at the hawse and the deck
+   edge. Victorian ships are clean and polished, the coal-burning Great War the sootiest, the WWII ones the most worn.
+6. **The look keeps its say.** Navies and eras still differ by palette, turret and funnel shape, dazzle, bands, brass,
+   deck finish. The rules above are how a ship is drawn, never what colour she is.
+7. **Whose ship is it?** The styles are there so a glance tells. What survives at 1 px/m does the work: the deck's colour,
+   turret shape, bands and sides. Detail that blurs two navies together goes.
+8. **Reads at 1 px/m.** Fine texture averages out by itself in the mips; what's left is the deck's colour, turrets,
+   funnels and shadows, with more contrast than today.
+
+## What stays
+
+- **One physical model.** Parts come from `Ship.Hitboxes` through `TopView`, dressing from `Dressing` and `Clutter.Plan`.
+  How far a drawing may stray from its hitbox is under "Leeway". Designs, hitboxes, `ShipDesign.Version`, design
+  hashes and replays don't move, so nothing here can upset a playtest's replay.
+- **The renderer.** Same single forward pass, same four textures a layer (colour, normal + AO, material, height), same
+  mips, turrets as sprites of their own turned at runtime, no light baked in. Damage, drowning, wakes, fires, star shell
+  and searchlights go on as they are.
+- **Placement and its random streams**, and `looks.jsonc` as the one place for colours.
+- **The profile** (`SideView`, `SideArt`) keeps its inks on purpose (decision 5). It takes its turrets from
+  `TurretArt.LookTurretBody` and the looks' `turrets` names today, so R4 leaves it a copy of its own.
+
+## Leeway: how far a drawing may leave its hitbox
+
+Decided 2026-12-23. The rule was "a little over or under, never reshaped". From playing: the view is far out and nobody
+aims a shell by eye, so a shell through a drawn corner is never seen. The allowance is **relative**: big parts get metres,
+small ones stay strict.
+
+| Part | Off the hitbox's outline, at most |
+|---|---|
+| Turrets | a quarter of the turret's radius, never over 1.5 m |
+| The deck's edge along the sides | out 7.5% of the beam, at most 2 m (40% more over a flared bow); in 5%, at most 1.5 m |
+| The deck's ends | 1.8% of the length, at most 4 m |
+| The waterline | nothing: it never moves |
+| Superstructure, funnels | 0.5 m |
+| Directors, AA, masts, casemates, small gear | 0.2 m |
+
+Positions, pivots, heights, barrels' lengths and the number of things never change. The hitbox doesn't move for a drawing. (Limits set here on 2026-12-23.)
+
+**A limit, not a habit:** `fit` draws any point past the limit back to it, so a new shape can't break the rule on a big
+turret. CLAUDE.md's sentence on this ("never move or reshape it (the hull least of all)") changes with R2, as does the
+`verify` command's tolerance.
+
+**Room to turn.** Over the 160 designs, 97% of the 358 main turrets can reach 1.25 of their radius without touching
+anything fixed. The rest are midships turrets hard against a funnel (Iron Duke's Q, Orion's, König's) and a few wing
+turrets, down to 1.03. So each turret type's reach is also capped by the room its tightest mount has.
+
+## Hulls
+
+Every ship has the same outline today: one pointed bow, one round stern, only longer or fuller. It is the biggest shape on
+screen, and what is left of a ship at 1 px/m.
+
+**The deck's edge is not the waterline.** From above we see the deck. What floats, what the wakes are baked from
+(`WakeBake` reads the hull form at the waterline) and what floods is the section at the sea, and in our own hull form that is
+already 0.6-3 m inside the deck's edge a side and starts 2-3 m behind the stem. So the deck's edge can take a navy's shape
+while the waterline stays put. A flared bow then does what a real one does: it hides the first metres of its own bow wave.
+
+A shape is an offset to the design's own planform, by distance from the end in beams, plus how far the end moves and how
+round it is (`bench/hulls.py`). The player's bow and stern numbers still show through it.
+
+| Bow | Look | | Stern | Look |
+|---|---|---|---|---|
+| straight | generic, Great War; Portsmouth, treaty | | round | Kiel |
+| plough | Portsmouth, Great War | | oval | Portsmouth to 1936; La Spezia to 1918 |
+| ram | Kiel and La Spezia to 1918; the Victorians | | canoe | Toulon to 1918; Kure to 1936; Kronstadt |
+| bluff | Toulon, Great War; Portsmouth, WWII | | counter | Brooklyn to 1936 |
+| clipper | Kure, Great War; Brooklyn to 1936; La Spezia, treaty on | | broad | Brooklyn, WWII; La Spezia, treaty on |
+| spoon | Kure, treaty; Kronstadt; Karlskrona | | transom | Portsmouth and Toulon, WWII; late destroyers |
+| atlantic | Kiel, WWII; Toulon, treaty on | | narrow | Kure, WWII |
+| needle | Brooklyn, WWII | | | |
+| wave | Kure, WWII | | | |
+
+- **Two of them uncover something.** A square transom cuts up to 3.5 m off the hitbox's round end: a shell can hit water there and
+  do damage. A flared or raked stem reaches up to 4 m past it, where a shell does nothing. Both are past 1-2 m,
+  at the very tips only, and that's fine (decision 1). A ram uncovers nothing: the shortened deck shows the hull's own stem ahead of it.
+- **What stands on deck keeps its footing.** The edge never comes inside a turret, a gun, a block or a piece of gear. Checked
+  on 157 designs (all but the three carriers, which keep their hulls, and `gangut`, whose file builds 874 m long): nothing
+  newly hangs over the side. True distance from the hitbox: 1.1 m out and 1.5 m in at the median design, 4.0 m at most.
+- **Torpedo craft** (under 16 m of beam) get no rams or needles: a straight or raked stem, and a square stern in the late eras.
+
+What follows the drawn edge in the game: the colour, the height map (so the shadow has the new shape too), raised decks, the
+rail, the hawse and bollards, and the canvas's margin (3 m today, too little for a 4 m stem). What doesn't: `Hull`, `HullForm`,
+the hitboxes, rooms, wakes. The table's ship icons should take the new outline if they can: it is their whole shape.
+
+## Turrets
+
+One hitbox (a flat front, straight sides, a round back) under 18 drawn shapes. In `bench/turrets.py` a shape is half an
+outline in units of the radius, a slope for its front, cheek, side and rear plates, roof gear, canvas and a barrel profile.
+A navy's look names one, as `turrets` in `looks.jsonc` does now.
+
+| Shape | Look | What tells it |
+|---|---|---|
+| horseshoe | Portsmouth, Great War | round back, three sighting hoods along the front |
+| box | Portsmouth, treaty on | a plain rectangle, wide flat face |
+| hexagon | Kiel, to 1918 | six sloped sides round a small flat roof, bare gun ports, hooped barrels |
+| facet | Kiel, treaty on | the same grown long, rangefinder ears at the back |
+| slab, longslab | Brooklyn | straight sides, black gun covers; later longer, with big ears |
+| egg | Kure, to 1918 | an oval with sloped edges all round, pale gun covers |
+| octagon | Kure, treaty on | a rangefinder tube lying across the roof |
+| twin | Toulon | widest forward, tapering aft, a wall down the middle |
+| oval | La Spezia, Great War; Brooklyn, Victorian | smooth, no corners, no covers |
+| wedge | La Spezia, treaty on | a pointed prow, a square back |
+| pill | Kronstadt | straight sides, two round ends, one big cupola |
+| spade | Pola | round front, narrow tail, a long hump on the roof |
+| shield | Karlskrona, Suomenlinna | short, one large dome |
+| drum, barbette, mushroom | the Victorians | a domed drum; a hood in an open ring; a cone under a sighting hood |
+| plain | generic | what we have now, with plates |
+
+`tegetthoff` wears the generic look today; Pola's Great War era needs a look before she gets the spade. Kiel's Victorian
+ships share the hexagon for now.
+
+## Wear: one smooth slider
+
+`wear`, 0 to 1: 0 is fresh from the yard, 1 the end of a long war, **0.6 the default**. It scales everything at once (dirt,
+soot, rust, bleaching, paint gone to primer) over the era's own table, so a Victorian at 0.6 is still cleaner than a
+coal burner at 0.6.
+
+- **Nothing jumps.** Each kind of wear has its own random stream, and each rust spot its own point on the slider where it
+  breaks out. Turning the slider grows what is there. Measured on V25: a step of 0.1 moves the colour by 0.6-1.6 levels
+  of 255 on average, rising evenly.
+- **Where it's set:** the look (its default), over it the design (the designer's Style menu), over that a scenario's ship
+  or side. Worked into the bake, it is per class: two ships of a class at different wear are two bakes.
+- **Later, if ships should age in play:** store in the material texture's two spare channels at what wear a pixel turns
+  and to what, and let the shader compare that with the ship's own number. Then every ship has her own wear, live, with
+  one bake a class. It costs what the material layer costs now (137 MB at Jutland). Not in the first cut.
+
+## What changes
+
+| Piece | Today | New |
+|---|---|---|
+| A part | drawn in the colour scene, and again as a `HeightColumn`; the relief is put together from both | one **solid**: outline, height profile, paint key, finish. Colour, relief, height and material all come from it |
+| Edges | ink strokes at half weight | a **chamfer** profile (width, drop), a new `Relief` kind |
+| Hollows | dark fills | a **well**: a fill that lowers the relief (funnels, tubs, boats, bulwarks) |
+| Decks and plates | vector lines, planks 1.25 m wide | a **finish** worked out per pixel in `shipbake.frag`: planks, plates, linoleum, canvas |
+| Wear | none | one **wear pass** over the finished hull, reading its relief: dirt in hollows, mottling, soot, rust |
+| Height map | R8, a solid column under every pixel | RG8: the top, and the **underside** of what hangs clear (yards, tripod legs, rails, jibs, barrels) |
+| Sampling | colour 8x MSAA, but its shader runs once a pixel; relief one sample a pixel | every layer baked at 2-3x and averaged down: a rail or a chamfer under a pixel wide survives, and a plank's seam (0.4 px at 10 px/m) doesn't shimmer |
+
+**The underside** is what makes masts, yards and rails throw thin shadows with light under them instead of walls. In
+`hullShadow`'s march a sample then blocks the ray only when the ray is between the two heights. That's one more compare
+a step. If the march ever costs too much: the bench keeps the tallest height of each 16 x 16 block and
+skips blocks the ray is already over, which made it several times faster.
+
+**Two heights, not three.** The bench keeps the solid's top under what hangs as well; RG8 forgets it, so a ray passing under
+a yard sees no deckhouse there. What hangs is thin, so the next step of the march finds the deckhouse beside it. If light
+does leak, a third channel is the fix. In the mips the top keeps the tallest and the underside must keep the **lowest**
+(`Mips.Half` takes the maximum of both today).
+
+**Cost to check, not yet measured.** Bismarck's bake is 0.19 s (2026-12-23, DevRelease); at 3x every layer has nine times the
+pixels, and the normals and AO are made on the CPU. The load must not grow by much: measure in R2, and move the averaging, normals
+and AO to the GPU if it does. Four textures a layer stay four; the height map doubles (about 1.2 MB more a
+Bismarck, against the 736 MB of all the art at Jutland on 2026-10-14). The finish and wear run once a class, on the
+bake's threads. The frame's cost should not move apart from the march's extra compare. BC compression is still the
+lever if memory bites.
+
+## What the anchors do that we don't take
+
+- The sun baked in, and shadow PNGs: ours turn with the ship and the time of day.
+- Their filmic tone curve: the game's shoulder stays. The mockups are lit with `LightTable`'s own sun and sky.
+- Seaplanes, catapults and cranes placed by hand: these need the generator to know them first.
+
+## Steps
+
+Each is visible on its own and could be the last for a while. Each ends with captures at 10, 3 and 1 px/m, a high sun, a
+low sun and night, set beside the step before.
+
+**R0. The look agreed.** Done 2026-12-23.
+
+**R1. One part, one solid.** `HullArt`, `TurretArt`, `Clutter` and `HeightColumns` emit solids; the four layers are drawn
+from them. No visible change meant. *Done when* `svg-check`, `sprite-check` and `png-check` pass, or differ only where
+the two old copies of a part disagreed.
+
+**R2. Finishes and edges.** Chamfers, wells, the finishes in the bake shader, the flattened greys, the outline at 0, the
+finer relief. The biggest change for the work: decks and plating go realistic on every ship at once. *Done when* a
+finish's mean colour is the palette's within 2 levels, on every look, and the bake's time is measured beside today's.
+
+**R2b. Hulls.** The bow and stern shapes as an offset planform in the drawing, `bow` and `stern` in the looks, the canvas's
+margin. Early, because it changes recognition at every zoom and touches little code. *Done when* a test over every design
+finds no edge past its leeway and nothing off the deck, and the wakes' bakes are bit for bit the same. **Casemates count**:
+the bench's check left them out, and on a narrowed stern (Courbet's canoe) they stick out further than they did.
+
+**R3. Wear.** The wear pass, the era table and the slider ("Wear"), with its row in the designer's Style menu. *Done when*
+dragging it from 0 to 1 shows no pop, and wear's own darkening has a limit: at the default 0.6 a deck's mean stays within 5%
+of the palette's (a sunlit strip of the mockup's Derfflinger came out about 10% darker than today's).
+
+**R4. Guns.** The turret shapes with `fit` and the room cap, the looks' new `turrets` names, DP and open mounts, casemates,
+torpedo tubes. The profile and the ship card keep their own drawing. *Done when* a test over every design finds no
+turret past its leeway or its room, and `navies.jpg` made from game captures still tells the navies apart.
+
+**R5. Upperworks.** Bulwarks, guardrails, funnels (four shapes, two caps), mast kinds, directors, searchlights, AA. The
+underside channel and the march go in here.
+
+**R6. Gear and boats.** All 17 clutter kinds, the seven boats, ground tackle, breakwaters.
+
+**R7. The rest of the fleet.** Flight decks and their markings, merchants and their hatches, awnings, recognition
+stripes, hull numbers, tumblehome sides. None of these is in the mockups. Then the scorches, shell holes and torn ends
+over the new decks.
+
+**R8. Tuned by eye** at a Jutland and in the ship viewer; memory, bake time and frame time against today's.
+
+**When:** this is drawing only, so it can't disturb the alpha: R1 can start any time (nothing shows). R2 and R3 should land together, since
+fresh planks without wear look like a model kit. If the alpha should show the new look early, R1-R3 alone carry most of
+it.
+
+**Checks.** `svg-check` compares display lists, which can't hold a per-pixel finish. The solids and their finish
+parameters go in the goldens as text; what the shader makes of them is judged on a contact sheet of about 20 ships.
+
+## Seen on the way
+
+- **Ships look dim under a mid-height sun.** `LightTable` is set so a deck shows its palette colour with the sun
+  overhead; at 46° it is about a fifth darker. The mockups raise the light by 1.28. Today's flat ships need this as much
+  as the new ones do (decision 3).
+- **Bare midships.** On the dreadnoughts the new decks show how little stands between the funnels and turrets: Iron Duke
+  has two boats and some vents where the real one was crowded. Dressing can fill it (boat stowage, derricks, coaling
+  gear) with no hitbox. A job of its own, after R6.
+- **Crowded directors.** Bismarck's rangefinders overlap one another by the funnel. That is the layout, and flat drawing
+  hid it.
+- **Turrets don't shade each other** in the game (ship-lighting.md S left it out). In the mockups B's shadow falls on A,
+  and it helps a superfiring pair read. A candidate for R5.
+
+- **Kongo and Mikasa share a turret shape** (both Kure before 1918), and both are close to La Spezia's oval at range. The
+  deck colour keeps them apart; a sharper Kure shape is cheap if it doesn't.
+
+## Decisions
+
+1. **Leeway** (2026-12-23): 1-2 m between a hitbox and its drawing is fine for turrets and the hull, less for smaller parts,
+   as a relative error; more at a flared bow, whose deck is far wider than its waterline. **The very tips may go past
+   it** (raked stems up to 4 m out, cut transoms up to 3.5 m in): what counts is the error against the part's size, and 4 m
+   is under 2% of a ship's length. The numbers above are mine, inside that.
+2. **Wear** (2026-12-23): relatively worn, on a smooth slider in the generator.
+3. **The light at a mid sun** (2026-12-23): settled in the game, later. The mockups use 1.28.
+4. **Dazzled decks** (2026-12-23): milder, tuned in the game. The mockups now paint decks at half the look's `dazzle_decks`;
+   sides, upperworks and turret bands keep their full strength, since they are what tells a navy at a glance.
+5. **The profile and the ship card** (2026-12-23): the profile stays inked on purpose, for now: a stylised drawing there.
+   The card's plan is the baked sprite and takes the new look; the old drawing isn't kept for it. An idea for the card (user):
+   the plan as a black and white photograph from above.
+6. **The style is ours to change** (2026-12-23) as the work shows what fits the game: rugged realism; reference pictures
+   where it isn't clear.
+
+## Open
+
+- The full lists of which look has which bow, stern and turret are `MAP` in `bench/hulls.py` and `bench/turrets.py`; the tables
+  above leave some out (Pola's ram and oval, Kiel's treaty clipper, the generic late eras).
+- The profile's stem: it stays inked, but a ram or a clipper drawn from the side should agree with the plan some day.
