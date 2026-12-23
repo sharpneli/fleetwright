@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Ships on the map: a baked sprite (premultiplied alpha, mipmapped, sampled by the hardware), a turret's shadow (its
-// silhouette projected by the receiver's height: Include/shipshadow.glsl), the icon tinted (the sea over its deck as it
+// Ships on the map: a baked sprite (premultiplied alpha, mipmapped, sampled by the hardware), a turret's shadow (cast
+// by its own height map: Include/shipshadow.glsl), the icon tinted (the sea over its deck as it
 // settles: docs/visuals/battle-marks.md M4), or a
 // scorch over a wrecked part (on the ship only: where the height map has something). Damage (docs/battle/fighting.md
 // 4.4, docs/visuals/ship-lighting.md L5): a turret's tint multiplies into its albedo by its alpha, and its soot makes it
@@ -36,6 +36,7 @@ layout(set = 2, binding = 0) uniform sampler2D spriteTex;
 layout(set = 2, binding = 1) uniform sampler2D heightTex;
 layout(set = 2, binding = 2) uniform sampler2D normalTex;   // the sprite's normal + AO (an icon: unused)
 layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness, metallic, dirt and rust, by the colour's coverage
+layout(set = 2, binding = 4) uniform sampler2D ownTex;      // a turret's own height map, over its foot (the others: unused)
 
 layout(location = 0) out vec4 outColour;
 
@@ -164,22 +165,15 @@ void main()
     }
     if (fragMode.x > 0.5 && fragMode.x < 1.5)
     {
-        // a turret's shadow: the quad is a box down-light of it, the tint its frame, the roof its height; the mip by
-        // the turret's own uv (the projected one jumps at every deck edge). The receiver is the hull's point that shows
-        // here, the turret where it stands untilted, both by their heights over the sea's plane.
-        vec2 own = turretUv(fragShip, fragTint);
-        vec2 gx = dFdx(own), gy = dFdy(own);
+        // a turret's shadow: the quad is a box down-light of it, the tint its frame, z its roof's height over the waterline and
+        // w how tall it is. The receiver is the hull's point that shows here, the turret where it stands untilted, both by
+        // their heights over the sea's plane.
         vec2 at = shownAt(heightTex, fragHmap, fragShip, fragSea, pxM);
         vec4 frame = vec4(fragTint.xy - fragMode.z * fragSea.yz, fragTint.zw);
         float h = surfaceHeight(heightTex, fragHmap, at, fragMarch.w);
         vec2 mid = frame.xy + 0.5 * (frame.zw + vec2(-frame.w, frame.z));
         float over = overSea(fragSea, at, h), roof = fragMode.z - seaAt(fragSea, mid);
-        if (over >= roof)
-            discard;
-        vec2 tuv = turretShadowUv(at, over, roof, fragSun.xy, fragSun.z, frame);
-        if (any(lessThan(tuv, vec2(0.0))) || any(greaterThan(tuv, vec2(1.0))))
-            discard;
-        float a = textureGrad(spriteTex, tuv, gx, gy).a;
+        float a = turretShadow(ownTex, at, over, roof, fragMode.w, fragSun.xy, fragSun.z, frame, fragMarch.w, fragMarch.z);
         if (a <= 0.0)
             discard;
         float hs = hullShadow(heightTex, fragHmap, at, h, fragSun.xy, fragSun.z, fragMarch, fragSea);
@@ -261,8 +255,14 @@ void main()
         float depth = depthAt(own, max(heightAt(at), fragMode.z));
         rgb = shipShade(rgb, unpackNormal(nt), normalize(fragEye), fragLightSun, fragLightMoon, mat.x, mat.y, nt.a * (1.0 - 0.4 * soot),
             specAt(depth), flashLit(unpackNormal(nt)));
-        if (fragMode.z > 0.0 && fragMarch.y > 0.0)   // a turret, in the hull's shadow at its roof's height
-            rgb *= 1.0 - hullShadow(heightTex, fragHmap, own, fragMode.z, fragSun.xy, fragSun.z, fragMarch, fragSea) * fragSun.w;
+        if (fragMode.z > 0.0 && fragMarch.x > 0.0)   // a turret, in the hull's shadow at its roof's height, or in its own
+        {
+            vec2 dir = mat2(dFdx(fragUv), dFdy(fragUv)) * (inverse(mat2(dFdx(fragShip), dFdy(fragShip))) * fragSun.xy);
+            float shade = turretSelfShadow(ownTex, uv, dir, fragSun.z);
+            if (fragMarch.y > 0.0)
+                shade = max(shade, hullShadow(heightTex, fragHmap, own, fragMode.z, fragSun.xy, fragSun.z, fragMarch, fragSea));
+            rgb *= 1.0 - shade * fragSun.w;
+        }
         outColour = hazePremul(drown(vec4(rgb * c.a, c.a), depth)) * opacity;   // through the haze (docs/visuals/haze.md); the icons are the table's
     }
 }

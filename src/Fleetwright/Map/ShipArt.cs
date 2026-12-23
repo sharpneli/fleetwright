@@ -19,8 +19,9 @@ public sealed unsafe class ShipArt
     public required nint HullNormal { get; init; }
     public required nint HullMaterial { get; init; }
 
-    /// <summary>Each turret type's texture, normal + AO and material, in the order of <see cref="TurretTypes"/>.</summary>
+    /// <summary>Each turret type's texture, height map (over its foot), normal + AO and material, in the order of <see cref="TurretTypes"/>.</summary>
     public required nint[] Turrets { get; init; }
+    public required nint[] TurretHeights { get; init; }
     public required nint[] TurretNormals { get; init; }
     public required nint[] TurretMaterials { get; init; }
     public required string[] TurretTypes { get; init; }
@@ -58,7 +59,7 @@ public sealed unsafe class ShipArt
         SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)Height);
         SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)HullNormal);
         SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)HullMaterial);
-        foreach (var t in Turrets.Concat(TurretNormals).Concat(TurretMaterials))
+        foreach (var t in Turrets.Concat(TurretHeights).Concat(TurretNormals).Concat(TurretMaterials))
             SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)t);
     }
 }
@@ -136,7 +137,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
         long t = System.Diagnostics.Stopwatch.GetTimestamp();
         for (int k = 0; k < max && pending.TryDequeue(out var p); k++)
         {
-            Bytes += Size(p.Images.Hull) + Size(p.Images.Height) + p.Images.Turrets.Values.Sum(Size)
+            Bytes += Size(p.Images.Hull) + Size(p.Images.Height) + p.Images.Turrets.Values.Sum(Size) + p.Images.TurretHeights.Values.Sum(Size)
                 + Size(p.Images.HullNormal) + p.Images.TurretNormals.Values.Sum(Size)
                 + Size(p.Images.HullMaterial) + p.Images.TurretMaterials.Values.Sum(Size);
             Uploaded++;
@@ -152,6 +153,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
                 HullMaterial = (nint)SpriteTextures.Upload(device, p.Images.HullMaterial),
                 TurretTypes = types,
                 Turrets = [.. types.Select(t => (nint)SpriteTextures.Upload(device, p.Images.Turrets[t]))],
+                TurretHeights = [.. types.Select(t => (nint)SpriteTextures.Upload(device, p.Images.TurretHeights[t]))],
                 TurretNormals = [.. types.Select(t => (nint)SpriteTextures.Upload(device, p.Images.TurretNormals[t]))],
                 TurretMaterials = [.. types.Select(t => (nint)SpriteTextures.Upload(device, p.Images.TurretMaterials[t]))],
                 MountType = [.. mounts.Select(m => Array.IndexOf(types, m.Type))],

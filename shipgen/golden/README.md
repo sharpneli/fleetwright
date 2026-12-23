@@ -259,6 +259,8 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
 - 2026-12-23, upperworks (docs/visuals/sprite-rework.md R5), on purpose: masts, funnels' skirts and pipes, derricks, guardrails; what
   hangs clear marked so in `data-relief`. Every case's hull SVG (328); every sprite.json (73: the height map's note, now two
   channels).
+- 2026-12-23, turrets' own heights (docs/visuals/sprite-rework.md R5b), on purpose: barrels and rangefinder tubes marked as hanging
+  in the turrets' `data-relief` (319 cases), each turret type's `tall_m` in sprite.json (71).
 
 ## Layout
 

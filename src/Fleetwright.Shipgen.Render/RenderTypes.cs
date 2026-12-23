@@ -114,6 +114,8 @@ public sealed record TurretSprite(string File, long[] SizePx, double[] PivotPx, 
     List<long[]> MipRects)
 {
     public double? CalibreLength { get; init; }
+    /// <summary>Its roof over its foot, metres, the hitbox's (Geometry.TurretHeight): how tall it stands, for its shadow.</summary>
+    public double TallM { get; init; }
 }
 
 public sealed record SpriteMips(long Levels, double[] ScalePxPerM, string Rule);

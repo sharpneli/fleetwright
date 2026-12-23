@@ -7,6 +7,7 @@ namespace Fleetwright.Shipgen.Render;
 public static class HeightMap
 {
     public const double HeightStepM = 0.25;      // one grey level = 0.25 m; 255 = 63.75 m above the waterline
+    public const double TurretStepM = 0.0625;    // a turret's own, over its foot: finer, and none stands 16 m tall
 }
 
 /// <summary>A designed ship's sprites as display lists, and sprite.json (render.render_ship's layout half): the hull
@@ -72,7 +73,7 @@ public sealed class ShipSprites
             long w = sc.WidthPx, h = sc.HeightPx;
             string file = $"turrets/{tid}.png";
             tmeta[tid] = new TurretSprite(file, [w, h], [w / 2.0, h / 2.0], t.Desc, t.CalibreMm, MipsFile(file), MipRects(w, h, mips))
-                { CalibreLength = t.CalibreLength };
+                { CalibreLength = t.CalibreLength, TallM = Math.Round(Geometry.TurretHeight(t), 3) };
         }
 
         var hr = HullArt.Build(v, pal, shapes, S, align);

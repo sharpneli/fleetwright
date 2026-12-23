@@ -304,6 +304,9 @@ The fix, each part a small change to what's there:
 5. **One implementation:** the march (now copied in `shipmap_shadow.frag` and `shipview_shadow.frag`) and the
    projection go into `Include/shipshadow.glsl`, which the four shaders include.
 
+(Since 2026-12-23 a turret's shadow is no longer its silhouette projected (3): the ray goes through the turret's own height
+map, which also brought the barrels' own height and self-shadowing. docs/visuals/sprite-rework.md R5b.)
+
 Not in it: turrets shadowing each other (a superfiring B's shadow on A's roof: the turret shadows are drawn under all
 the turrets), barrels' shadows at the barrels' own height, self-shadowing within a turret (its normals and AO carry
 that), shadows tilted with the hull's heel and trim. Each is a later knob if the captures ask for it.

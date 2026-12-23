@@ -41,7 +41,7 @@ public enum ShipDrawKind : byte
 public struct ShipDraw
 {
     public ShipDrawKind Kind;
-    public nint Tex0, Tex1, Tex2, Tex3;
+    public nint Tex0, Tex1, Tex2, Tex3, Tex4;
     public int First, Count;
 }
 
@@ -349,7 +349,7 @@ public sealed class ShipDrawList
                     foreach (int i in byClass[cls])
                         if (layer == 1 || placed[i].Shadows)
                             Turrets(ref placed[i], art, t, shadow: layer == 0);
-                    AddDraw(ShipDrawKind.Sprite, art.Turrets[t], art.Height, first, art.TurretNormals[t], art.TurretMaterials[t]);
+                    AddDraw(ShipDrawKind.Sprite, art.Turrets[t], art.Height, first, art.TurretNormals[t], art.TurretMaterials[t], art.TurretHeights[t]);
                 }
             }
 
@@ -781,13 +781,14 @@ public sealed class ShipDrawList
             }
             if (shadow)
             {
-                // a box over the turret and as far down-light as its roof's shadow falls (on the sea); the shader projects
-                // each point by the height there (Include/shipshadow.glsl). The tint carries the turret's frame.
-                double r = e * Math.Sqrt(2), reach = (m.TopM + p.SeaSpan) / p.SunTan, cx = ox + axx / 2 + ayx / 2, cy = oy + axy / 2 + ayy / 2;
+                // a box over the turret and as far down-light as the shadow of what is on its roof falls (on the sea); the shader
+                // follows each point's ray through the turret's own heights (Include/shipshadow.glsl). The tint carries the
+                // turret's frame, the cover how tall it is.
+                double r = e * Math.Sqrt(2), reach = (m.TopM + RoofGearM + p.SeaSpan) / p.SunTan, cx = ox + axx / 2 + ayx / 2, cy = oy + axy / 2 + ayy / 2;
                 double dx = -p.SunDir.X * reach, dy = -p.SunDir.Y * reach;
                 double x0 = cx + Math.Min(0, dx) - r, y0 = cy + Math.Min(0, dy) - r;
                 Emit(ref p, art, x0, y0, Math.Abs(dx) + 2 * r, 0, 0, Math.Abs(dy) + 2 * r, mode: 1, opacity: p.SpriteAlpha, roof: m.TopM,
-                    new Vector4((float)ox, (float)oy, (float)axx, (float)axy), HullMarch(p, art, 0));
+                    new Vector4((float)ox, (float)oy, (float)axx, (float)axy), HullMarch(p, art, 0), cover: (float)tm.TallM);
             }
             else
             {
@@ -819,6 +820,9 @@ public sealed class ShipDrawList
         double step = Math.Max(Math.Max(0.1, Math.Pow(2, lod) / pxPerM), reach / MarchSteps);
         return new Vector4((float)step, (float)Math.Ceiling(reach / step), 0.3f, (float)lod);
     }
+
+    /// <summary>How far the gear on a turret's roof may stand over it, metres (shipshadow.glsl's RoofGear).</summary>
+    public const double RoofGearM = 1.8;
 
     /// <summary>The most steps a shadow's march takes.</summary>
     public const int MarchSteps = 256;
@@ -895,13 +899,13 @@ public sealed class ShipDrawList
         };
     }
 
-    void AddDraw(ShipDrawKind kind, nint tex0, nint tex1, int first, nint tex2 = 0, nint tex3 = 0)
+    void AddDraw(ShipDrawKind kind, nint tex0, nint tex1, int first, nint tex2 = 0, nint tex3 = 0, nint tex4 = 0)
     {
         if (quadCount == first)
             return;
         if (drawCount == draws.Length)
             Array.Resize(ref draws, draws.Length * 2);
-        draws[drawCount++] = new ShipDraw { Kind = kind, Tex0 = tex0, Tex1 = tex1, Tex2 = tex2, Tex3 = tex3, First = first, Count = quadCount - first };
+        draws[drawCount++] = new ShipDraw { Kind = kind, Tex0 = tex0, Tex1 = tex1, Tex2 = tex2, Tex3 = tex3, Tex4 = tex4 != 0 ? tex4 : tex1, First = first, Count = quadCount - first };
     }
 
     static double SmoothStep(double a, double b, double x)
@@ -986,7 +990,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
     {
         this.device = device;
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
-        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 4, 0, 0, 1);
+        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 0, 0, 1);
         fsShadow = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap_shadow.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 0, 1);
         fsWake = GpuShader.Load(device, "Content/Shaders/Compiled/wakesplat.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 0, 0);
         vsRibbon = GpuShader.Load(device, "Content/Shaders/Compiled/wakeribbon.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 1);
@@ -1134,7 +1138,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
         var lu = lights.Uniforms;
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&lu), (uint)sizeof(LightUniforms));
         SDL_GPUGraphicsPipeline* bound = null;
-        var b4 = stackalloc SDL_GPUTextureSamplerBinding[4];
+        var b4 = stackalloc SDL_GPUTextureSamplerBinding[5];
         foreach (var d in List.Draws)
         {
             if (d.First + d.Count > uploaded)
@@ -1167,7 +1171,8 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
                 b4[1] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex1, sampler = nearest };
                 b4[2] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex2, sampler = linear };
                 b4[3] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex3, sampler = linear };
-                SDL_BindGPUFragmentSamplers(pass, 0, b4, 4);
+                b4[4] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex4, sampler = linear };
+                SDL_BindGPUFragmentSamplers(pass, 0, b4, 5);
             }
             SDL_DrawGPUPrimitives(pass, 6, (uint)d.Count, 0, 0);
         }

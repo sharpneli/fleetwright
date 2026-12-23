@@ -297,12 +297,15 @@ came with R2. *Measured:* no GPU time that shows (nine Dreadnoughts, medians 1.6
 thread time, as before; the height map's second byte is about 60 MB more there, by the sum of the layers. The step as planned: bulwarks, guardrails, funnels (four shapes, two caps), mast kinds, directors, searchlights, AA. The
 underside channel and the march go in here.
 
-**R5b. Shadows on and by the turrets.** Asked for by the user on R4's pictures (2026-12-23), to do right after R5: the shadows
-make the turrets look fully flat. A turret's shadow falls as one even dark shape beside a roof that is one even tone, and
-nothing on the turret itself shades anything: not its hoods and cupolas, not its own sloped sides away from the sun, not the turret
-or bridge above it. To look at: the turrets' self-shadow and the shadow of what stands on their roofs, turrets shading each
-other ("Seen on the way"), how dark and how sharp-edged the cast shadow is, the contrast between a plate in the sun and one away
-from it. *Done when* `r4-turrets.jpg` taken again reads as solid gun houses at a glance, and the user says so.
+**R5b. Turrets as tall as they are.** Done 2026-12-23. Asked for by the user on R4's pictures: the shadows made the turrets look fully
+flat. The reason was theirs too: the shadow was the turret's silhouette at its roof's height, slid along the deck, which is
+what a sheet of paper casts. Now it is cast by the solid: the bake keeps each turret's own height map (over its foot, in steps of
+1/16 m; the house as tall as its hitbox, its plates and hoods where they are, the barrels hanging clear at their own height), and
+the shader follows each point's ray toward the light through it (`turretShadow` in shipshadow.glsl). The same map lets a turret
+shade itself: hoods and cupolas its roof, plates turned from a low sun, the house its barrels (`turretSelfShadow`). Casemates no
+longer throw a disc on the sea. Pictures: `r5b-shadows.jpg` (before, after). *Measured:* nine Dreadnoughts' GPU medians about 2.1 ms
+before and after by day; too scattered to tell at a low sun. *Still open:* a turret doesn't shade another (B's barrels leave no
+shadow on A's roof), and the CLI's `Preview` sheet still slides silhouettes.
 
 **R6. Gear and boats.** All 17 clutter kinds, the seven boats, ground tackle, breakwaters.
 
@@ -330,7 +333,7 @@ parameters go in the goldens as text; what the shader makes of them is judged on
 - **Crowded directors.** Bismarck's rangefinders overlap one another by the funnel. That is the layout, and flat drawing
   hid it.
 - **Turrets don't shade each other** in the game (ship-lighting.md S left it out). In the mockups B's shadow falls on A,
-  and it helps a superfiring pair read. A candidate for R5.
+  and it helps a superfiring pair read. Open after R5b, which gave each turret the height map it would take.
 
 - **Kongo and Mikasa share a turret shape** (both Kure before 1918), and both are close to La Spezia's oval at range. The
   deck colour keeps them apart; a sharper Kure shape is cheap if it doesn't.

@@ -50,6 +50,8 @@ public sealed class SpriteImages
     public required Image8[] Height { get; init; }
     public required Dictionary<string, Image8[]> Turrets { get; init; }
     public required Image8[] HullNormal { get; init; }
+    /// <summary>Each turret's own height map, over its foot (its shadow's caster).</summary>
+    public required Dictionary<string, Image8[]> TurretHeights { get; init; }
     public required Dictionary<string, Image8[]> TurretNormals { get; init; }
     public required Image8[] HullMaterial { get; init; }
     public required Dictionary<string, Image8[]> TurretMaterials { get; init; }
@@ -64,6 +66,7 @@ public sealed class SpriteImages
             Hull = hull,
             Height = Chain(b.Hull.Height, true, levels),
             Turrets = turrets,
+            TurretHeights = b.Turrets.ToDictionary(t => t.Key, t => Chain(t.Value.Height, true, levels), StringComparer.Ordinal),
             HullNormal = ReliefMaps.Chain(b.Hull.Normal, hull),
             TurretNormals = turrets.ToDictionary(t => t.Key, t => ReliefMaps.Chain(b.Turrets[t.Key].Normal, t.Value), StringComparer.Ordinal),
             HullMaterial = MaterialChain(b.Hull, levels),

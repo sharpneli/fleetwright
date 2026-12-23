@@ -29,7 +29,7 @@ public static class TurretArt
         long n = t.Barrels;
         double bl = t.BarrelLen, bw = t.BarrelW, sp = t.Spacing, rad = bw / 2;
         double half = Extent(t, scale, align);
-        var scene = new Scene(-half, -half, 2 * half, 2 * half, scale);
+        var scene = new Scene(-half, -half, 2 * half, 2 * half, scale) { HeightStepM = HeightMap.TurretStepM };
         var s = scene.Root.Items;
         string col = P.C("turret"), gun = P.Gun(P.Shapes.BlackGuns == true);
         var G = Geometry.TurretShapesOf(t);
@@ -42,7 +42,7 @@ public static class TurretArt
         void Bar(double x0, double x1, double y, double ra, double rb, double z, string c, string? mat = null)
         {
             var node = new PathNode(Painter.Poly([new(x0, y - ra), new(x1, y - rb), new(x1, y + rb), new(x0, y + ra)])).Fill(c)
-                .Profile(Relief.Cylinder(x0, y, x1, y, Math.Max(ra, rb), z + Math.Max(ra, rb)));
+                .Profile(Relief.Cylinder(x0, y, x1, y, Math.Max(ra, rb), z + Math.Max(ra, rb))).Hang();   // clear of the deck: light under it
             s.Add(mat == null ? node : node.Mat(mat));
         }
         // a barrel from x0 to its muzzle, in its navy's steps; the bore's dark end
@@ -185,7 +185,7 @@ public static class TurretArt
             if (t.RangefinderM is not > 0 || end < 0.55 * r)
                 return;
             double x = -0.57 * r, w = 0.085 * r, z = 0.62 * th;
-            s.Add(new RectNode(x - w, -end + 0.3, 2 * w, 2 * end - 0.6).Fill(col).Profile(Relief.Cylinder(x, 0, x, 1, w, z + w)));
+            s.Add(new RectNode(x - w, -end + 0.3, 2 * w, 2 * end - 0.6).Fill(col).Profile(Relief.Cylinder(x, 0, x, 1, w, z + w)).Hang());
             foreach (int q in new[] { -1, 1 })
             {
                 Box(x, q * (end - 0.45), 0.18 * r, 0.9, Math.Min(z + 1.2 * w, 0.95 * th), col, 0.12);

@@ -150,6 +150,23 @@ public class BakeTests
         Assert.Equal(im.Data, back.Data);
     }
 
+    /// <summary>A turret's own height map, which casts its shadow: the house as tall as its hitbox over its foot, sloping to its
+    /// sides, and the barrels hanging clear of the deck at their own height.</summary>
+    [Fact]
+    public void A_turret_stands_as_tall_as_its_hitbox_and_its_barrels_hang_clear()
+    {
+        var sp = ShipSprites.Build(ShipDesign.Build(Design.Load(Paths.Shipgen("designs", "bismarck.json"))), Px);
+        var (id, t) = sp.Meta.TurretTypes.First(kv => kv.Value.CalibreMm == 380);
+        using var gpu = new GpuBaker();
+        var h = gpu.Bake(sp.Turrets[id], sp.Materials).Height;
+        double At(double x, double y, int k) => h.Data[((int)(t.PivotPx[1] + y * Px) * h.Width + (int)(t.PivotPx[0] + x * Px)) * 2 + k] * HeightMap.TurretStepM;
+        Assert.Equal(t.TallM, At(0.6, 0.6, 0), tolerance: 0.07);
+        int muzzle = Enumerable.Range(0, h.Width).Last(x => Enumerable.Range(0, h.Height).Any(y => h.Data[(y * h.Width + x) * 2 + 1] > 0));
+        int row = Enumerable.Range(0, h.Height).First(y => h.Data[(y * h.Width + muzzle - 20) * 2 + 1] > 0) + 2;
+        Assert.Equal(0, h.Data[(row * h.Width + muzzle - 20) * 2]);
+        Assert.InRange(h.Data[(row * h.Width + muzzle - 20) * 2 + 1] * HeightMap.TurretStepM, 0.4 * t.TallM, 0.9 * t.TallM);
+    }
+
     /// <summary>What hangs clear shuts no light from the deck under it (the shadows' march does that), nor walls it round.</summary>
     [Fact]
     public void What_hangs_leaves_the_deck_under_it_alone()

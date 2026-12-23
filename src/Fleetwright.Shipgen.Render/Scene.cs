@@ -225,6 +225,8 @@ public sealed class Scene(double x, double y, double w, double h, double scale)
     /// and wood wear (<see cref="Looks.Worn"/>).</summary>
     public float Seed;
     public System.Numerics.Vector4 Worn;
+    /// <summary>A step of the scene's height map, metres.</summary>
+    public double HeightStepM = HeightMap.HeightStepM;
 
     public int WidthPx => (int)(long)Math.Round(W * Scale);
     public int HeightPx => (int)(long)Math.Round(H * Scale);

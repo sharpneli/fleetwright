@@ -383,7 +383,7 @@ public sealed unsafe class GpuBaker : IDisposable
         SDL_BindGPUFragmentSamplers(pass, 0, tex, 4);
         var rp = stackalloc Vector4[2];
         rp[0] = new Vector4(border * Samples, border * Samples, Samples, (float)(sc.Scale * Samples));
-        rp[1] = new Vector4((float)MaxSlope, (float)AoStrength, (float)(1 / (255 * HeightMap.HeightStepM)), sc.Worn.X);
+        rp[1] = new Vector4((float)MaxSlope, (float)AoStrength, (float)(1 / (255 * sc.HeightStepM)), sc.Worn.X);
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)rp, 32);
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         SDL_EndGPURenderPass(pass);

@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 // Ship viewer: a baked sprite (premultiplied alpha), lit as on the map (Include/shiplight.glsl; the eye straight
-// above), or a turret's shadow, its silhouette projected by the receiver's height (Include/shipshadow.glsl). A turret
+// above), or a turret's shadow, cast by its own height map (Include/shipshadow.glsl). A turret
 // takes the hull's shadow at its roof's height (drawn after the hull's shadow pass); a casemate is hidden where the
 // hull stands over its cover.
 layout(location = 0) in vec2 fragUv;
@@ -11,10 +11,11 @@ layout(set = 2, binding = 0) uniform sampler2D spriteTex;
 layout(set = 2, binding = 1) uniform sampler2D heightTex;
 layout(set = 2, binding = 2) uniform sampler2D normalTex;   // the sprite's normal + AO
 layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness, metallic, dirt and rust, by the colour's coverage
+layout(set = 2, binding = 4) uniform sampler2D ownTex;      // a turret's own height map, over its foot (the hull: unused)
 
 layout(set = 3, binding = 0) uniform Params
 {
-    vec4 p;       // x: mip level (< 0: by the hardware), y: 1 = a turret's shadow, z: how worn she is, 0-1, w: the turret's roof, m (0: the hull)
+    vec4 p;       // x: mip level (< 0: by the hardware), y: 1 = a turret's shadow, z: how worn she is, 0-1 (a turret's shadow: how tall it is, m), w: the turret's roof, m (0: the hull)
     vec4 hmap;    // height map uv = ship metres * xy + zw
     vec4 sunL;    // xyz: toward the sun, in the quad's frame (x along u, y along v, z up)
     vec4 moonL;   // xyz: toward the moon
@@ -35,16 +36,9 @@ void main()
 {
     if (p.y > 0.5)
     {
-        // a turret's shadow: the quad is a box down-light of it; the mip by the turret's own uv
-        vec2 own = turretUv(fragShip, frame);
-        vec2 gx = dFdx(own), gy = dFdy(own);
+        // a turret's shadow: the quad is a box down-light of it
         float h = surfaceHeight(heightTex, hmap, fragShip, march.w);
-        if (h >= p.w)
-            discard;
-        vec2 tuv = turretShadowUv(fragShip, h, p.w, shadow.xy, shadow.z, frame);
-        if (any(lessThan(tuv, vec2(0.0))) || any(greaterThan(tuv, vec2(1.0))))
-            discard;
-        float a = p.x < 0.0 ? textureGrad(spriteTex, tuv, gx, gy).a : textureLod(spriteTex, tuv, p.x).a;
+        float a = turretShadow(ownTex, fragShip, h, p.w, p.z, shadow.xy, shadow.z, frame, march.w, march.z);
         if (a <= 0.0)
             discard;
         float hs = hullShadow(heightTex, hmap, fragShip, h, shadow.xy, shadow.z, march);
@@ -62,7 +56,13 @@ void main()
     if (c.a > 0.0)
         applyWear(rgb, mat.x, mt.ba / c.a, p.z);
     rgb = shipShade(rgb, unpackNormal(nt), up, sunL.xyz, moonL.xyz, mat.x, mat.y, nt.a);
-    if (p.w > 0.0 && march.y > 0.0)   // a turret, in the hull's shadow at its roof's height
-        rgb *= 1.0 - hullShadow(heightTex, hmap, fragShip, p.w, shadow.xy, shadow.z, march) * shadow.w;
+    if (p.w > 0.0 && march.x > 0.0)   // a turret, in the hull's shadow at its roof's height, or in its own
+    {
+        vec2 dir = mat2(dFdx(fragUv), dFdy(fragUv)) * (inverse(mat2(dFdx(fragShip), dFdy(fragShip))) * shadow.xy);
+        float shade = turretSelfShadow(ownTex, fragUv, dir, shadow.z);
+        if (march.y > 0.0)
+            shade = max(shade, hullShadow(heightTex, hmap, fragShip, p.w, shadow.xy, shadow.z, march));
+        rgb *= 1.0 - shade * shadow.w;
+    }
     outColour = vec4(rgb * c.a, c.a);
 }

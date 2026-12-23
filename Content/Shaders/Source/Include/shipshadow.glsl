@@ -1,5 +1,5 @@
 // Ship shadows, shared by the map's and the viewer's sprite and shadow shaders (docs/visuals/ship-lighting.md, step
-// S): the hull's shadow from its height map, and where a turret's roof shades a point. The height map's red x 63.75 m is
+// S): the hull's shadow from its height map, and a turret's from its own. The height map's red x 63.75 m is
 // the height above the waterline of the tallest solid, a column up from the sea; its green the top of what hangs clear
 // over it (a yard, a mast's legs and top, a rangefinder's arms: docs/visuals/sprite-rework.md R5), 0 for nothing, with
 // light under it. The shadows' light (the stronger of sun and moon) comes as toLight, a unit
@@ -198,11 +198,60 @@ vec2 turretUv(vec2 q, vec4 frame)
     return vec2(dot(d, u), dot(d, vec2(-u.y, u.x))) / dot(u, u);
 }
 
-// Where a turret's roof shades a receiver at q standing h over the waterline: the ray from it toward the light reaches
-// the roof's height (roof - h) / tanEl along; that point in the turret's uv. Only meaningful for h < roof.
-vec2 turretShadowUv(vec2 q, float h, float roof, vec2 toLight, float tanEl, vec4 frame)
+// The most steps a ray takes through a turret, and how far what is on its roof stands over it, m (the quads allow for it).
+const int TurretSteps = 128;
+const float RoofGear = 1.8;
+// A turret's own height map holds metres over its foot in steps of 1/16 (HeightMap.TurretStepM).
+const float TurretScale = 15.9375;
+
+// How much a turret shades a receiver at q standing h over the waterline: the ray from it toward the light, followed through
+// the turret from its foot (its roof less its height, tall) to over its roof, against its own height map in its own frame
+// (red the house, a column up from its foot; green what hangs clear of the deck: its barrels). lod: the map's mip level.
+float turretShadow(sampler2D ownTex, vec2 q, float h, float roof, float tall, vec2 toLight, float tanEl, vec4 frame, float lod, float soft)
 {
-    return turretUv(q + toLight * ((roof - h) / tanEl), frame);
+    float foot = roof - tall, enter = max((foot - h) / tanEl, 0.0), leave = (roof + RoofGear - h) / tanEl;
+    if (leave <= enter)
+        return 0.0;
+    ivec2 size = textureSize(ownTex, 0);
+    float texel = length(frame.zw) / float(size.x) * exp2(lod), stepM = max(max(texel, 0.1), (leave - enter) / float(TurretSteps));
+    int k = clamp(int(lod + 0.5), 0, textureQueryLevels(ownTex) - 1), n = int(ceil((leave - enter) / stepM));
+    ivec2 at = textureSize(ownTex, k);
+    // the ray in the turret's uv: a point and what a metre along adds
+    vec2 p0 = turretUv(q, frame), d = turretUv(q + toLight, frame) - p0;
+    float shade = 0.0;
+    for (int i = 0; i <= n && shade < 1.0; i++)
+    {
+        float t = enter + float(i) * stepM, z = h + t * tanEl - foot;
+        vec2 uv = p0 + d * t;
+        if (any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0))))
+            continue;
+        shade = max(shade, clamp((textureLod(ownTex, uv, lod).r * TurretScale - z) / soft, 0.0, 1.0));
+        float hang = texelFetch(ownTex, ivec2(uv * vec2(at)), k).g * TurretScale;
+        if (hang > 0.0)   // a barrel, about a third as thick as its house is tall
+            shade = max(shade, min(clamp((hang - z) / soft, 0.0, 1.0), clamp((z - hang + max(0.3 * tall, stepM * tanEl)) / soft + 1.0, 0.0, 1.0)));
+    }
+    return shade;
+}
+
+// How much a turret shades itself at its own uv (its hoods and cupolas its roof, its house its barrels): the ray toward the light,
+// dir its uv a metre along, through its own height map; the steps lengthen, so a low sun's long shadows take no more of them.
+float turretSelfShadow(sampler2D ownTex, vec2 uv, vec2 dir, float tanEl)
+{
+    vec2 size = vec2(textureSize(ownTex, 0)), px = fwidth(uv) * size;
+    float lod = clamp(log2(max(max(px.x, px.y), 1.0)), 0.0, float(textureQueryLevels(ownTex) - 1));
+    int k = int(lod + 0.5);
+    float hang = texelFetch(ownTex, clamp(ivec2(uv * vec2(textureSize(ownTex, k))), ivec2(0), textureSize(ownTex, k) - 1), k).g * TurretScale;
+    float from = hang > 0.0 ? hang : textureLod(ownTex, uv, lod).r * TurretScale;
+    float stepM = max(0.1, exp2(lod) / max(length(dir * size), 1e-6)), shade = 0.0;   // a texel, metres
+    for (int i = 1; i <= 32 && shade < 1.0; i++)
+    {
+        float t = stepM * float(i) * (1.0 + 0.04 * float(i));
+        vec2 at = uv + dir * t;
+        if (any(lessThan(at, vec2(0.0))) || any(greaterThanEqual(at, vec2(1.0))))
+            break;
+        shade = max(shade, clamp((textureLod(ownTex, at, lod).r * TurretScale - from - t * tanEl) / 0.15, 0.0, 1.0));
+    }
+    return shade;
 }
 
 // A turret's shadow's alpha over what the hull's shadow (hs) already darkens there, so the two come out as the darker
