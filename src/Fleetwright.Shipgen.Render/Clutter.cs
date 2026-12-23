@@ -284,7 +284,7 @@ public static class Clutter
                 Rects.Add(Rect(x, y, l + 0.8, w + 0.8));
             foreach (var c in spec.Cranes ?? [])
                 Circles.Add((c.X, c.Y, 2.0));
-            foreach (double bx in spec.Bollards ?? [])   // a pair of bitts each side by the deck edge
+            foreach (double bx in HullShape.Bollards(v))   // a pair of bitts each side by the deck edge
             {
                 double by = hull.HalfWidth(bx) - 1.1;
                 foreach (int s in new[] { -1, 1 })
@@ -333,7 +333,7 @@ public static class Clutter
         var result = v.Blocks.Where(b => b.Director == null).Select(b => new Surface(b.Outline, b.Level, "roof")).ToList();
         // the deck as a polygon a little inside its edge
         const int n = 80;
-        var xs = Enumerable.Range(0, n).Select(i => -hull.L / 2 + hull.L * (i + 0.5) / n).ToList();
+        var xs = Enumerable.Range(0, n).Select(i => hull.X0 + (hull.X1 - hull.X0) * (i + 0.5) / n).ToList();
         var pts = xs.Select(x => new Pt(x, -Math.Max(0.0, hull.HalfWidth(x) - 0.6))).ToList();
         pts.AddRange(Enumerable.Reverse(xs).Select(x => new Pt(x, Math.Max(0.0, hull.HalfWidth(x) - 0.6))));
         result.Add(new Surface(pts, 0, "deck"));
@@ -601,7 +601,7 @@ public static class Clutter
             }
         }
         if (kit.Deck.Any(d => d.Item == "dc_rack") && hull.L < 140 && !flight)   // depth charges at the stern
-            foreach (double x in new[] { -hull.L / 2 + 3.0, -hull.L / 2 + 4.5, -hull.L / 2 + 6.0 })
+            foreach (double x in new[] { hull.X0 + 3.0, hull.X0 + 4.5, hull.X0 + 6.0 })
             {
                 double hw = Math.Min(hull.HalfWidth(x - 2.0), hull.HalfWidth(x + 2.0)) - 1.3;
                 var rs = new[] { -1, 1 }.Select(s => Rect(x, s * (hw - 0.6), 4.0, 1.2)).ToList();

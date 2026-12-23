@@ -20,7 +20,7 @@
 //                "champignon" (a drum under a mushroom roof) or "quadruple" (wide, split in two halves for four guns)
 //                (TurretArt.Build). The outline stays close to the hitbox shape (Geometry.TurretShapesOf).
 //     shapes     drawing variations (Painter, HullArt). A look draws the physical parts its own way, at most a
-//                little over or under their hitboxes; it never moves or reshapes them, the hull least of all:
+//                little over or under their hitboxes; it never moves them. The hull's bow and stern are hull_ends below:
 //                  funnel   "box", "oval" or "capped" (default: stadium)
 //                  blocks   superstructure corners: "boxy", "soft", "bowfront" (round fronts, square backs),
 //                           "chamfer" or "tower" (the top levels a round-fronted tower bridge) (default: as laid out)
@@ -157,6 +157,30 @@
   "era_wear": {
     "victorian": [0.4, 0.4, 0.25, 0.4], "great_war": [1.0, 1.0, 0.75, 0.9], "treaty": [0.6, 0.55, 0.4, 0.55],
     "wwii": [1.0, 0.75, 1.0, 1.0], "cold_war": [0.75, 0.45, 0.75, 0.7]
+  },
+  // The deck's ends as each navy shaped them, by era ("*": the rest), [bow, stern]: names in HullShape.cs. Torpedo craft
+  // take milder ones (Looks.HullEnds)
+  "hull_ends": {
+    "generic": {"victorian": ["ram", "round"], "great_war": ["straight", "round"], "treaty": ["straight", "round"], "wwii": ["clipper", "broad"], "cold_war": ["clipper", "transom"]},
+    "portsmouth": {"victorian": ["ram", "round"], "great_war": ["plough", "oval"], "treaty": ["straight", "oval"], "wwii": ["bluff", "transom"], "cold_war": ["clipper", "transom"]},
+    "kiel": {"victorian": ["ram", "round"], "great_war": ["ram", "round"], "treaty": ["clipper", "round"], "wwii": ["atlantic", "round"], "cold_war": ["atlantic", "transom"]},
+    "brooklyn": {"victorian": ["ram", "counter"], "great_war": ["clipper", "counter"], "treaty": ["clipper", "counter"], "wwii": ["needle", "broad"], "cold_war": ["needle", "transom"]},
+    "kure": {"victorian": ["ram", "oval"], "great_war": ["clipper", "canoe"], "treaty": ["spoon", "canoe"], "wwii": ["wave", "narrow"], "cold_war": ["wave", "transom"]},
+    "toulon": {"victorian": ["ram", "canoe"], "great_war": ["bluff", "canoe"], "treaty": ["atlantic", "transom"], "wwii": ["atlantic", "transom"], "cold_war": ["atlantic", "transom"]},
+    "la_spezia": {"victorian": ["ram", "oval"], "great_war": ["ram", "oval"], "treaty": ["clipper", "broad"], "wwii": ["clipper", "broad"], "cold_war": ["clipper", "transom"]},
+    "kronstadt": {"victorian": ["ram", "canoe"], "*": ["spoon", "canoe"]},
+    "pola": {"*": ["ram", "oval"]},
+    "karlskrona": {"*": ["spoon", "round"]},
+    "suomenlinna": {"*": ["spoon", "round"]},
+    "weihaiwei": {"*": ["ram", "round"]},
+    "ferrol": {"*": ["ram", "round"]},
+    "tersane": {"*": ["ram", "round"]}
+  },
+  // A style's own, whatever the navy; {}: the hull as designed
+  "style_hull_ends": {
+    "merchant": {"*": ["straight", "counter"], "wwii": ["clipper", "oval"], "cold_war": ["clipper", "oval"]},
+    "planing": {},
+    "carrier": {}
   },
   // Each style's own colours, under any look: merchants are not navy grey
   "style_palettes": {

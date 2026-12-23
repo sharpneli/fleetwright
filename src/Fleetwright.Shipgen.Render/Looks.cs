@@ -30,6 +30,7 @@ public static class Looks
     static readonly JsonObject DefaultMaterials = Obj(Data["default_materials"]);
     static readonly JsonObject EraMaterials = Obj(Data["era_materials"]);
     static readonly JsonObject EraWear = Obj(Data["era_wear"]);
+    static readonly JsonObject Ends = Obj(Data["hull_ends"]), StyleEnds = Obj(Data["style_hull_ends"]);
     static readonly JsonObject StylePalettes = Obj(Data["style_palettes"]);
     static readonly JsonObject NavyTable = Obj(Data["navies"]);
 
@@ -247,6 +248,26 @@ public static class Looks
 
     /// <summary>How the look draws armoured turrets ("standard" or TurretArt.LookTurretBody's).</summary>
     public static string TurretLook(Design design) => (string)Get(design)["turrets"]!;
+
+    /// <summary>Under this beam, metres, a ship is a torpedo craft to <see cref="HullEnds"/>.</summary>
+    const double SmallBeamM = 16;
+
+    /// <summary>The bow and stern her navy and era give her deck (HullShape.Bows, Sterns), or null for a style that keeps the
+    /// hull's own. Torpedo craft had no rams, ploughs or long necks, and the late ones were cut square.</summary>
+    public static (string Bow, string Stern)? HullEnds(Design design, double beam)
+    {
+        var (navy, era) = Resolve(design);
+        var of = StyleEnds.ContainsKey(design.StyleName) ? Obj(StyleEnds[design.StyleName]) : Obj(Ends[navy]);
+        if ((of[era] ?? of["*"]) is not JsonArray { Count: 2 } a)
+            return null;
+        string bow = (string)a[0]!, stern = (string)a[1]!;
+        if (beam < SmallBeamM && design.StyleName == "warship")
+        {
+            bow = bow switch { "ram" or "plough" => "straight", "bluff" or "needle" => "clipper", _ => bow };
+            stern = era is "wwii" or "cold_war" ? "transom" : stern;
+        }
+        return (bow, stern);
+    }
 
     /// <summary>EraMute for the design's look, or 0 where muting doesn't apply (merchants, but for their marks).</summary>
     static double MuteAmount(Design design, bool marks = false)

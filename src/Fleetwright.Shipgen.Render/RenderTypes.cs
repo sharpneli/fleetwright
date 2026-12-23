@@ -95,7 +95,7 @@ public sealed class SpriteMeta
     /// <summary>How worn she looks, 0 fresh from the yard to 1 the end of a long war (docs/visuals/sprite-rework.md, "Wear"):
     /// the design's, for a ship with none of her own. The bake is the same whatever it is.</summary>
     public double Wear { get; init; } = DefaultWear;
-    public const double DefaultWear = 0.6;
+    public const double DefaultWear = 0.45;
     public required long[] SizePx { get; init; }
     public required double[] OriginPx { get; init; }
     public string Orientation { get; init; } = ShipSprites.Orientation;

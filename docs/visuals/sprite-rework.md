@@ -37,7 +37,8 @@ lights at 30 px/m and averages down, sharpens the lit picture (`light.py`, `shar
 game does none of these, so judge a step by captures from the game, never against the mockups alone.
 
 Captures from the ship viewer after R2 and R3 (2026-12-23): `r2-before-after.jpg`, `r2-fleet.jpg` (the destroyer at the
-foot at wear 1), `r2-wear.jpg` (0, 0.3, 0.6, 1).
+foot at wear 1), `r2-wear.jpg` (0, 0.3, 0.6, 1). After R2b: `r2b-fleet.jpg` (eight navies' hulls: Iron Duke, Derfflinger,
+Courbet, Kongo, Bismarck, Richelieu, Iowa, Yamato), `r2b-1px.jpg` (the same at 1 px/m).
 
 **The mockups are a direction, not a specification** (user, 2026-12-23). They were made without our source, on purpose, so
 that today's drawing wouldn't anchor the style, and checked against the code once. What fits the game best wins as we
@@ -95,8 +96,8 @@ small ones stay strict.
 Positions, pivots, heights, barrels' lengths and the number of things never change. The hitbox doesn't move for a drawing. (Limits set here on 2026-12-23.)
 
 **A limit, not a habit:** `fit` draws any point past the limit back to it, so a new shape can't break the rule on a big
-turret. CLAUDE.md's sentence on this ("never move or reshape it (the hull least of all)") changes with R2, as does the
-`verify` command's tolerance.
+turret. CLAUDE.md's sentence on this says so since R2b; the `verify` command's tolerance for turrets changes with R4 (Danton's
+small wing turrets have been a little under it since R2: the ink strokes had padded their outlines).
 
 **Room to turn.** Over the 160 designs, 97% of the 358 main turrets can reach 1.25 of their radius without touching
 anything fixed. The rest are midships turrets hard against a funnel (Iron Duke's Q, Orion's, König's) and a few wing
@@ -113,7 +114,7 @@ already 0.6-3 m inside the deck's edge a side and starts 2-3 m behind the stem. 
 while the waterline stays put. A flared bow then does what a real one does: it hides the first metres of its own bow wave.
 
 A shape is an offset to the design's own planform, by distance from the end in beams, plus how far the end moves and how
-round it is (`bench/hulls.py`). The player's bow and stern numbers still show through it.
+round it is (`HullShape`; the mockups' `bench/hulls.py`). Which navy has which is `hull_ends` in `looks.jsonc`. The player's bow and stern numbers still show through it.
 
 | Bow | Look | | Stern | Look |
 |---|---|---|---|---|
@@ -132,12 +133,15 @@ round it is (`bench/hulls.py`). The player's bow and stern numbers still show th
   at the very tips only, and that's fine (decision 1). A ram uncovers nothing: the shortened deck shows the hull's own stem ahead of it.
 - **What stands on deck keeps its footing.** The edge never comes inside a turret, a gun, a block or a piece of gear. Checked
   on 157 designs (all but the three carriers, which keep their hulls, and `gangut`, whose file builds 874 m long): nothing
-  newly hangs over the side. True distance from the hitbox: 1.1 m out and 1.5 m in at the median design, 4.0 m at most.
+  newly hangs over the side, casemates and sponsons included since R2b (the edge stays within 0.2 m of the hull's own by them and
+  eases away over some 15 m). True distance from the hitbox: 1.1 m out and 1.5 m in at the median design, 4.0 m at most.
+- **Merchants** have their own, whatever the navy: a straight stem and a counter stern, from WWII a raked stem and an oval one
+  (`style_hull_ends`). Carriers and planing boats keep the design's hull.
 - **Torpedo craft** (under 16 m of beam) get no rams or needles: a straight or raked stem, and a square stern in the late eras.
 
 What follows the drawn edge in the game: the colour, the height map (so the shadow has the new shape too), raised decks, the
-rail, the hawse and bollards, and the canvas's margin (3 m today, too little for a 4 m stem). What doesn't: `Hull`, `HullForm`,
-the hitboxes, rooms, wakes. The table's ship icons should take the new outline if they can: it is their whole shape.
+rail, the hawse and bollards, and the canvas (3 m past the drawn ends). What doesn't: `Hull`, `HullForm`,
+the hitboxes, rooms, wakes. The table's ship icons keep their one shape: at 6-40 px long a bow is two or three pixels.
 
 ## Turrets
 
@@ -168,7 +172,7 @@ ships share the hexagon for now.
 
 ## Wear: one smooth slider
 
-`wear`, 0 to 1: 0 is fresh from the yard, 1 the end of a long war, **0.6 the default**. It scales everything at once (dirt,
+`wear`, 0 to 1: 0 is fresh from the yard, 1 the end of a long war, **0.45 the default** (user, 2026-12-23: a bit worn, not shabby, in the scenario battles; 0.6 before). It scales everything at once (dirt,
 soot, rust, bleaching, paint gone to primer) over the era's own table, so a Victorian at 0.6 is still cleaner than a
 coal burner at 0.6.
 
@@ -176,12 +180,12 @@ coal burner at 0.6.
 **ship**, not to her class's bake, and rust says it more than grime does.
 
 - **How** (built 2026-12-23): the bake stores *where* wear shows, in the material texture's last two channels: dirt (the light
-  it takes at the default wear, a little below 0 where wood has bleached) and rust (the wear it breaks out at). The ship
+  it takes at wear 0.6, a little below 0 where wood has bleached) and rust (the wear it breaks out at). The ship
   shaders scale both by the ship's own number (`Include/shipwear.glsl`, `applyWear`), so one bake serves every ship of a
   class at any wear, and the slider is live.
 - **Nothing jumps:** dirt grows evenly with the slider, and each rust spot has its own point on it where it breaks out.
 - **Where it's set:** the design (`look.wear`, the designer's View > Style), through `SpriteMeta.Wear` into each ship's quad
-  (`ShipQuad.Look`), 0.6 when unset; `-wear=` for captures. **For upkeep later:** the draw list needs only a number a ship from
+  (`ShipQuad.Look`), 0.45 when unset; `-wear=` for captures. **For upkeep later:** the draw list needs only a number a ship from
   the snapshot in place of the design's.
 - **By era:** `era_wear` in `looks.jsonc` (grime, soot, rust, weathered wood).
 - **Cost:** 137 MB more at Jutland by the sum of the layers (the material layer is RGBA now); no GPU time that measures
@@ -253,7 +257,12 @@ ground tackle and breakwater. The step as planned: chamfers, wells, the finishes
 finer relief. The biggest change for the work: decks and plating go realistic on every ship at once. *Done when* a
 finish's mean colour is the palette's within 2 levels, on every look, and the bake's time is measured beside today's.
 
-**R2b. Hulls.** The bow and stern shapes as an offset planform in the drawing, `bow` and `stern` in the looks, the canvas's
+**R2b. Hulls.** Done 2026-12-23. `HullShape` bends the design's planform to its navy's bow and stern inside the leeway, and
+`TopView`'s hull, deck, raised decks and tumblehome steps all take it, so colour, relief, height map and gear follow by
+themselves; a ram's stem is a ridge falling from the deck to the waterline. The limits blend in rather than cut, or the edge
+kinks. `HullShapeTests` holds every shape on every design (gangut too): sides 2.2 m out at most (over a flared bow) and 1.5 m
+in, tips 4.05 m, nothing newly over the side, 0.2 m at casemates, no kinks. The ships' goldens didn't move, so neither did
+what the wakes are baked from. The step as planned: the bow and stern shapes as an offset planform in the drawing, `bow` and `stern` in the looks, the canvas's
 margin. Early, because it changes recognition at every zoom and touches little code. *Done when* a test over every design
 finds no edge past its leeway and nothing off the deck, and the wakes' bakes are bit for bit the same. **Casemates count**:
 the bench's check left them out, and on a narrowed stern (Courbet's canoe) they stick out further than they did.
@@ -319,6 +328,5 @@ parameters go in the goldens as text; what the shader makes of them is judged on
 
 ## Open
 
-- The full lists of which look has which bow, stern and turret are `MAP` in `bench/hulls.py` and `bench/turrets.py`; the tables
-  above leave some out (Pola's ram and oval, Kiel's treaty clipper, the generic late eras).
+- The full list of which look has which turret is `MAP` in `bench/turrets.py`; the table above leaves some out.
 - The profile's stem: it stays inked, but a ram or a clipper drawn from the side should agree with the plan some day.

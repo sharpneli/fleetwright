@@ -6,18 +6,25 @@ public abstract class Planform(double length, double beam)
     /// <summary>The ship's length, and its maximum beam (whatever this outline's own widest point).</summary>
     public readonly double L = length, B = beam;
 
+    /// <summary>Its ends: the ship's, unless a drawing moves them.</summary>
+    public virtual double X0 => -L / 2;
+    public virtual double X1 => L / 2;
+
     public abstract double HalfWidth(double x);
+
+    /// <summary>The half-width of the outline drawn inset metres inside this one.</summary>
+    public virtual double HalfWidthInside(double x, double inset) => HalfWidth(x) - inset;
 
     /// <summary>Closed outline as a point list (port side stern-&gt;bow, then starboard bow-&gt;stern).</summary>
     public List<Pt> Points(double inset = 0.0, double? maxHw = null, double? xMin = null, double? xMax = null, int n = 260)
     {
-        double lo = xMin ?? -L / 2;
-        double hi = xMax ?? L / 2;
+        double lo = xMin ?? X0;
+        double hi = xMax ?? X1;
         var pts = new List<(double X, double W)>();
         for (int i = 0; i <= n; i++)
         {
             double x = lo + (hi - lo) * (1 - Maths.Cos(Math.PI * i / n)) / 2;
-            double w = HalfWidth(x) - inset;
+            double w = HalfWidthInside(x, inset);
             if (maxHw is double m)
                 w = Math.Min(w, m);
             if (w > 0.01)

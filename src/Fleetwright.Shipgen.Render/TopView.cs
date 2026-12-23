@@ -2,9 +2,9 @@ namespace Fleetwright.Shipgen.Render;
 
 /// <summary>The ship from above, as the sprites draw it. Everything with a physical effect comes from the hitbox model
 /// (Ship.Hitboxes), in the shapes the drawing takes; the rest is dressing (Ship.Dressing) that has none. A look may
-/// draw a part slightly over or under its footprint, never move or reshape it. Heights are above the main deck, as in
+/// draw a part over or under its footprint by the leeway of docs/visuals/sprite-rework.md, never move it. Heights are above the main deck, as in
 /// the hitboxes; DeckM turns them into the sprites' heights above the waterline.</summary>
-public sealed class TopView
+public sealed record TopView
 {
     /// <summary>A gun or torpedo mount: its type, pivot, draw order Z (by base height), rest bearing, arcs, and the
     /// roof's height.</summary>
@@ -65,13 +65,19 @@ public sealed class TopView
     }
 
     public required string Id;
-    /// <summary>The physical hull at its widest: what is seen from above.</summary>
-    public required Hull Hull;
+    /// <summary>The hull at its widest, what is seen from above: the physical one, its ends in the look's shape once
+    /// <see cref="HullShape.Of"/> has been over it (the deck, the sides' steps and the raised decks alike).</summary>
+    public required Planform Hull;
     /// <summary>The main deck: the hull where the sides are straight, narrower where they lean in (tumblehome).</summary>
     public required Planform Deck;
+    /// <summary>The hull's own stem ahead of a deck cut short (a ram): its planform, where the deck ends and how high it is there.</summary>
+    public sealed record StemPart(Planform Own, double DeckX1, double TopM);
+    public StemPart? Stem;
+    /// <summary>The physical hull's half-breadth at the waterline.</summary>
+    public required Func<double, double> WaterlineHalf;
     /// <summary>Where the sides lean in: the side's outline at steps up it (TumblehomeShades of the way from the knuckle to the
     /// deck), lowest first; empty on a wall-sided hull. The profile shades its side at the same heights.</summary>
-    public required List<List<Pt>> ShadeBands;
+    public required List<Planform> Shades;
     public static readonly double[] TumblehomeShades = [1 / 6.0, 2 / 6.0, 3 / 6.0, 4 / 6.0, 5 / 6.0];
     /// <summary>The widest point above the waterline (the deck on a wall-sided hull).</summary>
     public required double KnuckleM;
@@ -151,13 +157,13 @@ public sealed class TopView
         Planform SideAt(double h) => vert.Knuckle is null ? hull : new FormPlanform(hb.HullForm, hb.Length, hb.Beam, h);
         var raised = (vert.Raised ?? []).Select(r => new Raised(r.X0, r.X1, (long)Math.Round(r.Top / Geometry.DeckPitch), SideAt(r.Top),
             SideAt(r.Top).Points(inset: Layout.RaisedInset, xMin: r.X0, xMax: r.X1), r.Top)).ToList();
-        var shades = new List<List<Pt>>();
+        var shades = new List<Planform>();
         double knuckleM = deckM;
         if (vert.Knuckle is double k)
         {
             knuckleM = Math.Max(0.0, k - vert.Waterline);
             foreach (var f in TumblehomeShades)
-                shades.Add(SideAt(k * (1 - f)).Points());
+                shades.Add(SideAt(k * (1 - f)));
         }
 
         var platforms = comps.Where(c => c.Kind is ComponentKind.FlightDeck or ComponentKind.Sponson)
@@ -165,7 +171,7 @@ public sealed class TopView
 
         return new TopView
         {
-            Id = ship.Design.Id ?? "", Hull = hull, Deck = SideAt(0.0), ShadeBands = shades, KnuckleM = knuckleM, DeckM = deckM, TurretTypes = hb.TurretTypes, Mounts = mounts,
+            Id = ship.Design.Id ?? "", Hull = hull, Deck = SideAt(0.0), Shades = shades, WaterlineHalf = x => hb.HullForm.HalfWidth(x, vert.Waterline), KnuckleM = knuckleM, DeckM = deckM, TurretTypes = hb.TurretTypes, Mounts = mounts,
             Barbettes = comps.Where(c => c.Kind == ComponentKind.Barbette).Select(c => new Barbette(c.X!.Value, c.Y!.Value, c.R!.Value, c.Top)).ToList(),
             Blocks = blocks, Funnels = funnels, Masts = masts, AaMounts = aa, Searchlights = lights, RaisedDecks = raised,
             ConningTower = comps.Where(c => c.Kind == ComponentKind.ConningTower).Select(c => new Tower(c.X!.Value, c.Y!.Value, c.R!.Value, c.Top))

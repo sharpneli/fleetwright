@@ -296,9 +296,9 @@ know they're stale). `svg-check` and `sprite-check` do the same for
 
 The sprites are drawn from the physical model: `TopView` reads every part with a hitbox from `Ship.Hitboxes`, and only
 dressing with no physical effect (boats, fittings, hatches, cranes, deck markings) from elsewhere. A look may draw a
-part a little over or under its hitbox, never move or reshape it (the hull least of all). (The sprite rework
-replaces this sentence from its step R2: `docs/visuals/sprite-rework.md` "Leeway", agreed 2026-12-23, lets turrets and the
-deck's edge stray by a share of their size, small parts hardly at all; positions, the waterline and the hitboxes never move.) Don't add geometry the
+part off its hitbox by the leeway of `docs/visuals/sprite-rework.md` and no more: turrets and the deck's edge by a share of
+their size (`HullShape`: bows and sterns by navy, `hull_ends` in looks.jsonc), small parts hardly at all; positions, the
+waterline and the hitboxes never move. Don't add geometry the
 drawing needs anywhere but the hitbox model.
 
 ## Profiling
@@ -394,6 +394,7 @@ src/
     Scene.cs                  #   the display list (paths, circles, rects, lines, text, clipped groups) and SvgWriter
     Painter.cs, HullArt.cs, TurretArt.cs, Clutter.cs   # shipgen.py's drawing and clutter.py
     Parts.cs                  #   the hull's parts laid lowest first, each with its own heights (one drawing: colour, relief, height map)
+    HullShape.cs              #   the deck's bow and stern in the navy's shape, inside its leeway off the hull
     Sprite.cs                 #   sprite.json (ShipSprites.Build)
     ShipRng.cs                #   the drawing's seeded RNG (per feature)
     RenderTypes.cs            #   Palette, Shapes and the sprite.json records
@@ -491,7 +492,7 @@ docs/visuals/torpedoes.md     # torpedoes in the world view: the bubble track as
 docs/visuals/splashes.md      # shell splashes in the world view: columns through the 3/4 effects camera, foam, shadow, dye, time compression (P0-P5 done 2026-10-15)
 docs/visuals/destruction.md   # destruction in the world view: effects ride with the ship, plating blown out, gas venting, magazine columns, thrown parts, ends off, ships broken in two (D0-D7 built 2026-11-08; D8 by eye next)
 docs/visuals/ship-lighting.md # the ship sprites lit: relief and normals, materials, the sun and moon, in the one forward pass (L1 done)
-docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1-R3 done 2026-12-23: finishes, chamfers, wear a ship; R2b hulls next; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
+docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1-R3 and R2b done 2026-12-23: finishes, chamfers, wear a ship, hulls by navy; R4 turrets next; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
 research/                     # research notes, see below
 ```
 

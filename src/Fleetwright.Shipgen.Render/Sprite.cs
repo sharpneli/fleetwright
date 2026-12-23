@@ -48,12 +48,12 @@ public sealed class ShipSprites
     public static ShipSprites Build(Ship ship, double S, int mips = 0, LookInput? look = null)
     {
         var design = ship.Design;
-        var v = TopView.Of(ship);
         if (look != null)
         {
             var own = Looks.LookOf(design);
             design = design with { Look = own with { Navy = look.Navy ?? own.Navy, Era = look.Era ?? own.Era } };
         }
+        var v = HullShape.Of(TopView.Of(ship), Looks.HullEnds(design, ship.Hitboxes.Beam));
         int align = 1 << (mips + 1);
         var pal = Looks.Palette(design);
         var shapes = Looks.Shapes(design);

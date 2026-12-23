@@ -2,7 +2,7 @@
 // material layer's last two channels, and the ship shaders scale it by each ship's own wear, 0 (fresh from the yard) to
 // 1 (the end of a long war), so ships of a class differ and one can age with no new bake.
 
-// dirt: the share of the light it takes at the default wear (0.6), below 0 where paint and wood have bleached
+// dirt: the share of the light it takes at wear 0.6, below 0 where paint and wood have bleached
 const float WearDirtLow = -0.25, WearDirtRange = 0.9;
 
 float wearDirt(float d) { return clamp((d - WearDirtLow) / WearDirtRange, 0.0, 1.0); }
@@ -14,7 +14,7 @@ float wearRust(float at) { return clamp((1.2 - at) / 1.2, 0.0, 1.0); }
 // (dirt, rust: not premultiplied)
 void applyWear(inout vec3 rgb, inout float roughness, vec2 marks, float wear)
 {
-    float w = wear / 0.6 * (0.85 + 0.42 * wear * wear);   // 1 at the default, about 2.1 at the end
+    float w = wear / 0.6 * (0.85 + 0.42 * wear * wear);   // 1 at 0.6, about 2.1 at the end
     float d = (marks.x * WearDirtRange + WearDirtLow) * w;
     // sqrt: the light's share, near enough, on a coded value
     rgb *= sqrt(clamp(1.0 - d, 0.12, 1.4));

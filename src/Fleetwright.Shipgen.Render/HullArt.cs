@@ -14,9 +14,9 @@ public static class HullArt
 
     /// <summary>Half the canvas (x, y) in metres. With a scale, snapped so the canvas is a multiple of align px (even at
     /// least) and the origin lands on an exact pixel.</summary>
-    public static (double Hx, double Hy) ShipExtent(TopView v, Hull hull, double? scale = null, int align = 2)
+    public static (double Hx, double Hy) ShipExtent(TopView v, Planform hull, double? scale = null, int align = 2)
     {
-        double hw = hull.B / 2;
+        double hw = Math.Max(hull.B / 2, hull.Points().Max(p => p.Y));
         if (v.FlightDeck is { } fd)
             hw = Math.Max(hw, fd.Outline.Max(p => Math.Abs(p.Y)));
         foreach (var (y, w) in v.Sponsons.Select(s => ((s.Y0 + s.Y1) / 2, s.Y1 - s.Y0))
@@ -28,7 +28,7 @@ public static class HullArt
             if (t.Shape == "casemate")
                 hw = Math.Max(hw, Math.Abs(m.Y) + Geometry.TurretReach(t));
         }
-        double hx = hull.L / 2 + PadM, hy = hw + PadM;
+        double hx = Math.Max(Math.Max(hull.X1, -hull.X0), v.Stem != null ? hull.L / 2 : 0) + PadM, hy = hw + PadM;
         if (scale is double s && s != 0)
         {
             double a = align / 2.0;
@@ -150,7 +150,6 @@ public static class HullArt
         var sh = P.Shapes;
         double L = hull.L;
         var result = new List<Node>();
-        double tip = L / 2 - 0.04 * L;
         bool flight = v.FlightDeck != null;
         if (sh.DeckStripes is { } st && !flight)   // alternating bands, chevrons pointing ahead by default
         {
@@ -159,9 +158,9 @@ public static class HullArt
             double k = (st.Pattern ?? "chevron") == "chevron" ? st.Slope ?? 0.8 : 0.0;
             var cols = (st.Colours ?? ["recog_a", "recog_b"]).Select(c => P.P.Or(c, c)).ToList();
             double Y = hull.B / 2;
-            var spans = new List<(double X0, double X1, int Dir)> { (fwd + 1.0, tip + 0.04 * L, 1) };
+            var spans = new List<(double X0, double X1, int Dir)> { (fwd + 1.0, hull.X1, 1) };
             if (st.Ends == "both")
-                spans.Add((-L / 2, aft - 1.0, -1));
+                spans.Add((hull.X0, aft - 1.0, -1));
             foreach (var (x0, x1, dirn) in spans)
             {
                 if (x1 - x0 < 4.0)
@@ -186,7 +185,7 @@ public static class HullArt
         if (sh.Awnings == true && !flight)   // canvas on stanchions over the quarterdeck, ridged along the centreline
         {
             var (_, aft) = OpenEnds(v);
-            double x0 = -L / 2 + 0.03 * L, x1 = aft - 1.2;
+            double x0 = hull.X0 + 0.03 * L, x1 = aft - 1.2;
             if (x1 - x0 > 6.0)
             {
                 var d = Painter.HullPath(hull, inset: 1.1, xMin: x0, xMax: x1);
@@ -237,8 +236,8 @@ public static class HullArt
     {
         var spec = v.Dressing;
         var P = new Painter(pal, scale, sh) { Ink = false };
-        // the hull is the physical one, whatever the look: seen from above at its widest, and the deck inside it (narrower
-        // where the sides lean in); what is drawn on deck keeps to the deck
+        // the hull seen from above at its widest, and the deck inside it (narrower where the sides lean in), their ends in
+        // the look's shape (HullShape); what is drawn on deck keeps to the deck
         var outer = v.Hull;
         var hull = v.Deck;
         var (hx, hy) = ShipExtent(v, outer, scale, align);
@@ -259,16 +258,27 @@ public static class HullArt
         }
 
         // --- hull and deck -------------------------------------------------------
+        if (v.Stem is { } stem)   // a ram's: the hull's own end ahead of the deck, a ridge falling to the waterline
+        {
+            double x0 = stem.DeckX1 - 2, x1 = hull.L / 2, fall = (0.6 - stem.TopM) / Math.Max(x1 - stem.DeckX1, 0.5);
+            var side = Enumerable.Range(0, 25).Select(i => x0 + (x1 - x0) * i / 24.0)
+                .Select(x => new Pt(x, Math.Min(0.85 * stem.Own.HalfWidth(x), 0.12 + 0.32 * (x1 - x)))).ToList();
+            var o = parts.At(0);
+            foreach (int s in new[] { -1, 1 })
+                o.Add(new PathNode(Painter.Poly([new(x0, 0), .. side.Select(p => new Pt(p.X, s * p.Y)), new(x1, 0)])).Fill(P.C("hull"))
+                    .Profile(Relief.Slope(stem.DeckX1, 0, stem.TopM, fall, -1.5 * s)));
+            Add(o, P.Dazzled(Painter.Poly([.. side.Select(p => new Pt(p.X, -p.Y)), .. Enumerable.Reverse(side)])));
+        }
         var low = parts.At(v.KnuckleM);
         low.Add(P.Ln(new PathNode(hullD).Fill(P.C("hull"))).Plateau(v.KnuckleM).Bevel(0.14, 0.14));
         Add(low, P.Dazzled(hullD));
         // where the sides lean in (tumblehome), they turn toward the light the nearer the deck they are: each band of
         // the side a shade lighter than the one below it (the profile shades its side the same way, SideArt.Hull)
         double SideM(double f) => v.KnuckleM + (deckM - v.KnuckleM) * f;
-        foreach (var (outline, f) in v.ShadeBands.Zip(TopView.TumblehomeShades))
-            low.Add(new PathNode(Painter.Poly(outline)).Fill("#ffffff").FillOp(TumblehomeLight).Plateau(SideM(f)));
+        foreach (var (side, f) in v.Shades.Zip(TopView.TumblehomeShades))
+            low.Add(new PathNode(Painter.HullPath(side)).Fill("#ffffff").FillOp(TumblehomeLight).Plateau(SideM(f)));
         low = parts.At(deckM);
-        if (v.ShadeBands.Count > 0)   // the side's last step, up to the deck's edge
+        if (v.Shades.Count > 0)   // the side's last step, up to the deck's edge
             low.Add(new PathNode(Painter.HullPath(hull)).Fill("#ffffff").FillOp(TumblehomeLight).Plateau(deckM));
         double inset = spec.DeckInset ?? 0.55;
         bool wood = spec.Deck == "wood";
@@ -297,7 +307,7 @@ public static class HullArt
             low = parts.At(z);
             low.Add(new PathNode(Painter.Poly(rd.Outline)).Fill(P.C("hull")).Plateau(z).Bevel(0.12, 0.12));
             PathData In(double by, double fore) => Painter.HullPath(rd.Side, inset: Layout.RaisedInset + by, xMin: rd.X0 + by,
-                xMax: rd.X1 - (rd.X1 < hull.L / 2 - 0.5 ? fore : 0.0));
+                xMax: rd.X1 - (rd.X1 < rd.Side.X1 ? fore : 0.0));
             Deck(low, In(0.1, 0.1), In(0.4, 0.4), In(0.4 + margin, 0.4 + margin), z);
         }
         foreach (var ht in spec.Hatches ?? [])
@@ -314,8 +324,7 @@ public static class HullArt
             low.Add(new RectNode(x - l, y - 0.09, l, 0.18, 0.09).Rust(at).Fill("#000"));
         if (spec.ChainX is double bx && bx != 0)
         {
-            double xHaw = hull.L / 2 - (spec.HawseBack ?? 6.0);
-            double hwHaw = hull.HalfWidth(xHaw) - 0.6;
+            var (xHaw, hwHaw) = HullShape.Hawse(v);
             foreach (int side in new[] { -1, 1 })
             {
                 double y0 = side * 1.6, y1 = side * hwHaw, z = v.FloorAt(bx, y0);
@@ -338,7 +347,7 @@ public static class HullArt
             low.Add(new PathNode(new PathData().M(bw - hwb * 0.55, -hwb).L(bw, 0).L(bw - hwb * 0.55, hwb)).Fill("none")
                 .Stroke(P.Level(1), 0.2).Plateau(z + 1.1));
         }
-        foreach (double bxx in spec.Bollards ?? [])
+        foreach (double bxx in HullShape.Bollards(v))
         {
             foreach (int side in new[] { -1, 1 })
             {

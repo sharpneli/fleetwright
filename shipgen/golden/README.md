@@ -250,6 +250,9 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
 - 2026-12-23, finishes, edges and wear (docs/visuals/sprite-rework.md R2, R3), on purpose: no inks, plank lines or rims on the
   plan; solids chamfered, finishes as `data-finish`, bulwarks, hollow funnels, soot and rust marks. Every SVG case rewritten
   (328), and every sprite.json (73: `wear`). `png-check` is gone, and with it the last use of Python's PNGs.
+- 2026-12-23, hulls by navy (docs/visuals/sprite-rework.md R2b), on purpose: the drawn deck's bow and stern in the look's shape,
+  gear on deck placed by that edge, the canvas 3 m past it; the default wear 0.45. 304 cases' hull SVGs and every sprite.json
+  (73). Design records unchanged; carriers and planing boats keep their hulls.
 
 ## Layout
 

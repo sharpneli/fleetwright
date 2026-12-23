@@ -41,8 +41,8 @@ design JSON (player input: counts, calibres, armour, speed, look)
   (`TopView`). The designer knows nothing of drawing. `dressing` holds only what has no physical effect: the deck's
   finish, boats, fittings, hatches, cranes, bollards and anchor chains, the masts' yards, legs and booms, and a
   flight deck's markings. A look draws the physical parts its own way, at most a little over or under their
-  hitboxes (turret styles, rounded or chamfered corners, a fighting top); it never moves or reshapes one, the hull
-  least of all. A view that shows a shell entering the ship uses the hitboxes, never the sprite.
+  hitboxes (turret styles, rounded or chamfered corners, a fighting top, the deck's bow and stern by navy), inside the
+  leeway of `docs/visuals/sprite-rework.md`; it never moves one, nor the waterline. A view that shows a shell entering the ship uses the hitboxes, never the sprite.
 - **Heights:** the hitboxes measure from the main deck. The sprites and height map measure from the waterline, and
   `TopView.DeckM` (the hitboxes' freeboard) is the one place that converts. The report's weights measure from the
   keel, as naval architecture does.
