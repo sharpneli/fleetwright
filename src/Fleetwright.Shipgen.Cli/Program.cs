@@ -41,7 +41,7 @@ public static class Program
             time to compile the build into a ShipClass
         shipgen draw DESIGN.json... [--out DIR] [--scale S] [--mips N]
             draw each design (default 10 px/m, 5 mips): DIR/<id>/sprite.json and the display lists as SVG (hull.svg,
-            height.svg, turrets/<type>.svg)
+            turrets/<type>.svg)
         shipgen bake DESIGN.json... [--out DIR] [--scale S] [--mips N]
             draw and bake each design on the GPU: DIR/<id>/sprite.json, hull.png, height.png, turrets/<type>.png
             and each layer's _mips.png; for the lighting relief.png (grey to the tallest), normal.png (normal + AO in
@@ -656,7 +656,6 @@ public static class Program
                 string dir = Path.Combine(outDir, "svg", c.Name);
                 Directory.CreateDirectory(Path.Combine(dir, "turrets"));
                 File.WriteAllText(Path.Combine(dir, "hull.svg"), SvgWriter.Write(sp.Hull));
-                File.WriteAllText(Path.Combine(dir, "height.svg"), SvgWriter.Write(sp.Height));
                 foreach (var (tid, sc) in sp.Turrets)
                     File.WriteAllText(Path.Combine(dir, "turrets", tid + ".svg"), SvgWriter.Write(sc));
                 JsonFile.Save(Path.Combine(outDir, "sprite", c.Name + ".json"), sp.Meta, RenderJson.Default.SpriteMeta);
@@ -896,7 +895,6 @@ public static class Program
             Directory.CreateDirectory(Path.Combine(dir, "turrets"));
             JsonFile.Save(Path.Combine(dir, "sprite.json"), sp.Meta, RenderJson.Default.SpriteMeta, 2);
             File.WriteAllText(Path.Combine(dir, "hull.svg"), SvgWriter.Write(sp.Hull));
-            File.WriteAllText(Path.Combine(dir, "height.svg"), SvgWriter.Write(sp.Height));
             foreach (var (tid, sc) in sp.Turrets)
                 File.WriteAllText(Path.Combine(dir, "turrets", tid + ".svg"), SvgWriter.Write(sc));
             var size = sp.Meta.SizePx;

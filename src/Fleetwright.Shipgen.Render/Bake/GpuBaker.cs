@@ -272,13 +272,21 @@ public sealed unsafe class GpuBaker : IDisposable
 
     enum Layer { Colour, Height, Relief }
 
-    /// <summary>Draws dl and reads it back: RGBA with straight alpha, or for the height map one grey channel.</summary>
-    public Image8 Render(DrawList dl, bool heightMap = false)
+    /// <summary>Draws dl and reads it back: RGBA with straight alpha.</summary>
+    public Image8 Render(DrawList dl)
     {
-        var img = new Image8(dl.Width, dl.Height, heightMap ? 1 : 4);
-        Tiles(dl, heightMap ? Layer.Height : Layer.Colour, img.Data, img.Channels);
-        if (!heightMap)
-            Unpremultiply(img);
+        var img = new Image8(dl.Width, dl.Height, 4);
+        Tiles(dl, Layer.Colour, img.Data, 4);
+        Unpremultiply(img);
+        return img;
+    }
+
+    /// <summary>dl's height map: its relief (<see cref="RenderRelief"/>) without what hangs clear, one grey channel,
+    /// <see cref="HeightMap.HeightStepM"/> a level.</summary>
+    public Image8 RenderHeight(DrawList dl)
+    {
+        var img = new Image8(dl.Width, dl.Height, 1);
+        Tiles(dl, Layer.Height, img.Data, 1);
         return img;
     }
 
@@ -358,8 +366,8 @@ public sealed unsafe class GpuBaker : IDisposable
         }
     }
 
-    /// <summary>shipbake.frag's Paint block: the colour (premultiplied; the height map's grey in x; for the relief
-    /// the profile's kind in x and w -1) and the relief profile's parameters (<see cref="ReliefPx"/>).</summary>
+    /// <summary>shipbake.frag's Paint block: the colour (premultiplied; for the relief and the height map the profile's
+    /// kind in x, what a metre is written as in y, and w -1) and the relief profile's parameters (<see cref="ReliefPx"/>).</summary>
     struct BakePaint
     {
         public Vector4 Colour, P0, P1;
@@ -388,7 +396,7 @@ public sealed unsafe class GpuBaker : IDisposable
             {
                 case OpKind.Fill:
                     {
-                        if (layer == Layer.Relief && op.Relief.Kind == 0)
+                        if (layer != Layer.Colour && (op.Relief.Kind == 0 || (layer == Layer.Height && op.Relief.Hangs)))
                             break;   // paint on a surface: the relief under it stays
                         if (op.Union)
                             Use(pass, ref bound, P.Union, depth << 5 | 1);
@@ -397,8 +405,11 @@ public sealed unsafe class GpuBaker : IDisposable
                         SDL_DrawGPUPrimitives(pass, n, 1, first, 0);
                         var paint = layer switch
                         {
-                            Layer.Height => new BakePaint { Colour = new Vector4(op.Colour.X, 0, 0, 1) },
-                            Layer.Relief => new BakePaint { Colour = new Vector4((float)op.Relief.Kind, 0, 0, -1), P0 = op.Relief.P0, P1 = op.Relief.P1 },
+                            Layer.Height or Layer.Relief => new BakePaint
+                            {
+                                Colour = new Vector4((float)op.Relief.Kind, layer == Layer.Height ? (float)(1 / (255 * HeightMap.HeightStepM)) : 1, 0, -1),
+                                P0 = op.Relief.P0, P1 = op.Relief.P1,
+                            },
                             _ => new BakePaint { Colour = op.Colour },
                         };
                         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&paint), (uint)sizeof(BakePaint));

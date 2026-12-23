@@ -220,7 +220,14 @@ low sun and night, set beside the step before.
 
 **R0. The look agreed.** Done 2026-12-23.
 
-**R1. One part, one solid.** `HullArt`, `TurretArt`, `Clutter` and `HeightColumns` emit solids; the four layers are drawn
+**R1. One part, one solid.** Done 2026-12-23: `Parts` lays the hull's parts lowest first, each part's nodes carry its
+heights (`Style.Relief`), and the colour, relief, height map and material are all baked from that one drawing
+(`HeightColumn` and the second scene are gone; what hangs clear, the yards, is marked `Hangs` and stays out of the height map
+until R5's underside). The colour moved by 0.01% of a hull's pixels at the median design; where the two copies had
+disagreed the physical model won: wing turrets' sponsons are drawn now, raised decks on leaning sides keep to their own
+outline, and gear no longer vanishes under the roof it stands on (the tanker's boats). Round heads and boats cast round
+shadows. The bake takes 7.3 s for 73 designs, from 7.8. `png-check` was already broken (Python's turret names have no
+rangefinder in them) and goes for good in R4. The step as planned: `HullArt`, `TurretArt`, `Clutter` and `HeightColumns` emit solids; the four layers are drawn
 from them. No visible change meant. *Done when* `svg-check`, `sprite-check` and `png-check` pass, or differ only where
 the two old copies of a part disagreed.
 

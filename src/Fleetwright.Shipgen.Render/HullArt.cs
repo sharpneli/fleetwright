@@ -6,6 +6,7 @@ namespace Fleetwright.Shipgen.Render;
 public static class HullArt
 {
     public const double PadM = 3.0;  // empty margin around each hull sprite, metres
+    const double HatchM = 1.2;       // a cargo hatch's coaming over its deck, metres (nominal: no hitbox gives it)
 
     /// <summary>The white laid over each band of a tumblehome side (TopView.TumblehomeShades), lower to higher: five
     /// bands from the knuckle to the deck come to about 14% lighter at the deck.</summary>
@@ -39,7 +40,7 @@ public static class HullArt
 
     /// <summary>Scatter small ventilators and hatches on level-1 deckhouses, avoiding everything else (drawn only when
     /// the look has no clutter kit).</summary>
-    static void Vents(List<Node> o, TopView v, Painter P)
+    static void Vents(Parts parts, TopView v, Painter P)
     {
         var rng = new ShipRng(v.Id);
         var obstacles = new List<(double X, double Y, double R)>();
@@ -56,6 +57,7 @@ public static class HullArt
             double y0 = blk.Y - blk.W / 2 + 1.2, y1 = blk.Y + blk.W / 2 - 1.2;
             double x0 = blk.X0 + Math.Max(1.2, blk.Rb), x1 = blk.X1 - Math.Max(1.2, blk.Rf);
             long n = (long)((x1 - x0) * (y1 - y0) / 35);
+            var o = parts.At(v.DeckM + blk.Top);
             var pts = blk.Points is { Count: > 0 } ? blk.Points : null;
             for (long it = 0; it < n * 4; it++)
             {
@@ -222,9 +224,8 @@ public static class HullArt
         return (result, num);
     }
 
-    /// <summary>What build_hull returns: the drawing, the physical hull and the clutter items (for the height
-    /// map).</summary>
-    public sealed record Result(Scene Scene, Hull Hull, List<Clutter.Item> Clutter);
+    /// <summary>What build_hull returns: the drawing and the clutter items.</summary>
+    public sealed record Result(Scene Scene, List<Clutter.Item> Clutter);
 
     public static Result Build(TopView v, Palette pal, Shapes sh, double scale, int align = 2)
     {
@@ -240,10 +241,9 @@ public static class HullArt
         if (sh.Dazzle == true && pal.Has("camo"))
             P.Dazzle = DazzleScheme.Of(v.Id, hull.L, hull.B, pal.Colours("camo")).Plan();
 
-        // two passes in one image: low (hull, deck, level 1, what stands on the deck), then high (what stands on a
-        // roof, and the tall stuff), so a roof never draws over what stands on it
-        var low = new List<Node>();
-        var high = new List<Node>();
+        // part by part, the lowest first (Parts), so a roof never draws over what stands on it
+        var parts = new Parts();
+        double deckM = v.DeckM;
         void Add(List<Node> o, Node? n)
         {
             if (n != null)
@@ -251,12 +251,17 @@ public static class HullArt
         }
 
         // --- hull and deck -------------------------------------------------------
-        low.Add(P.Ln(new PathNode(hullD).Fill(P.C("hull")), 1.4));
+        var low = parts.At(v.KnuckleM);
+        low.Add(P.Ln(new PathNode(hullD).Fill(P.C("hull")), 1.4).Plateau(v.KnuckleM));
         Add(low, P.Dazzled(hullD));
         // where the sides lean in (tumblehome), they turn toward the light the nearer the deck they are: each band of
         // the side a shade lighter than the one below it (the profile shades its side the same way, SideArt.Hull)
-        foreach (var outline in v.ShadeBands)
-            low.Add(new PathNode(Painter.Poly(outline)).Fill("#ffffff").FillOp(TumblehomeLight));
+        double SideM(double f) => v.KnuckleM + (deckM - v.KnuckleM) * f;
+        foreach (var (outline, f) in v.ShadeBands.Zip(TopView.TumblehomeShades))
+            low.Add(new PathNode(Painter.Poly(outline)).Fill("#ffffff").FillOp(TumblehomeLight).Plateau(SideM(f)));
+        low = parts.At(deckM);
+        if (v.ShadeBands.Count > 0)   // the side's last step, up to the deck's edge
+            low.Add(new PathNode(Painter.HullPath(hull)).Fill("#ffffff").FillOp(TumblehomeLight).Plateau(deckM));
         double inset = spec.DeckInset ?? 0.55;
         var deckD = Painter.HullPath(hull, inset: inset);
         bool wood = spec.Deck == "wood";
@@ -304,20 +309,24 @@ public static class HullArt
         // raised decks (forecastle, bridge deck, poop): the hull outline between x0 and x1, a step up, lighter per
         // deck. Each is laid as its own deck: planks shifted half a plank on alternate levels, butt seams from its
         // own end, and a margin plank round its edge, so the texture never runs on across a break
-        const double rdIn = 0.3;
         foreach (var rd in v.RaisedDecks)
         {
             long lv = rd.Levels;
-            var rdD = Painter.HullPath(hull, inset: rdIn, xMin: rd.X0, xMax: rd.X1);
-            var marginD = Painter.HullPath(hull, inset: rdIn + margin, xMin: rd.X0 + margin, xMax: rd.X1 - (rd.X1 < hull.L / 2 - 0.5 ? margin : 0.0));
+            low = parts.At(deckM + rd.Top);
+            var rdD = Painter.Poly(rd.Outline);
+            var marginD = Painter.HullPath(rd.Side, inset: Layout.RaisedInset + margin, xMin: rd.X0 + margin, xMax: rd.X1 - (rd.X1 < hull.L / 2 - 0.5 ? margin : 0.0));
             var rdLines = PlankLines(rd.X0, rd.X1, lv % 2 != 0 ? spacing / 2 : 0.0, 1.5 * spacing * lv);
-            low.Add(P.Ln(new PathNode(rdD).Fill(Painter.Shade(deckCol, Math.Pow(1.07, lv)))));
+            low.Add(P.Ln(new PathNode(rdD).Fill(Painter.Shade(deckCol, Math.Pow(1.07, lv)))).Plateau(deckM + rd.Top));
             Add(low, P.Dazzled(rdD, sh.DazzleDecks ?? 0.0));
             low.Add(new PathNode(marginD).Fill("none").Stroke(lineCol, P.Sw * 0.7).StrokeOp(0.45));
             low.Add(new Group(rdLines) { Clip = [new PathNode(marginD)] }.Stroke(lineCol, P.Sw * 0.7).StrokeOp(0.45));
         }
         foreach (var ht in spec.Hatches ?? [])
-            P.Hatch(low, ht);
+        {
+            double z = v.FloorAt(ht.X, ht.Y) + HatchM;
+            P.Hatch(parts.At(z), ht, z);
+        }
+        low = parts.At(deckM + v.RaisedDecks.Select(r => r.Top).DefaultIfEmpty(0).Max());   // what lies along the decks, raised or not
         var (paint, number) = DeckPaint(v, hull, P, deckD);
         low.AddRange(paint);
 
@@ -353,15 +362,17 @@ public static class HullArt
 
         low.AddRange(number);   // over the chains, so it stays readable
 
-        // --- aircraft carrier flight deck ---------------------------------------
+        // --- aircraft carrier flight deck, sponsons ------------------------------
+        foreach (var sp in v.Sponsons.Where(s => !s.Elevator))   // a carrier's guns' or a wing turret's, standing out from the side
+            P.Fitting(parts.At(deckM + sp.Top), (sp.X0 + sp.X1) / 2, (sp.Y0 + sp.Y1) / 2, sp.X1 - sp.X0, sp.Y1 - sp.Y0,
+                P.C(v.FlightDeck != null ? "deck" : "hull"), 0.8, deckM + sp.Top);
         if (v.FlightDeck is { } fdp && spec.FlightDeck is { } fd)
         {
-            foreach (var sp in v.Sponsons.Where(s => !s.Elevator))
-                P.Fitting(low, (sp.X0 + sp.X1) / 2, (sp.Y0 + sp.Y1) / 2, sp.X1 - sp.X0, sp.Y1 - sp.Y0, P.C("deck"), 0.8);
             foreach (var el in v.Sponsons.Where(s => s.Elevator))
-                P.Fitting(low, (el.X0 + el.X1) / 2, (el.Y0 + el.Y1) / 2, el.X1 - el.X0, el.Y1 - el.Y0, P.C("flight_deck"), 0.4);
+                P.Fitting(parts.At(deckM + el.Top), (el.X0 + el.X1) / 2, (el.Y0 + el.Y1) / 2, el.X1 - el.X0, el.Y1 - el.Y0, P.C("flight_deck"), 0.4, deckM + el.Top);
             var fdD = Painter.Poly(fdp.Outline);
-            low.Add(P.Ln(new PathNode(fdD).Fill(P.C("flight_deck")), 1.3));
+            low = parts.At(deckM + fdp.Top);
+            low.Add(P.Ln(new PathNode(fdD).Fill(P.C("flight_deck")), 1.3).Plateau(deckM + fdp.Top));
             var pk = fd.Planks;
             var fl = new Group { Clip = [new PathNode(fdD)] }.Stroke(Painter.Shade(P.C("flight_deck"), 0.75), P.Sw * 0.7).StrokeOp(0.6);
             double yy = pk.Y0;
@@ -401,13 +412,13 @@ public static class HullArt
         double roofPlanks = kit != null ? sh.RoofPlanks ?? kit.RoofPlanks : 0;
         bool rails = kit != null && (sh.RoofRails ?? kit.RoofRails);
         foreach (var c in v.Casings)
-            low.Add(P.Ln(new PathNode(Painter.Poly(c.Outline)).Fill(Painter.Shade(deckCol, 0.9)), 0.8));
+            parts.At(deckM + c.Top).Add(P.Ln(new PathNode(Painter.Poly(c.Outline)).Fill(Painter.Shade(deckCol, 0.9)), 0.8).Plateau(deckM + c.Top));
         if (v.ConningTower is { } ct)   // mostly under the bridge's front; what stands clear of it shows
-            P.ConningTower(low, ct.X, ct.Y, ct.R);
+            P.ConningTower(parts.At(deckM + ct.Top), ct.X, ct.Y, ct.R, deckM + ct.Top);
         foreach (var sb in v.Blocks)
         {
-            var o = sb.Upper ? high : low;
-            P.Block(o, sb);
+            var o = parts.At(deckM + sb.Top);
+            P.Block(o, sb, deckM + sb.Top);
             if (kit != null && sb.Director == null)
                 Clutter.RoofFinish(o, sb, P, roofPlanks, rails, P.C("wood"));
         }
@@ -417,36 +428,39 @@ public static class HullArt
             foreach (var it in items)
             {
                 string col = it.Level == 0 ? deckCol : Painter.At(levels, Math.Min(it.Level, levels.Count) - 1);
-                Clutter.Draw(it.Level <= 1 ? low : high, it, P, col);
+                double floor = v.FloorAt(it.X, it.Y);
+                Clutter.Draw(parts.At(floor + it.H), it, P, col, floor);
             }
         }
         else
-            Vents(low, v, P);
+            Vents(parts, v, P);
         foreach (var ft in spec.Fittings ?? [])
-            P.Fitting(low, ft);
+            P.Fitting(parts.At(v.FloorAt(ft.X, ft.Y)), ft);
         foreach (var a in v.AaMounts)
-            P.Aa(a.Upper ? high : low, a);
-        foreach (var l in v.Searchlights.Where(l => !l.Aloft))
-            P.Searchlight(l.Upper ? high : low, l);
+            P.Aa(parts.At(deckM + a.Top), a, deckM + a.Top);
+        foreach (var l in v.Searchlights)
+            P.Searchlight(parts.At(deckM + l.Top), l, deckM + l.Top);
         foreach (var b in spec.Boats ?? [])
-            P.Boat(high, b);
+        {
+            double z = deckM + (b.Top ?? Layout.LevelH + 1.5);
+            P.Boat(parts.At(z), b, z);
+        }
 
-        // --- turret barbettes (low pass) ------------------------------------------
         foreach (var b in v.Barbettes)
-            P.Barbette(low, b.X, b.Y, b.R);
+        {
+            double z = v.FloorAt(b.X, b.Y);   // its own top, or the deck round a sunk one
+            P.Barbette(parts.At(z), b.X, b.Y, b.R, z);
+        }
 
         // --- tall stuff ----------------------------------------------------------
         foreach (var fn in v.Funnels)
-            P.Funnel(high, fn);
+            P.Funnel(parts.At(deckM + fn.Top), fn, deckM + fn.Top);
         foreach (var m in v.Masts)
-            P.Mast(high, m, v.DeckM);
+            P.Mast(parts, m, deckM);
         foreach (var c in spec.Cranes ?? [])
-            P.Crane(high, c);
-        foreach (var l in v.Searchlights.Where(l => l.Aloft))   // on the funnels' and masts' platforms, over them
-            P.Searchlight(high, l);
+            P.Crane(parts.At(deckM + c.Top), c, deckM + c.Top);
 
-        scene.Root.Items.AddRange(low);
-        scene.Root.Items.AddRange(high);
-        return new Result(scene, outer, items);
+        scene.Root.Items.AddRange(parts.LowestFirst());
+        return new Result(scene, items);
     }
 }

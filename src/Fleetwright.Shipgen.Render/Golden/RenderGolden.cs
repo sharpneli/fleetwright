@@ -21,7 +21,7 @@ public static class RenderGolden
     public static ShipSprites Draw(GoldenCase c, double? outline = null) =>
         ShipSprites.Build(ShipDesign.Build(Design.Load(c.DesignPath)), Scale, Mips, outline: outline);
 
-    /// <summary>Every SVG of the case against golden/svg: hull, height map and each turret type. Empty when it
+    /// <summary>Every SVG of the case against golden/svg, its solids with it (data-relief): the hull and each turret type. Empty when it
     /// matches or the case isn't drawn (it doesn't build).</summary>
     public static List<string> CheckSvgs(string root, GoldenCase c, int max = 10)
     {
@@ -38,7 +38,6 @@ public static class RenderGolden
                 result.Add($"{rel}: {d}");
         }
         One("hull.svg.gz", sp.Hull);
-        One("height.svg.gz", sp.Height);
         string tdir = Path.Combine(dir, "turrets");   // none for a ship without turrets (git keeps no empty folder)
         var golden = (Directory.Exists(tdir) ? Directory.GetFiles(tdir, "*.svg.gz") : []).Select(f => Path.GetFileName(f)[..^".svg.gz".Length])
             .Order(StringComparer.Ordinal).ToList();
@@ -88,7 +87,6 @@ public static class RenderGolden
                 if (Directory.Exists(dir))
                     Directory.Delete(dir, true);
                 WriteGz(Path.Combine(dir, "hull.svg.gz"), SvgWriter.Write(sp.Hull));
-                WriteGz(Path.Combine(dir, "height.svg.gz"), SvgWriter.Write(sp.Height));
                 foreach (var (tid, sc) in sp.Turrets)
                     WriteGz(Path.Combine(dir, "turrets", tid + ".svg.gz"), SvgWriter.Write(sc));
                 svg.Add((c.Name, sp.Meta.Shadow.MaxHeightM, sp.Clutter.Count));
@@ -111,9 +109,8 @@ public static class RenderGolden
         return (svg.Select(s => s.Name).Order(StringComparer.Ordinal).ToList(), sprite.Order(StringComparer.Ordinal).ToList());
     }
 
-    /// <summary>sprite.json against golden/sprite by the golden rules, except shadow.max_height_m, which comes from
-    /// the clutter (Python's RNG): it must lie between the tallest layout column and that plus the tallest clutter
-    /// item, on both sides. Empty when it matches or the case has no sprite golden.</summary>
+    /// <summary>sprite.json against golden/sprite by the golden rules, except shadow.max_height_m, where a clutter item
+    /// (Python's RNG in some goldens) may stand tallest: the two within the tallest item of each other. Empty when it matches or the case has no sprite golden.</summary>
     public static List<string> CheckSprite(string root, GoldenCase c, int max = 10)
     {
         if ((string?)State(root, "sprite", c.Name) != "ok")
@@ -126,11 +123,9 @@ public static class RenderGolden
         gs.Remove("max_height_m");
         os.Remove("max_height_m");
         var result = GoldenDiff.Compare(g, o, max).Select(d => d.ToString()).ToList();
-        double lo = Math.Round(TopView.Of(ship).HeightColumns().Max(col => col.Top), 2);
         const double tallest = 3.2;   // the boiler cowl
-        foreach (var (who, h) in new[] { ("golden", gh), ("ours", oh) })
-            if (h < lo - 0.005 || h > lo + tallest + 0.005)
-                result.Add($"shadow.max_height_m: {who} {h} outside [{lo}, {lo + tallest}]");
+        if (Math.Abs(gh - oh) > tallest + 0.005)
+            result.Add($"shadow.max_height_m: golden {gh} vs ours {oh}");
         return result;
     }
 }

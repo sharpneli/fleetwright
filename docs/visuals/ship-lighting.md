@@ -44,7 +44,8 @@ units where looks say otherwise.
   0.3 + 0.7 x the terminator. The shadows (`shipmap_shadow.frag`, the turret silhouettes) take the stronger light.
 - **Relief since L2** (2026-10-14): the bake writes a relief layer (`GpuBaker.RenderRelief`, R32F metres) from draws
   with a `Style.Relief` (plateaus, and since L3 cylinders, domes and slopes, evaluated per pixel in `shipbake.frag`:
-  the hull's height columns at their exact tops, then the hull drawing's profiled parts; the turret drawing's), and
+  the hull drawing's and the turret drawing's own parts; since 2026-12-23 the height map is taken from the same relief,
+  docs/visuals/sprite-rework.md R1, where the steps below speak of the height map's columns), and
   `ReliefMaps` makes each layer's normal + AO (RGBA8) on the building thread, mipped by coverage; the sprite shaders
   sample it beside the colour.
 - **Damage lit since L5** (2026-10-14): a heeled or trimmed hull takes the light in its own tilted frame, what the

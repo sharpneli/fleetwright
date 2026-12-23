@@ -105,7 +105,7 @@ public class RenderTests
         string Draw(Ship ship)
         {
             var sp = ShipSprites.Build(ship, 10.0, 5);
-            return SvgWriter.Write(sp.Hull) + SvgWriter.Write(sp.Height) + string.Concat(sp.Turrets.Values.Select(SvgWriter.Write))
+            return SvgWriter.Write(sp.Hull) + string.Concat(sp.Turrets.Values.Select(SvgWriter.Write))
                    + System.Text.Json.JsonSerializer.Serialize(sp.Meta, RenderJson.Default.SpriteMeta);
         }
         var serial = ships.Select(Draw).ToList();

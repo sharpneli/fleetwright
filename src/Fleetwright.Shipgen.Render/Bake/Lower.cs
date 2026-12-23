@@ -23,7 +23,10 @@ public readonly record struct DrawOp(OpKind Kind, int First, int Count, Vector4 
 /// vectors, heights in metres. Plateau: P0.z the top. Cylinder: P0 (a point on the axis, the axis height, the radius
 /// in m), P1.xy the axis's normal over the radius in px. Dome: P0 (the centre, the base, the rise), P1 the 2x2 that
 /// takes a pixel's offset to the unit circle (row-major). Slope: P0 (the anchor, its height), P1.xy the rise per px.</summary>
-public readonly record struct ReliefPx(ReliefKind Kind, Vector4 P0, Vector4 P1);
+public readonly record struct ReliefPx(ReliefKind Kind, Vector4 P0, Vector4 P1)
+{
+    public bool Hangs { get; init; }   // clear of what is under it: not in the height map
+}
 
 /// <summary>A scene lowered to triangles in canvas pixels (x right, y down), ready for stencil-then-cover.</summary>
 public sealed class DrawList(int width, int height)
@@ -52,25 +55,7 @@ public sealed class DrawList(int width, int height)
         }
         return o;
     }
-
-    /// <summary>a's ops, then b's (the same canvas): one list for one pass, as the hull's relief takes the height
-    /// map's columns and then the drawing's profiled parts.</summary>
-    public static DrawList Concat(DrawList a, DrawList b)
-    {
-        if (a.Width != b.Width || a.Height != b.Height)
-            throw new ArgumentException("different canvases");
-        var o = new DrawList(a.Width, a.Height);
-        o.Verts.AddRange(a.Verts);
-        o.Ops.AddRange(a.Ops);
-        o.Verts.AddRange(b.Verts);
-        int off = a.Verts.Count;
-        foreach (var op in b.Ops)
-            o.Ops.Add(op with { First = op.First + off });
-        return o;
-    }
 }
-
-
 
 /// <summary>Lowers a Scene (SVG's model) to a DrawList: transforms applied, styles inherited, arcs, curves, circles
 /// and text flattened to polygons within a tolerance in pixels, strokes expanded (Stroker), fills fanned into
@@ -124,7 +109,7 @@ public static class Lower
             s.FillNone ? null : s.Fill ?? Fill, s.FillNone || (s.Fill == null && FillNone),
             s.FillOpacity ?? FillOpacity, s.Stroke ?? Stroke, s.StrokeWidth ?? StrokeWidth, s.LineJoin ?? Join,
             s.LineCap ?? Cap, s.Dash ?? Dash, s.DashOffset ?? DashOffset, s.StrokeOpacity ?? StrokeOpacity,
-            s.Relief is { } r ? InPixels(r, m, pxPerM) : ReliefOp,
+            s.Relief is { } r ? InPixels(r, m, pxPerM) with { Hangs = r.Hangs } : ReliefOp,
             s.Fill != null ? s.FillMat : FillMat, s.Stroke != null ? s.StrokeMat : StrokeMat, s.Mat ?? Mat);
     }
 

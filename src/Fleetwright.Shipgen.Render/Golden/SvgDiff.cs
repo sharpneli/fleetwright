@@ -98,6 +98,7 @@ public static partial class SvgDiff
             {
                 "d" => PathTokens(v),
                 "fill" or "stroke" => [Colour(v)],
+                "data-relief" => [.. v.Split(' ').Select(t => double.TryParse(t, CultureInfo.InvariantCulture, out double x) ? (object)x : t)],
                 "clip-path" => [Clip(v, clips)],
                 "font-family" or "font-weight" or "text-anchor" or "dominant-baseline" or "stroke-linejoin" or "stroke-linecap"
                     or "shape-rendering" => [v],

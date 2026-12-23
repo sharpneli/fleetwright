@@ -26,8 +26,7 @@ public static class ShipBake
         double s = sp.Meta.ScalePxPerM;
         var hullDl = Lower.Run(sp.Hull);
         var hull = g.Render(hullDl);
-        var height = Lower.Run(sp.Height);
-        var hullRelief = g.RenderRelief(DrawList.Concat(height, hullDl));   // the columns, then the drawing's profiled parts
+        var hullRelief = g.RenderRelief(hullDl);
         var turrets = new Dictionary<string, Image8>(StringComparer.Ordinal);
         var tRelief = new Dictionary<string, ReliefImage>(StringComparer.Ordinal);
         var tNormal = new Dictionary<string, Image8>(StringComparer.Ordinal);
@@ -43,7 +42,7 @@ public static class ShipBake
         return new Baked
         {
             Hull = hull,
-            Height = g.Render(height, heightMap: true),
+            Height = g.RenderHeight(hullDl),
             Turrets = turrets,
             HullRelief = hullRelief,
             HullNormal = ReliefMaps.NormalAo(hullRelief, s, hull),

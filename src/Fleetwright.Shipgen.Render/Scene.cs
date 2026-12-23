@@ -76,10 +76,14 @@ public sealed class Style
 /// <item>Dome: an ellipsoid's cap centred at (X0, Y0), radii R and R2, rising H to TopM: cupolas, vent heads,
 /// searchlights, boats, a drum turret's roof.</item>
 /// <item>Slope: a plane, TopM at (X0, Y0) and rising X1 metres a metre along x, Y1 along y: face plates.</item>
-/// </list></summary>
+/// </list>
+/// The hull drawing's profiles are the ship's height map too (<see cref="HeightMap"/>), all but those that hang clear of
+/// what is under them (Hangs: a yard), which would cast the shadow of a wall.</summary>
 public readonly record struct Relief(ReliefKind Kind, double TopM, double X0 = 0, double Y0 = 0, double X1 = 0,
     double Y1 = 0, double R = 0, double R2 = 0, double H = 0)
 {
+    public bool Hangs { get; init; }
+
     public static Relief Plateau(double topM) => new(ReliefKind.Plateau, topM);
 
     public static Relief Cylinder(double x0, double y0, double x1, double y1, double r, double topM) =>
@@ -323,6 +327,16 @@ public static class SvgWriter
         o.Append("/>");
     }
 
+    /// <summary>A relief as an attribute (data-relief: no viewer reads it), so the goldens hold the solids with the drawing.</summary>
+    static string ReliefText(Relief r) => r.Kind switch
+    {
+        ReliefKind.Plateau => $"plateau {F(r.TopM)}",
+        ReliefKind.Cylinder => $"cylinder {F(r.TopM)} axis {F(r.X0)} {F(r.Y0)} {F(r.X1)} {F(r.Y1)} r {F(r.R)}",
+        ReliefKind.Dome => $"dome {F(r.TopM)} at {F(r.X0)} {F(r.Y0)} r {F(r.R)} {F(r.R2)} rise {F(r.H)}",
+        ReliefKind.Slope => $"slope {F(r.TopM)} at {F(r.X0)} {F(r.Y0)} rise {F(r.X1)} {F(r.Y1)}",
+        _ => throw new ArgumentException(r.Kind.ToString()),
+    } + (r.Hangs ? " hangs" : "");
+
     static void Attrs(Node n, StringBuilder o)
     {
         if (n.Transform != null)
@@ -350,6 +364,8 @@ public static class SvgWriter
             o.Append($" stroke-opacity=\"{F(so)}\"");
         if (s.Opacity is double op)
             o.Append($" opacity=\"{F(op)}\"");
+        if (s.Relief is { } rl)
+            o.Append($" data-relief=\"{ReliefText(rl)}\"");
     }
 
     static string Xf(XOp x) => x switch

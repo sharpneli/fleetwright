@@ -242,6 +242,11 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
   the same bits on every PC. A last bit stops the sizing a round sooner or later: 40 designs, 28 SVGs and 8 sprite.json
   rewritten, the displacement by 0.02% at most, `colorado` a bulkhead fewer; the rest within the goldens' tolerance.
   mono-check 28 reversals, 21 lumps, as before. ShipDesign.Version 66.
+- 2026-12-23, one part, one solid (docs/visuals/sprite-rework.md R1), on purpose: the hull's parts are drawn lowest first,
+  each in a group of its own, and carry their heights as `data-relief`; the height map is baked from them, so
+  `height.svg.gz` is gone. Every SVG case rewritten (328); design records and sprite.json unchanged. Changed to the eye:
+  wing turrets' sponsons drawn (danton), raised decks on tumblehome hulls at their own outline, gear over the roof it
+  stands on (tanker, seaplane_carrier).
 
 ## Layout
 
@@ -259,8 +264,8 @@ sprite/<design>/              WSL (cairosvg), scale 10 px/m, mips 5, no previews
 sprite/capture.json           which designs rendered (murica fails validate with limits, so design.py skips it)
 svg/<case>/                   WSL, every case that builds (325), 10 px/m, mips 5, drawn with PortRandom, the
                               C# port's RNG (ShipRng), so clutter, dazzle and vents come out the same on both sides:
-  hull.svg.gz, height.svg.gz, turrets/<type>.svg.gz   compared as drawings (SvgDiff): element trees in order,
-                                clip paths resolved, colours canonical, numbers within 1.5e-3 (f()'s 3 decimals)
+  hull.svg.gz, turrets/<type>.svg.gz                  compared as drawings (SvgDiff): element trees in order,
+                                clip paths resolved, colours canonical, solids (data-relief) too, numbers within 1.5e-3 (f()'s 3 decimals)
 svg/capture.json              which cases were drawn, with max_height_m and the clutter count (shipgen tag
                               golden-svg-capture, commit 2b168877)
 ```
