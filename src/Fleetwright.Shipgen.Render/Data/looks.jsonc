@@ -220,6 +220,75 @@
     "merchant": {"vents": "cowl", "busy": 0.4},
     "merchant_late": {"vents": "trunk", "raft": "carley", "rafts": 4, "busy": 0.35}
   },
+  // What each navy does its own way, over the era's kit: "*" in every era, then the era's own lines over that. Besides a
+  // kit's keys: hoist: derrick (from a mast) or cranes; stow: abreast (up to four side by side), line (two wide, one row
+  // behind another) or nested (small boats inside the big ones); covered: the share of boats under canvas; timber, canvas,
+  // mouth: the colours of bare wood, canvas and a cowl's inside; cowl: bell, scoop (square) or pilz (a broad mushroom);
+  // intake: louvre, mesh or pods; house: box, round, octagon or vault; raft: carley, float (square), basket (nets) or
+  // bundle (lashed spars); raft_colour; mantlets: rolled hammocks round the open bridges
+  "navy_gear": {
+    "portsmouth": {
+      "*": {"hoist": "derrick", "stow": "abreast", "covered": 0.25, "timber": "#8a7552", "canvas": "#98927f", "mouth": "#74291f", "cowl": "bell", "house": "round", "raft": "carley", "raft_colour": "#a8a189"},
+      "wwii": {"boats": ["barge", "motor_launch", "motor_boat", "cutter", "pinnace"]}
+    },
+    "kiel": {
+      "*": {"hoist": "cranes", "stow": "abreast", "covered": 0.6, "timber": "#7c7a72", "canvas": "#74777a", "mouth": "#1d1f21", "cowl": "pilz", "intake": "mesh", "house": "octagon", "raft": "float", "raft_colour": "#9c8f6d"},
+      "great_war": {"boats": ["picket", "picket", "launch", "barge", "pinnace", "cutter", "cutter", "gig", "dinghy"], "sea_boat": "cutter", "rafts": 0},
+      "wwii": {"boats": ["barge", "motor_launch", "motor_boat", "motor_boat", "cutter"], "sea_boat": "cutter", "rafts": 6}
+    },
+    "brooklyn": {
+      "*": {"hoist": "cranes", "stow": "nested", "covered": 0.1, "timber": "#a08f6a", "canvas": "#aaa38c", "mouth": "#8d3b26", "cowl": "bell", "intake": "louvre", "house": "box", "nets": false, "sea_boat": "whaleboat"},
+      "victorian": {"boats": ["launch", "picket", "launch", "cutter", "whaleboat", "gig", "cutter", "dinghy"]},
+      "great_war": {"boats": ["launch", "launch", "picket", "motor_launch", "cutter", "whaleboat", "gig", "cutter", "dinghy", "dinghy"], "rafts": 6},
+      "treaty": {"boats": ["motor_launch", "launch", "motor_launch", "motor_boat", "whaleboat", "gig", "dinghy"], "rafts": 6},
+      "wwii": {"boats": ["motor_launch", "motor_boat"], "raft": "basket", "rafts": 14, "raft_colour": "#8f8a78"}
+    },
+    "kure": {
+      "*": {"hoist": "derrick", "stow": "line", "covered": 0.45, "timber": "#a59571", "canvas": "#a89c7c", "mouth": "#4a201b", "cowl": "bell", "intake": "pods", "house": "round", "raft": "bundle", "raft_colour": "#a08c5f", "mantlets": true},
+      "great_war": {"boats": ["picket", "picket", "launch", "launch", "cutter", "cutter", "whaler", "whaler", "dinghy"], "rafts": 2},
+      "wwii": {"boats": ["motor_launch", "launch", "motor_boat", "cutter", "cutter", "whaler"], "rafts": 4}
+    },
+    "toulon": {
+      "*": {"hoist": "cranes", "stow": "line", "covered": 0.35, "timber": "#7d6b50", "canvas": "#a3a49c", "mouth": "#20252b", "cowl": "scoop", "intake": "mesh", "house": "vault", "raft": "float", "raft_colour": "#a49b83", "sea_boat": "whaler"},
+      "victorian": {"boats": ["picket", "launch", "pinnace", "pinnace", "whaler", "whaler", "gig", "dinghy"]},
+      "great_war": {"boats": ["picket", "launch", "pinnace", "pinnace", "whaler", "whaler", "gig", "dinghy"], "rafts": 0},
+      "wwii": {"boats": ["motor_boat", "motor_launch", "pinnace", "whaler"]}
+    },
+    "la_spezia": {
+      "*": {"hoist": "cranes", "stow": "abreast", "covered": 0.3, "timber": "#8a7052", "canvas": "#b5ab91", "mouth": "#7d3a20", "cowl": "scoop", "intake": "louvre", "house": "vault", "raft": "carley", "raft_colour": "#b3a88c"},
+      "great_war": {"boats": ["barge", "picket", "launch", "pinnace", "cutter", "gig", "gig", "dinghy"], "rafts": 0},
+      "wwii": {"boats": ["barge", "motor_launch", "motor_boat", "gig"], "rafts": 10}
+    },
+    "kronstadt": {
+      "*": {"hoist": "cranes", "stow": "line", "covered": 0.6, "timber": "#6f6148", "canvas": "#7b7b69", "mouth": "#33402f", "cowl": "bell", "intake": "mesh", "house": "box", "raft": "float", "raft_colour": "#8c8468", "sea_boat": "cutter"},
+      "great_war": {"boats": ["barge", "launch", "picket", "pinnace", "cutter", "cutter", "whaler", "gig"], "rafts": 0}
+    },
+    "pola": {
+      "*": {"hoist": "cranes", "stow": "line", "covered": 0.5, "timber": "#8b775a", "canvas": "#8f8d74", "mouth": "#5d2f1c", "cowl": "pilz", "house": "octagon", "raft": "float", "raft_colour": "#a39670"},
+      "great_war": {"boats": ["picket", "picket", "launch", "pinnace", "cutter", "gig", "gig", "dinghy"], "rafts": 0}
+    },
+    "tersane": {
+      "*": {"hoist": "derrick", "stow": "abreast", "covered": 0.35, "timber": "#775843", "canvas": "#aa9d7b", "mouth": "#6e2a20", "cowl": "bell", "house": "octagon", "raft": "carley", "raft_colour": "#ab9f7e"},
+      "great_war": {"boats": ["launch", "picket", "gig", "gig", "cutter", "cutter", "dinghy"], "rafts": 2}
+    },
+    "ferrol": {
+      "*": {"hoist": "derrick", "stow": "line", "covered": 0.35, "timber": "#856c4c", "canvas": "#b2a98f", "mouth": "#7a2f20", "cowl": "scoop", "house": "round", "raft": "carley", "raft_colour": "#ada286"},
+      "great_war": {"boats": ["picket", "launch", "pinnace", "cutter", "cutter", "gig", "dinghy"], "rafts": 0}
+    },
+    "karlskrona": {
+      "*": {"hoist": "cranes", "stow": "line", "covered": 0.7, "timber": "#977c54", "canvas": "#878a80", "mouth": "#24282a", "cowl": "pilz", "intake": "pods", "house": "round", "nets": false, "raft": "float", "raft_colour": "#a3956c"},
+      "great_war": {"boats": ["picket", "launch", "barge", "gig", "cutter", "dinghy"], "rafts": 0}
+    },
+    "suomenlinna": {
+      "*": {"hoist": "cranes", "stow": "line", "covered": 0.45, "timber": "#5f4c36", "canvas": "#8d9086", "mouth": "#22282c", "cowl": "bell", "intake": "pods", "house": "box", "nets": false, "raft": "bundle", "raft_colour": "#8a7450", "sea_boat": "whaleboat"},
+      "great_war": {"boats": ["motor_boat", "pinnace", "whaleboat", "gig", "dinghy"], "rafts": 2},
+      "treaty": {"boats": ["motor_boat", "barge", "pinnace", "whaleboat", "dinghy"]}
+    },
+    "weihaiwei": {
+      "*": {"hoist": "derrick", "stow": "abreast", "covered": 0.4, "timber": "#805c40", "canvas": "#a3977c", "mouth": "#6b231b", "cowl": "bell", "house": "vault", "raft": "bundle", "raft_colour": "#a58d58"},
+      "great_war": {"boats": ["picket", "launch", "pinnace", "cutter", "gig", "gig", "dinghy"], "rafts": 2}
+    }
+  },
   // A style's own kits by era ("*": the rest)
   "style_gear": {
     "merchant": {"*": "merchant", "wwii": "merchant_late", "cold_war": "merchant_late"}

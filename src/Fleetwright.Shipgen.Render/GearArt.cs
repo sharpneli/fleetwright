@@ -2,10 +2,11 @@ namespace Fleetwright.Shipgen.Render;
 
 /// <summary>How each piece of deck gear (<see cref="GearPlan"/>) is drawn: as solids with their own heights, like every
 /// part of the ship, in its own frame (u along it, v to its right) turned into the ship's.</summary>
-public sealed class GearArt(Painter P, Parts parts)
+public sealed class GearArt(Painter P, Parts parts, GearPlan.Kit kit)
 {
     readonly string paint = P.Level(1), light = P.Level(2), dark = Painter.Shade(P.Level(1), 0.62), iron = P.C("fitting");
-    const string Black = "#0b0c0d", Glass = "#26343b", Timber = "#86755a", TimberDark = "#53463a", Rope = "#57503f", Canvas = "#8d897b", Cork = "#a0997f";
+    readonly string Timber = kit.Timber, TimberDark = Painter.Shade(kit.Timber, 0.62), Canvas = kit.Canvas;   // the navy's wood and cloth
+    const string Black = "#0b0c0d", Glass = "#26343b", Rope = "#57503f";
 
     double x, y, cos, sin, z;       // the piece's frame
     List<Node> o = [];
@@ -61,7 +62,7 @@ public sealed class GearArt(Painter P, Parts parts)
         double h = it.N;
         double lay = it.Kind switch
         {
-            "derrick" => h + 0.3, "boat_crane" => it.H + 0.3, "davits" => 3.2, "net" or "cable" or "scuttle" or "manhole" or "grating" => 0.3, "cowl" or "house" or "intake" => Math.Max(h, 2), _ => 1.3,
+            "derrick" => h + 0.3, "boat_crane" => it.H + 0.3, "davits" => 3.2, "net" or "cable" or "scuttle" or "manhole" or "grating" => 0.3, "cowl" or "house" or "intake" => Math.Max(h, 2), "mantlet" => 0.6, _ => 1.3 + (it.H > 0 ? 0.6 : 0),
         };
         o = parts.At(z + lay);
         double L = it.L, W = it.W;
@@ -79,10 +80,7 @@ public sealed class GearArt(Painter P, Parts parts)
                     o.Add(new LineNode(At(u, -W / 2 + 0.12).X, At(u, -W / 2 + 0.12).Y, At(u, W / 2 - 0.12).X, At(u, W / 2 - 0.12).Y).Stroke(iron, 0.09).Plateau(z + 0.26));
                 break;
             case "intake":
-                Box(0, 0, L, W, h, paint, 0.14);
-                Box(0, 0, L - 0.5, W - 0.5, h - 0.2, dark, 0.03);
-                for (double u = -L / 2 + 0.45; u < L / 2 - 0.35; u += 0.42)
-                    Box(u, 0, 0.2, W - 0.5, h - 0.02, paint, 0.05);
+                Intake(L, W, h);
                 break;
             case "skylight": Skylight(L, W, h); break;
             case "hatch_plate":
@@ -195,7 +193,12 @@ public sealed class GearArt(Painter P, Parts parts)
                 for (double u = -L / 2 + 0.25; u < L / 2 - 0.1; u += 0.36)
                     Box(u, 0, 0.2, W - 0.2, 0.42, Timber, 0.02);
                 break;
-            case "carley": Carley(L, W, (int)h); break;
+            case "carley": Raft(L, W, (int)h); break;
+            case "mantlet":
+                Bar(-L / 2, 0, L / 2, 0, 0.24, 0.55, Canvas);
+                for (double u = -L / 2 + 0.3; u < L / 2; u += 0.7)
+                    o.Add(new LineNode(At(u, -0.24).X, At(u, -0.24).Y, At(u, 0.24).X, At(u, 0.24).Y).Stroke(Painter.Shade(Canvas, 0.6), 0.08));
+                break;
             case "canister":
                 Box(0, 0, L, W * 0.5, 0.35, dark);
                 for (int i = 0; i < (int)h; i++)
@@ -211,12 +214,28 @@ public sealed class GearArt(Painter P, Parts parts)
     /// <summary>A cowl ventilator: its trunk, and the bell turned to face the wind, the mouth dark and red inside.</summary>
     void Cowl(double r, double h, double face)
     {
+        double f = face < 0 ? -1 : 1;
+        if (kit.Cowl == "pilz")   // a broad mushroom, its rim standing clear of the trunk
+        {
+            Drum(0, 0, r * 0.7, h * 0.55, dark);
+            Drum(0, 0, r, h * 0.8, paint, 0.12);
+            Dome(0, 0, r * 0.78, h * 0.8 + 0.25, 0.28, light);
+            Drum(0, 0, r * 0.2, h * 0.8 + 0.4, dark);
+            return;
+        }
+        if (kit.Cowl == "scoop")   // a square trunk, its hood sloping up to a square mouth
+        {
+            Box(-f * 0.25 * r, 0, 1.1 * r, 1.3 * r, h * 0.8, paint, 0.1);
+            Box(f * 0.2 * r, 0, 1.3 * r, 1.75 * r, h, light, 0.2);
+            Box(f * 0.68 * r, 0, 0.34 * r, 1.45 * r, h - 0.3, kit.Mouth, 0.02);
+            Box(f * 0.6 * r, 0, 0.18 * r, 1.2 * r, h - 0.7, Black, 0.02);
+            return;
+        }
         Drum(0, 0, r * 0.62, h * 0.5, dark);
         var c = At(0, 0);
-        double f = face < 0 ? -1 : 1;
         o.Add(new CircleNode(c.X, c.Y, r * 0.86).Fill(light).Profile(Relief.Dome(c.X, c.Y, r * 0.86, r * 0.86, z + h, r)));
         o.Add(new PathNode(PathData.Poly(Oval(f * 0.42 * r, 0, r * 0.5, r))).Fill(light).Plateau(z + h - 0.1).Bevel(0.12, 0.15));
-        o.Add(new PathNode(PathData.Poly(Oval(f * 0.5 * r, 0, r * 0.36, r * 0.82))).Fill("#5a2c24").Plateau(z + h - 0.35));
+        o.Add(new PathNode(PathData.Poly(Oval(f * 0.5 * r, 0, r * 0.36, r * 0.82))).Fill(kit.Mouth).Plateau(z + h - 0.35));
         o.Add(new PathNode(PathData.Poly(Oval(f * 0.4 * r, 0, r * 0.24, r * 0.6))).Fill(Black).Plateau(z + h - 0.7));
     }
 
@@ -242,8 +261,30 @@ public sealed class GearArt(Painter P, Parts parts)
 
     void House(double L, double W, double h, int kind)
     {
-        o.Add(new PathNode(Poly(Rect(0, 0, L, W))).Fill(P.RoofDeck(1)).Plateau(z + h).Bevel(0.1, 0.1).Finish(Finish.Roof));
-        P.Rail(o, Poly(Rect(0, 0, L - 0.2, W - 0.2)), 1.8);
+        double c = 0.28 * W;
+        PathData Plan(double by) => kit.House switch
+        {
+            "round" => PathData.Poly(Geometry.RrectPolygon(-L / 2 + by, -W / 2 + by, L / 2 - by, W / 2 - by, 0.42 * W, 0.42 * W).Select(p => At(p.X, p.Y))),
+            "octagon" => Poly([(-L / 2 + c, -W / 2 + by), (L / 2 - c, -W / 2 + by), (L / 2 - by, -W / 2 + c), (L / 2 - by, W / 2 - c), (L / 2 - c, W / 2 - by), (-L / 2 + c, W / 2 - by),
+                (-L / 2 + by, W / 2 - c), (-L / 2 + by, -W / 2 + c)]),
+            _ => Poly(Rect(0, 0, L - 2 * by, W - 2 * by)),
+        };
+        if (kit.House == "vault")   // a cambered roof, ribbed
+        {
+            Box(0, 0, L, W, h - 0.35, paint, 0.1);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Slope([(-L / 2 + 0.1, 0), (L / 2 - 0.1, 0), (L / 2 - 0.1, s * 0.25 * W), (-L / 2 + 0.1, s * 0.25 * W)], 0, h, s * 0.25 * W, h - 0.08, P.RoofDeck(1));
+                Slope([(-L / 2 + 0.1, s * 0.25 * W), (L / 2 - 0.1, s * 0.25 * W), (L / 2 - 0.1, s * (W / 2 - 0.1)), (-L / 2 + 0.1, s * (W / 2 - 0.1))], s * 0.25 * W, h - 0.08, s * W / 2, h - 0.34, P.RoofDeck(1));
+            }
+            for (double u = -L / 2 + 0.9; u < L / 2 - 0.4; u += 1.0)
+                Flat(u, 0, 0.07, W - 0.2, dark, 0.6);
+        }
+        else
+        {
+            o.Add(new PathNode(Plan(0)).Fill(P.RoofDeck(1)).Plateau(z + h).Bevel(0.1, 0.1).Finish(Finish.Roof));
+            P.Rail(o, Plan(0.1), 1.8);
+        }
         double top = z;
         z += h;
         bool steel = kind >= 3;
@@ -271,6 +312,77 @@ public sealed class GearArt(Painter P, Parts parts)
         z = top;
     }
 
+    /// <summary>An air intake: louvres, a wire mesh over its mouth, or a row of domed heads on a trunk.</summary>
+    void Intake(double L, double W, double h)
+    {
+        if (kit.Intake == "pods")
+        {
+            Box(0, 0, L, 0.62 * W, h * 0.6, paint, 0.12);
+            int n = Math.Max(2, (int)(L / (0.95 * W)));
+            for (int i = 0; i < n; i++)
+            {
+                double u = (i - (n - 1) / 2.0) * L / n, r = Math.Min(0.46 * W, 0.44 * L / n);
+                Drum(u, 0, r, h * 0.85, paint, 0.08);
+                Dome(u, 0, r * 0.85, h, 0.3, light);
+            }
+            return;
+        }
+        Box(0, 0, L, W, h, paint, 0.14);
+        if (kit.Intake == "mesh")
+        {
+            Box(0, 0, L - 0.4, W - 0.4, h - 0.3, Black, 0.02);
+            for (double u = -L / 2 + 0.2; u < L / 2 - 0.1; u += 0.5)
+                Box(u, 0, 0.09, W - 0.4, h - 0.05, iron, 0.02);
+            for (double v = -W / 2 + 0.55; v < W / 2 - 0.3; v += 0.5)
+                Box(0, v, L - 0.4, 0.09, h - 0.05, iron, 0.02);
+            return;
+        }
+        Box(0, 0, L - 0.5, W - 0.5, h - 0.2, dark, 0.03);
+        for (double u = -L / 2 + 0.45; u < L / 2 - 0.35; u += 0.42)
+            Box(u, 0, 0.2, W - 0.5, h - 0.02, paint, 0.05);
+    }
+
+    void Raft(double L, double W, int stack)
+    {
+        string col = kit.RaftColour;
+        switch (kit.Raft)
+        {
+            case "basket":   // a float net heaped in its basket
+                Box(0, 0, L, W, 0.9, paint, 0.05);
+                Box(0, 0, L - 0.24, W - 0.24, 0.75, dark, 0.02);
+                for (int i = 0; i < (int)(L * W * 1.6); i++)
+                {
+                    double t = i * 2.399, q = Math.Sqrt((i + 0.5) / (int)(L * W * 1.6));
+                    Dome(q * Math.Cos(t) * (L / 2 - 0.4), q * Math.Sin(t) * (W / 2 - 0.35), 0.24, 1.0, 0.2, i % 3 == 0 ? Painter.Shade(col, 0.8) : col);
+                }
+                break;
+            case "bundle":   // spars and bamboo lashed together
+                for (int layer = 0; layer < 2; layer++)
+                    for (double v = -W / 2 + 0.2 + 0.12 * layer; v < W / 2 - 0.1; v += 0.26)
+                        Bar(-L / 2 + 0.15 + 0.2 * layer, v, L / 2 - 0.15 - 0.1 * layer, v, 0.12, 0.4 + 0.2 * layer, layer == 0 ? Painter.Shade(col, 0.75) : col);
+                foreach (double u in new[] { -0.3, 0, 0.3 })
+                    Flat(u * L, 0, 0.13, W - 0.3, Rope);
+                break;
+            case "float":   // copper tanks in a square frame round a slatted floor
+                for (int i = 0; i < stack; i++)
+                {
+                    double top = 0.45 + 0.4 * i, t = 0.2 * W, sh = 0.1 * i;
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        Box(sh, s * (W - t) / 2 + sh, L, t, top, col, 0.1);
+                        Box(s * (L - t) / 2 + sh, sh, t, W - 2 * t, top, col, 0.1);
+                    }
+                    for (double u = -L / 2 + t + 0.15; u < L / 2 - t; u += 0.3)
+                        Box(u + sh, sh, 0.17, W - 2 * t, top - 0.25, Timber, 0.02);
+                    foreach (double u in new[] { -0.25, 0.25 })
+                        foreach (int s in new[] { -1, 1 })
+                            Flat(u * L + sh, s * (W - t) / 2 + sh, 0.08, t, dark);
+                }
+                break;
+            default: Carley(L, W, stack); break;
+        }
+    }
+
     void Carley(double L, double W, int stack)
     {
         double r = W * 0.17, z0 = z;
@@ -278,7 +390,7 @@ public sealed class GearArt(Painter P, Parts parts)
         {
             double sh = i * 0.14, top = 0.55 + 0.45 * i;
             PathData Ring(double by) => PathData.Poly(Geometry.RrectPolygon(-L / 2 + by, -W / 2 + by, L / 2 - by, W / 2 - by, W / 2 - by, W / 2 - by).Select(p => At(p.X + sh, p.Y + sh)));
-            o.Add(new PathNode(Ring(0)).Fill(Cork).Mat("float").Plateau(z + top).Bevel(r, r * 0.9));
+            o.Add(new PathNode(Ring(0)).Fill(kit.RaftColour).Mat("float").Plateau(z + top).Bevel(r, r * 0.9));
             o.Add(new PathNode(Ring(2 * r)).Fill(TimberDark).Plateau(z + top - 0.35));
             for (double u = -L / 2 + 2.6 * r; u < L / 2 - 2.2 * r; u += 0.34)
                 o.Add(new LineNode(At(u + sh, -W / 2 + 2 * r + sh).X, At(u + sh, -W / 2 + 2 * r + sh).Y, At(u + sh, W / 2 - 2 * r + sh).X, At(u + sh, W / 2 - 2 * r + sh).Y).Stroke(Timber, 0.14));
@@ -362,13 +474,13 @@ public sealed class GearArt(Painter P, Parts parts)
     {
         double L = it.L, W = it.W, c = it.N;   // c: how high the chocks hold her keel
         bool covered = it.M > 0;
-        double transom = it.Kind switch { "whaler" or "lifeboat" => 0, "gig" => 0.35, "dinghy" => 0.7, "launch" => 0.72, "motor_boat" => 0.78, "motor_launch" => 0.7, "whaleboat" => 0, _ => 0.6 };
-        double side = c + it.Kind switch { "picket" => 1.35, "launch" or "motor_launch" => 1.3, "motor_boat" or "pinnace" => 1.15, "gig" or "whaler" or "dinghy" => 0.75, _ => 0.95 };
+        double transom = it.Kind switch { "whaler" or "lifeboat" => 0, "gig" => 0.35, "dinghy" => 0.7, "launch" => 0.72, "motor_boat" => 0.78, "barge" => 0.72, "motor_launch" => 0.7, "whaleboat" => 0, _ => 0.6 };
+        double side = c + it.Kind switch { "picket" => 1.35, "launch" or "motor_launch" => 1.3, "motor_boat" or "pinnace" or "barge" => 1.15, "gig" or "whaler" or "dinghy" => 0.75, _ => 0.95 };
         string hull = P.C("boat"), inside = Timber;
-        foreach (double u in new[] { -0.27, 0.27 })   // chocks
+        foreach (double u in it.H > 0 ? [] : new[] { -0.27, 0.27 })   // chocks
             Box(u * L, 0, 0.28, W + 0.3, c + 0.25, TimberDark, 0.03);
         o.Add(new PathNode(Hull(L, W, transom)).Fill(hull).Plateau(z + side).Bevel(0.16, 0.35));
-        if (covered && it.Kind is not ("picket" or "motor_launch" or "motor_boat"))   // canvas laced over a ridge spar
+        if (covered && it.Kind is not ("picket" or "motor_launch" or "motor_boat" or "barge"))   // canvas laced over a ridge spar
         {
             var a = At(0, 0);
             foreach (int s in new[] { -1, 1 })
@@ -383,7 +495,7 @@ public sealed class GearArt(Painter P, Parts parts)
                     .Stroke(Painter.Shade(Canvas, 0.78), 0.06));
             return;
         }
-        if (it.Kind is "picket" or "motor_launch" or "motor_boat")
+        if (it.Kind is "picket" or "motor_launch" or "motor_boat" or "barge")
         {
             Decked(it.Kind, L, W, transom, side);
             return;
@@ -409,7 +521,7 @@ public sealed class GearArt(Painter P, Parts parts)
     void Decked(string kind, double L, double W, double transom, double side)
     {
         string cabin = light;
-        o.Add(new PathNode(Hull(L, W, transom, 0.12)).Fill(kind == "picket" ? Painter.Shade(Timber, 0.95) : P.C("boat")).Plateau(z + side));
+        o.Add(new PathNode(Hull(L, W, transom, 0.12)).Fill(kind is "picket" or "barge" ? Painter.Shade(Timber, 0.95) : P.C("boat")).Plateau(z + side));
         if (kind == "picket")   // a steam picket boat: gun forward, the wheel, boiler and funnel, the cabin's canopy aft
         {
             Drum(0.33 * L, 0, 0.32, side + 0.12, dark);
@@ -430,6 +542,17 @@ public sealed class GearArt(Painter P, Parts parts)
             Box(0.24 * L, 0, 0.2 * L, W * 0.62, side + 0.8, cabin, 0.2);
             Flat(0.35 * L, 0, 0.1, W * 0.5, Glass);
             Box(-0.3 * L, 0, 0.22 * L, W * 0.68, side + 0.8, cabin, 0.2);
+        }
+        else if (kind == "barge")   // the admiral's: varnished decks, a long cabin with windows, brass
+        {
+            Box(-0.06 * L, 0, 0.42 * L, W * 0.62, side + 0.75, cabin, 0.22);
+            foreach (int s in new[] { -1, 1 })
+                for (double u = -0.24 * L; u < 0.14 * L; u += 0.9)
+                    Flat(u, s * 0.27 * W, 0.6, 0.1, Glass);
+            Drum(0.18 * L, 0, 0.13, side + 0.6, P.Or("brass", "#a88c4e"));
+            o.Add(new PathNode(Hull(L, W, transom, 0.45, -0.9, -0.62)).Fill(TimberDark).Plateau(z + side - 0.45));
+            Flat(0.33 * L, 0, 0.26 * L, 0.06, TimberDark, 0.7);
+            Drum(0.42 * L, 0, 0.14, side + 0.12, P.Or("brass", "#a88c4e"));
         }
         else   // a fast motor boat: long foredeck, a windscreen, the cuddy, the cockpit
         {

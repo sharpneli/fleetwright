@@ -237,7 +237,7 @@ public static class HullArt
         var finish = FinishOf(wood ? sh.WoodFinish : sh.SteelFinish, wood ? Finish.Planks : Finish.Plates);
         // a deck: a steel waterway round it at the hull's edge, a margin plank, then what it is laid with
         var deckD = Painter.HullPath(hull, inset: inset);
-        var kit = GearPlan.KitOf(sh.Gear);
+        var kit = GearPlan.KitOf(sh.Gear, sh.Navy);
         bool guard = v.FlightDeck == null && kit != null && (sh.RoofRails ?? true);
         void Deck(List<Node> o, PathData edge, PathData d, PathData margin, double z)
         {
@@ -380,9 +380,12 @@ public static class HullArt
             if (kit != null && sb.Director == null)
                 P.RoofFinish(o, sb, sb.Open ? 0 : roofPlanks, (sh.RoofRails ?? true) && !sb.Open, P.C("wood"), FinishOf(sh.WoodFinish, Finish.Planks));
         }
-        var art = new GearArt(P, parts);
-        foreach (var it in gear)
-            art.Draw(it);
+        if (kit != null)
+        {
+            var art = new GearArt(P, parts, kit);
+            foreach (var it in gear)
+                art.Draw(it);
+        }
         foreach (var ft in spec.Fittings ?? [])
             P.Fitting(parts.At(v.FloorAt(ft.X, ft.Y)), ft);
         foreach (var a in v.AaMounts)

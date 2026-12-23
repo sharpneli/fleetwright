@@ -325,7 +325,7 @@ Rules:
 - **Broken symmetry** (user: the eye is extremely sensitive to it): only what a real ship pairs is paired (vents at a funnel, sea
   boats, cranes, floats). Stowed boats, deckhouses, hatches, winches and lockers stand to one side or the other.
 - **Era and navy choose.** Eras: cowls, nets and coal, wooden boats (to 1920); mushroom vents (treaty); trunks, floats,
-  lockers, cable, motor boats (WWII); raft canisters (after). Navies: derrick or cranes so far.
+  lockers, cable, motor boats (WWII); raft canisters (after). Navies: R6b.
 - **Great War ships are busy amidships, later ones cleaner** (user: a fair start; Iowa's first mockup was a bit too busy, so
   `busy` and the floats and lockers of the WWII kit came down).
 
@@ -337,9 +337,19 @@ Steps:
   its art takes about 30 s of thread time against 23: more to place, draw and bake. The random order of a row of boats
   was first drawn inside a LINQ sort, which the CLI (built for AOT, LINQ for size) ran differently from the game: chance is
   drawn in plain loops.
-- **R6b. Navies**: boat outfits and colours, vents, how boats are hoisted, house shapes.
-- **R6c. The others**: merchants' own gear beyond their vents and lifeboats, the smallest craft, carriers' edges. The layout's own pair of boats (`Dressing.Boats`) is no longer drawn from above, but still takes room there and
-  shows on the card's profile: the profile should take the same boats.
+- **R6b. Navies.** Done 2026-12-23 (`img/r6b-navies.jpg`, one Great War hull in eight navies' looks; `img/r6b-wwii.jpg`, Bismarck
+  in four): `navy_gear` in looks.jsonc, a few lines a navy laid over the era's kit. It sets the boats and how they are stowed
+  (abreast, two wide in line, or nested one in another), derrick or cranes, the share under canvas, the colours of wood, canvas
+  and cowl mouths, the form of cowls (bell, square scoop, broad mushroom), intakes, deckhouses and rafts, nets or none, and
+  rolled hammocks round Kure's bridges. Impressions of each navy, not researched ship by ship. Cranes now stand by the ship's
+  sides, each jib over its own side's boats and clear of guns, funnels and masts.
+- **R6c. Casemate batteries** (user, next): a visual change to them. Today a casemate gun is a half dome stuck on the side with its
+  barrel, the same in every navy, and the deck above it says nothing of the battery below. Reference pictures first.
+- **R6d. The ship card as an aerial photograph** (user, after the casemates): the card's shot from above a faux black and white
+  aerial photo (decision 5). The profile beside it stays inked.
+- **R6e. The others**: merchants' own gear beyond their vents and lifeboats, the smallest craft, carriers' edges. The layout's own
+  pair of boats (`Dressing.Boats`) is no longer drawn from above on warships, but still takes room there and shows on the card's
+  profile: the profile should take the same boats.
 - **Later**: a say in the designer (how much, which boats), once the defaults look right (user).
 
 **R7. The rest of the fleet.** Flight decks and their markings, merchants and their hatches, awnings, recognition

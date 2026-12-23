@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
 
 namespace Fleetwright.Shipgen.Render;
 
@@ -10,30 +11,76 @@ public sealed class GearPlan
 {
     /// <summary>A piece: L along its own axis, turned Deg clockwise from ahead, on a surface Floor metres above the
     /// waterline. Side is which way outboard is (-1 port, 1 starboard, 0 on the centreline); N and M are the kind's own;
-    /// H is a crane jib's height over its floor.</summary>
+    /// H is a crane jib's height over its floor, and
+    /// 1 for a boat stowed in another.</summary>
     public sealed record Item(string Kind, double X, double Y, double L, double W, double Deg, double Floor, int Side = 0, double N = 0, double M = 0, double H = 0);
 
-    /// <summary>What a kit's ships carry (gear_kits in looks.jsonc, where each value is explained).</summary>
+    /// <summary>What a kit's ships carry, and how their navy makes it (gear_kits and navy_gear in looks.jsonc, where each value
+    /// is explained).</summary>
     public sealed record Kit(string Vents, bool Coal, bool Nets, string[] Boats, int SeaBoats, string SeaBoat, string Raft, double Rafts, bool Cable,
-        int Lockers, double Busy, double RoofPlanks);
-
-    static readonly Dictionary<string, Kit> Kits = Looks.GearKits.ToDictionary(k => k.Key, k =>
+        int Lockers, double Busy, double RoofPlanks)
     {
-        var t = k.Value!.AsObject();
-        double Num(string key) => (double?)t[key] ?? 0;
-        return new Kit((string)t["vents"]!, (bool?)t["coal"] ?? false, (bool?)t["nets"] ?? false, [.. (t["boats"]?.AsArray() ?? []).Select(b => (string)b!)],
-            (int)Num("sea_boats"), (string?)t["sea_boat"] ?? "whaler", (string?)t["raft"] ?? "", Num("rafts"), (bool?)t["cable"] ?? false,
-            (int)Num("lockers"), Num("busy"), Num("roof_planks"));
-    }, StringComparer.Ordinal);
+        public string? Hoist { get; init; }
+        public string Stow { get; init; } = "abreast";
+        public double Covered { get; init; }
+        public string Timber { get; init; } = "";
+        public string Canvas { get; init; } = "";
+        public string Mouth { get; init; } = "";
+        public string Cowl { get; init; } = "";
+        public string Intake { get; init; } = "";
+        public string House { get; init; } = "";
+        public string RaftColour { get; init; } = "";
+        public bool Mantlets { get; init; }
+    }
 
-    public static IEnumerable<string> KitNames => Kits.Keys;
-    public static Kit? KitOf(string? name) => name is null or "none" ? null : Kits[name];
+    static Kit Read(JsonObject t)
+    {
+        double Num(string key, double other = 0) => (double?)t[key] ?? other;
+        bool Is(string key) => (bool?)t[key] ?? false;
+        string Text(string key, string other) => (string?)t[key] ?? other;
+        return new Kit(Text("vents", "cowl"), Is("coal"), Is("nets"), [.. (t["boats"]?.AsArray() ?? []).Select(b => (string)b!)],
+            (int)Num("sea_boats"), Text("sea_boat", "whaler"), Text("raft", "carley"), Num("rafts"), Is("cable"), (int)Num("lockers"), Num("busy"),
+            Num("roof_planks"))
+        {
+            Hoist = (string?)t["hoist"], Stow = Text("stow", "abreast"), Covered = Num("covered", 0.3), Timber = Text("timber", "#86755a"),
+            Canvas = Text("canvas", "#8d897b"), Mouth = Text("mouth", "#5a2c24"), Cowl = Text("cowl", "bell"), Intake = Text("intake", "louvre"),
+            House = Text("house", "box"), RaftColour = Text("raft_colour", "#a0997f"), Mantlets = Is("mantlets"),
+        };
+    }
+
+    /// <summary>Every kit by name and navy ("" for a navy with nothing of its own, and for the styles' kits, which are no navy's).</summary>
+    static readonly Dictionary<(string Kit, string Navy), Kit> Kits = All();
+
+    static Dictionary<(string, string), Kit> All()
+    {
+        var all = new Dictionary<(string, string), Kit>();
+        foreach (var (name, k) in Looks.GearKits)
+        {
+            all[(name, "")] = Read(k!.AsObject());
+            foreach (var (navy, own) in Looks.NavyGear)
+                if (!name.StartsWith("merchant", StringComparison.Ordinal))
+                {
+                    var t = k.DeepClone().AsObject();
+                    foreach (var part in new[] { own!["*"], own[name] })
+                        foreach (var (key, value) in part?.AsObject() ?? [])
+                            if (name != "cold_war" || key != "raft" && key != "raft_colour")   // by then every navy's come in canisters
+                                t[key] = value?.DeepClone();
+                    all[(name, navy)] = Read(t);
+                }
+        }
+        return all;
+    }
+
+    public static IEnumerable<string> KitNames => Kits.Keys.Select(k => k.Kit).Distinct();
+    public static IEnumerable<string> Navies => Kits.Keys.Select(k => k.Navy).Distinct();
+    public static Kit? KitOf(string? name, string? navy) => name is null or "none" ? null
+        : Kits.TryGetValue((name, navy ?? ""), out var k) ? k : Kits[(name, "")];
 
     /// <summary>Length and beam, metres.</summary>
     public static readonly Dictionary<string, (double L, double W)> Boats = new(StringComparer.Ordinal)
     {
         ["picket"] = (15.2, 2.9), ["launch"] = (12.8, 3.4), ["pinnace"] = (11.0, 3.0), ["cutter"] = (9.7, 2.6), ["gig"] = (9.1, 1.7),
-        ["whaler"] = (8.2, 1.9), ["dinghy"] = (4.9, 1.6), ["motor_launch"] = (13.7, 3.4), ["motor_boat"] = (10.7, 2.9), ["whaleboat"] = (7.9, 2.3),
+        ["whaler"] = (8.2, 1.9), ["dinghy"] = (4.9, 1.6), ["motor_launch"] = (13.7, 3.4), ["motor_boat"] = (10.7, 2.9), ["whaleboat"] = (7.9, 2.3), ["barge"] = (12.2, 2.8),
     };
 
     const double C = 0.4;       // the ground's cells, metres
@@ -42,7 +89,6 @@ public sealed class GearPlan
     readonly TopView v;
     readonly Planform hull;
     readonly Kit kit;
-    readonly string navy;
     readonly ShipRng rng;
     readonly int nx, ny;
     readonly double x0, y0;
@@ -59,16 +105,16 @@ public sealed class GearPlan
     /// <summary>The gear on a ship in her look, seen from above; repeatable.</summary>
     public static List<Item> Of(TopView v, Planform deck, Shapes sh)
     {
-        if (KitOf(sh.Gear) is not { } kit)
+        if (KitOf(sh.Gear, sh.Navy) is not { } kit)
             return [];
-        var p = new GearPlan(v, deck, kit, sh.Gear!, sh.Navy ?? "generic");
+        var p = new GearPlan(v, deck, kit, sh.Gear!);
         p.Place();
         return p.items;
     }
 
-    GearPlan(TopView v, Planform deck, Kit kit, string era, string navy)
+    GearPlan(TopView v, Planform deck, Kit kit, string era)
     {
-        (this.v, hull, this.kit, this.navy) = (v, deck, kit, navy);
+        (this.v, hull, this.kit) = (v, deck, kit);
         rng = new ShipRng($"{v.Id}/gear/{era}");
         capital = Math.Clamp((hull.L - 60) / 110, 0, 1);
         (x0, y0) = (hull.X0, -hull.B / 2 - 0.4);
@@ -359,6 +405,8 @@ public sealed class GearPlan
         DeckEdge(aft, fore);
         Walls_(aft, fore);
         Stations(aft, fore);
+        if (kit.Mantlets)
+            Mantlets();
     }
 
     /// <summary>Round each funnel, over its boilers: cowls at its corners, or intakes along its sides.</summary>
@@ -407,8 +455,8 @@ public sealed class GearPlan
         if (count == 0)
             return;
         var boats = kit.Boats.Take(count).Where(b => hull.B > 14 || Boats[b].L < 11).ToList();
-        // the hoist: a mast's derrick (most navies), or a pair of cranes abreast the after funnel (Germany, America)
-        bool cranes = navy is "kiel" or "brooklyn" or "karlskrona" or "suomenlinna" || kit.Vents == "trunk" || v.Masts.Count == 0;
+        // the hoist: a mast's derrick, or a pair of cranes abreast the after funnel; later masts carry no derricks
+        bool cranes = kit.Hoist == "cranes" || kit.Vents == "trunk" || v.Masts.Count == 0;
         // amidships, between the bridge's front and the after upperworks' end, clear of the end turrets
         double lo = Math.Max(aft + 6, v.Blocks.Select(b => b.X0).DefaultIfEmpty(aft).Min() - 4), hi = Math.Min(fore - 6, v.Blocks.Select(b => b.X1).DefaultIfEmpty(fore).Max());
         if (kit.Vents != "cowl")   // no room on the low roofs among the guns: on any broad one
@@ -419,7 +467,7 @@ public sealed class GearPlan
         bool first = true;
         while (boats.Count > 0)
         {
-            int take = Math.Min(boats.Count, first ? 4 : 3);
+            int take = Math.Min(boats.Count, kit.Stow == "line" ? 2 : first ? 4 : 3);
             Pt? at = null;
             double l = 0, w = 0;
             for (; take > 0 && at == null; take--)
@@ -450,9 +498,19 @@ public sealed class GearPlan
             {
                 var (bl, bw) = Boats[b];
                 double dx = rng.Uniform(-0.5, 0.5) * (l - bl) * 0.8;
-                items.Add(new Item(b, p.X + dx, y + bw / 2 + 0.2, bl, bw, rng.Random() < 0.12 ? 180 : 0, floor[Cell(p.X, p.Y)], 0, 0.55, rng.Random() < 0.3 ? 1 : 0));
+                items.Add(new Item(b, p.X + dx, y + bw / 2 + 0.2, bl, bw, rng.Random() < 0.12 ? 180 : 0, floor[Cell(p.X, p.Y)], 0, 0.55, rng.Random() < kit.Covered ? 1 : 0));
                 y += bw + 0.75;
                 boats.Remove(b);
+                if (kit.Stow != "nested" || items[^1].M > 0 || b is not ("launch" or "pinnace" or "cutter"))
+                    continue;
+                // the biggest that goes inside, on her thwarts
+                int inner = boats.FindIndex(o => !order.Contains(o) && Boats[o].L < bl - 1 && Boats[o].W < bw - 0.6);
+                if (inner >= 0)
+                {
+                    var (il, iw) = Boats[boats[inner]];
+                    items.Add(items[^1] with { Kind = boats[inner], L = il, W = iw, N = 1.15, M = 0, H = 1 });
+                    boats.RemoveAt(inner);
+                }
             }
             Take(p.X, p.Y, l, w);
             first = false;
@@ -466,11 +524,17 @@ public sealed class GearPlan
             .OrderBy(m => Math.Abs(m.X - mid)).FirstOrDefault();
         if (hoist == null)
         {
-            if (Best(1.7, 1.7, 4, lo, hi, mid - 7, 1, (x, y) => Math.Abs(x - mid + 7) + 0.6 * Math.Abs(y - 0.33 * hull.B) is var d && d < 25 ? d : Inf, true, low, (x, y) => Over(x, y, mid + 3, Math.Min(y, 4))) is { } p)
+            // a pair by the ship's sides, each jib laid over the middle of the nearest of its own side's boats
+            Pt Aim(double x, double y) => stowed.Where(i => i.Y * y > 0 && double.Hypot(i.X - x, i.Y - y) > 4).OrderBy(i => double.Hypot(i.X - x, i.Y - y))
+                .Select(i => new Pt(i.X, i.Y)).FirstOrDefault(new Pt(x + (mid > x ? 9 : -9), y));
+            if (Best(1.7, 1.7, 4, lo, hi, mid, 0.5, (x, y) => y < 0.17 * hull.B ? Inf : 0.5 * Math.Abs(x - mid) + Math.Abs(y - 0.33 * hull.B), true, low,
+                    (x, y) => Over(x, y, Aim(x, y)) || Over(x, -y, Aim(x, -y))) is { } p)
                 foreach (int side in new[] { -1, 1 })
                 {
-                    double tx = mid + 3, ty = side * Math.Min(p.Y, 4), a = Math.Atan2(ty - side * p.Y, tx - p.X) * 180 / Math.PI;
-                    Put("boat_crane", p.X, side * p.Y, 1.7, 1.7, n: a, m: Math.Clamp(double.Hypot(tx - p.X, ty - side * p.Y), 7, 12), h: over - floor[Cell(p.X, side * p.Y)]);
+                    double y = side * p.Y;
+                    var to = Aim(p.X, y);
+                    Put("boat_crane", p.X, y, 1.7, 1.7, n: Math.Atan2(to.Y - y, to.X - p.X) * 180 / Math.PI, m: Math.Clamp(double.Hypot(to.X - p.X, to.Y - y), 7, 12),
+                        h: over - floor[Cell(p.X, y)]);
                 }
         }
         else
@@ -488,9 +552,25 @@ public sealed class GearPlan
     bool Swept(double x, double y, double l, double w) => v.Mounts.Any(m => m.Kind == ComponentKind.Main && !m.Casemate
         && double.Hypot(Math.Max(0, Math.Abs(x - m.X) - l / 2), Math.Max(0, Math.Abs(y - m.Y) - w / 2)) < 1.25 * v.TurretTypes[m.Type].R + 1);
 
-    /// <summary>Whether a crane's jib from (x, y) toward (tx, ty) would lie over a mount.</summary>
-    bool Over(double x, double y, double tx, double ty) => v.Mounts.Any(m => !m.Casemate && Enumerable.Range(1, 6).Any(i =>
-        double.Hypot(x + (tx - x) * i / 6 - m.X, y + (ty - y) * i / 6 - Math.Abs(m.Y)) < v.TurretTypes[m.Type].R + 0.5));
+    /// <summary>Whether a crane's jib from (x, y) toward a point would lie over a mount, a funnel or a mast.</summary>
+    bool Over(double x, double y, Pt to)
+    {
+        double d = Math.Max(double.Hypot(to.X - x, to.Y - y), 0.1), reach = Math.Clamp(d, 7, 12);
+        for (double u = 1.5; u <= reach + 0.5; u += 0.7)
+        {
+            double px = x + (to.X - x) * u / d, py = y + (to.Y - y) * u / d;
+            foreach (var m in v.Mounts)
+                if (!m.Casemate && double.Hypot(px - m.X, py - m.Y) < v.TurretTypes[m.Type].R + 0.4)
+                    return true;
+            foreach (var f in v.Funnels)
+                if (Math.Abs(px - f.X) < f.L / 2 + 0.5 && Math.Abs(py - f.Y) < f.W / 2 + 0.5)
+                    return true;
+            foreach (var m in v.Masts)
+                if (double.Hypot(px - m.X, py - m.Y) < 1.6)
+                    return true;
+        }
+        return false;
+    }
 
     /// <summary>Over the engine rooms a long skylight with its ventilators; over boiler rooms with no funnel near, gratings.</summary>
     void Machinery(Func<short, bool> low)
@@ -724,6 +804,23 @@ public sealed class GearPlan
             if (Best(l, w, h, -0.42 * hull.L, 0.42 * hull.L, want, 0.12, (x, y) => y * side < 0 ? Inf : 0.12 * Math.Abs(x - want) + 4 * Math.Abs(Math.Min(WallAt(x, y - w / 2), WallAt(x, y + w / 2)) - 0.35)) is { } p
                 && Math.Min(WallAt(p.X, p.Y - w / 2), WallAt(p.X, p.Y + w / 2)) < 1.2)
                 Put(kind, p.X, p.Y, l, w, 0, h, gap: 0.3);
+        }
+    }
+
+    /// <summary>Hammocks rolled and lashed round the open bridges against splinters.</summary>
+    void Mantlets()
+    {
+        foreach (var b in v.Blocks.Where(b => b.Open))
+        {
+            double z = v.DeckM + b.Top;
+            for (int i = 0; i < b.Outline.Count; i++)
+            {
+                var (p, q) = (b.Outline[i], b.Outline[(i + 1) % b.Outline.Count]);
+                double dx = q.X - p.X, dy = q.Y - p.Y, l = double.Hypot(dx, dy);
+                if (l < 1.5 || Math.Abs(v.FloorAt((p.X + q.X) / 2, (p.Y + q.Y) / 2) - z) > 3)   // a corner's chamfer
+                    continue;
+                items.Add(new Item("mantlet", (p.X + q.X) / 2, (p.Y + q.Y) / 2, l - 0.5, 0.5, Math.Atan2(dy, dx) * 180 / Math.PI, z));
+            }
         }
     }
 

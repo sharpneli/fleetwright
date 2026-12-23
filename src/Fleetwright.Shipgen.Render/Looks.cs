@@ -33,6 +33,8 @@ public static class Looks
     static readonly JsonObject StyleGear = Obj(Data["style_gear"]);
     /// <summary>The deck gear's kits as written, by name (<see cref="GearPlan"/>).</summary>
     internal static readonly JsonObject GearKits = Obj(Data["gear_kits"]);
+    /// <summary>What each navy does its own way, by navy and era, over those.</summary>
+    internal static readonly JsonObject NavyGear = Obj(Data["navy_gear"]);
     static readonly JsonObject Ends = Obj(Data["hull_ends"]), StyleEnds = Obj(Data["style_hull_ends"]), Turrets = Obj(Data["turret_shapes"]);
     static readonly JsonObject StylePalettes = Obj(Data["style_palettes"]);
     static readonly JsonObject NavyTable = Obj(Data["navies"]);

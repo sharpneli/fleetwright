@@ -3,12 +3,12 @@ using Xunit.Abstractions;
 
 namespace Fleetwright.Shipgen.Tests;
 
-/// <summary>The deck gear (docs/visuals/sprite-rework.md, R6) stands clear: on every design with every kit no piece is in another,
+/// <summary>The deck gear (docs/visuals/sprite-rework.md, R6) stands clear: on every design with every kit, the navies in turn, no piece is in another,
 /// in a part of the ship, across a step or over the side, or in the way of a main gun.</summary>
 public class GearPlanTests(ITestOutputHelper log)
 {
     // held clear of the deck, or running along its very edge
-    static readonly HashSet<string> Loose = ["davits", "derrick", "lifeboat", "net", "cable"];
+    static readonly HashSet<string> Loose = ["davits", "derrick", "lifeboat", "net", "cable", "mantlet"];
 
     static List<Pt> Corners(GearPlan.Item it, double by)
     {
@@ -29,6 +29,8 @@ public class GearPlanTests(ITestOutputHelper log)
         return true;
     }
 
+    static uint Crc(string s) => s.Aggregate(17u, (h, c) => h * 31 + c);
+
     static double Tall(GearPlan.Item it) => it.Kind switch
     {
         "house" or "cowl" or "intake" or "vent_box" or "lockers" or "locker" => it.N,
@@ -41,6 +43,7 @@ public class GearPlanTests(ITestOutputHelper log)
     {
         var files = Directory.GetFiles(Paths.Shipgen("designs"), "*.json").Concat(Directory.GetFiles(Path.Combine(Paths.Root, "Content", "Scenarios", "Designs"), "*.json")).ToList();
         var probs = new List<string>();
+        var navies = GearPlan.Navies.ToList();
         int pieces = 0;
         long ticks = 0;
         Parallel.ForEach(files, file =>
@@ -50,15 +53,17 @@ public class GearPlanTests(ITestOutputHelper log)
             var v = HullShape.Of(TopView.Of(ship), Render.Looks.HullEnds(design, ship.Hitboxes.Beam));
             var sh = Render.Looks.Shapes(design);
             var mine = new List<string>();
+            int turn = (int)(Crc(design.Id ?? file) % navies.Count);
             foreach (var kit in GearPlan.KitNames)
             {
+                string navy = navies[turn++ % navies.Count];
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                var gear = GearPlan.Of(v, v.Deck, sh with { Gear = kit });
+                var gear = GearPlan.Of(v, v.Deck, sh with { Gear = kit, Navy = navy });
                 Interlocked.Add(ref ticks, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
-                Assert.Equal(gear, GearPlan.Of(v, v.Deck, sh with { Gear = kit }));
+                Assert.Equal(gear, GearPlan.Of(v, v.Deck, sh with { Gear = kit, Navy = navy }));
                 Interlocked.Add(ref pieces, gear.Count);
-                void Bad(GearPlan.Item it, string what) => mine.Add($"{Path.GetFileNameWithoutExtension(file)} {kit}: {it.Kind} at {it.X:0.0}, {it.Y:0.0} {what}");
-                var solid = gear.Where(g => !Loose.Contains(g.Kind)).Select(g => (It: g, At: Corners(g, 0.1))).ToList();
+                void Bad(GearPlan.Item it, string what) => mine.Add($"{Path.GetFileNameWithoutExtension(file)} {kit}/{navy}: {it.Kind} at {it.X:0.0}, {it.Y:0.0} {what}");
+                var solid = gear.Where(g => !Loose.Contains(g.Kind) && !(g.H > 0 && g.Kind != "boat_crane")).Select(g => (It: g, At: Corners(g, 0.1))).ToList();
                 foreach (var (it, at) in solid)
                 {
                     foreach (var p in Corners(it, 0.25).Append(new Pt(it.X, it.Y)))
