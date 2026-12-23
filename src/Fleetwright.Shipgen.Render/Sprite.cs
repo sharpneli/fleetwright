@@ -18,7 +18,7 @@ public sealed class ShipSprites
     public required SpriteMeta Meta;                // sprite.json
     public required Scene Hull;                     // its relief is the height map too (HeightMap)
     public required Dictionary<string, Scene> Turrets;
-    public required List<Clutter.Item> Clutter;
+    public required List<GearPlan.Item> Gear;
     public required Materials Materials;            // the look's (Looks.Materials), for the material layer
 
     public const string Orientation = "bow points +x (right); angles clockwise, 0 = ahead";
@@ -98,7 +98,7 @@ public sealed class ShipSprites
         };
         return new ShipSprites
         {
-            Meta = meta, Hull = hr.Scene, Turrets = turrets, Clutter = hr.Clutter, Materials = Looks.Materials(design),
+            Meta = meta, Hull = hr.Scene, Turrets = turrets, Gear = hr.Gear, Materials = Looks.Materials(design),
         };
     }
 }

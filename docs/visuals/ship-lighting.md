@@ -31,7 +31,7 @@ units where looks say otherwise.
 
 ## Where we are
 
-- The bake (`Fleetwright.Shipgen.Render`) draws display lists (`Scene`, from `HullArt`, `TurretArt`, `Clutter`,
+- The bake (`Fleetwright.Shipgen.Render`) draws display lists (`Scene`, from `HullArt`, `TurretArt`, `GearArt`,
   `Painter`), lowered to triangles (`Lower`) and stencil-then-covered in **flat colours** (`GpuBaker`,
   `shipbake.frag`). Per class: the hull RGBA, each turret type's RGBA, and the hull's height map (0.25 m a step; since
   sprite-rework.md R5 two channels, the solids and what hangs clear over them),

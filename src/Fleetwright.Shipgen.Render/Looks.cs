@@ -30,6 +30,9 @@ public static class Looks
     static readonly JsonObject DefaultMaterials = Obj(Data["default_materials"]);
     static readonly JsonObject EraMaterials = Obj(Data["era_materials"]);
     static readonly JsonObject EraWear = Obj(Data["era_wear"]);
+    static readonly JsonObject StyleGear = Obj(Data["style_gear"]);
+    /// <summary>The deck gear's kits as written, by name (<see cref="GearPlan"/>).</summary>
+    internal static readonly JsonObject GearKits = Obj(Data["gear_kits"]);
     static readonly JsonObject Ends = Obj(Data["hull_ends"]), StyleEnds = Obj(Data["style_hull_ends"]), Turrets = Obj(Data["turret_shapes"]);
     static readonly JsonObject StylePalettes = Obj(Data["style_palettes"]);
     static readonly JsonObject NavyTable = Obj(Data["navies"]);
@@ -296,12 +299,19 @@ public static class Looks
 
     static string MarksRef(Design design) => DefaultPalette.Over(Overrides(design with { Palette = null }, mute: false)).Colours("levels")[1];
 
+    /// <summary>Whose deck gear a design carries: its style's kit in the era, else the era's own.</summary>
+    static string GearKit(Design design)
+    {
+        string era = LookOf(design).Era!;
+        return StyleGear[design.StyleName] is JsonObject t ? (string)(t[era] ?? t["*"])! : era;
+    }
+
     /// <summary>The look's drawing shapes for the design (Data/looks.jsonc, "shapes").</summary>
     public static Shapes Shapes(Design design)
     {
         var lk = Get(design);
-        var merged = Merge(new JsonObject { ["clutter"] = LookOf(design).Era }, lk["shapes"], Obj(lk["shapes_by_style"])[design.StyleName]);
-        var result = JsonSerializer.Deserialize(merged, RenderJson.Default.Shapes)!;
+        var merged = Merge(new JsonObject { ["gear"] = GearKit(design) }, lk["shapes"], Obj(lk["shapes_by_style"])[design.StyleName]);
+        var result = JsonSerializer.Deserialize(merged, RenderJson.Default.Shapes)! with { Navy = Resolve(design).Item1 };
         if (!string.IsNullOrEmpty(design.Look?.Number))
             result = result with { Number = design.Look.Number };
         double m = MuteAmount(design, marks: true);

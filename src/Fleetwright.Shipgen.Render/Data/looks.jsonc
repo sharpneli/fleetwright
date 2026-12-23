@@ -70,8 +70,8 @@
 //     funnel_cap         "pan" (an Italian flat plate overhanging aft) or "hat" (a broad black French cap)
 //     black_guns         barrels in the palette's own colour, not the turrets' grey (false)
 //     wood_finish, steel_finish   what a wooden and a steel deck are laid with: planks, plates or lino
-//     clutter            the kit of roof and deck gear (Clutter.KITS; defaults to the look's era, None = none),
-//                        with clutter_density, roof_planks and roof_rails (see Clutter.cs)
+//     gear               the deck gear's kit (gear_kits below; by default the style's or the era's, "none" for a bare deck),
+//                        with roof_planks (roofs this big, m2, are planked) and roof_rails
 //
 // Precedence, lowest first: DEFAULT_PALETTE, look palette, STYLE_PALETTES[style], look by_style, design "palette".
 // All colours live here: the design side (shipdesign, styles) has none.
@@ -200,6 +200,29 @@
     "merchant": {"*": ["straight", "counter"], "wwii": ["clipper", "oval"], "cold_war": ["clipper", "oval"]},
     "planing": {},
     "carrier": {}
+  },
+  // The deck gear ships carry (GearPlan.cs places it, GearArt.cs draws it; drawing only). vents: cowl, mushroom or trunk; coal:
+  // coaling scuttles; nets: torpedo nets on their shelf, on capital ships; boats: the stowed ones of a 170 m ship, the first
+  // to stow first (fewer on shorter ships; none: the design's own boats, at their davits); sea_boats: a side, at davits;
+  // rafts: per 200 m, of the kind raft (carley, canister); cable: the degaussing cable; lockers: ready-use, a gun;
+  // busy: how much of everything else, 1 a coal burner's
+  "gear_kits": {
+    "victorian": {"vents": "cowl", "coal": true, "nets": true, "boats": ["picket", "launch", "picket", "pinnace", "cutter", "gig", "gig", "dinghy"],
+      "sea_boats": 2, "sea_boat": "cutter", "busy": 1.0, "roof_planks": 60},
+    "great_war": {"vents": "cowl", "coal": true, "nets": true, "boats": ["picket", "launch", "picket", "pinnace", "cutter", "gig", "cutter", "gig", "dinghy"],
+      "sea_boats": 2, "sea_boat": "whaler", "raft": "carley", "rafts": 4, "busy": 1.0, "roof_planks": 60},
+    "treaty": {"vents": "mushroom", "boats": ["motor_launch", "launch", "motor_boat", "pinnace", "cutter", "gig", "dinghy"],
+      "sea_boats": 2, "sea_boat": "whaler", "raft": "carley", "rafts": 4, "lockers": 1, "busy": 0.65},
+    "wwii": {"vents": "trunk", "boats": ["motor_launch", "motor_boat", "motor_boat", "cutter"],
+      "sea_boats": 2, "sea_boat": "whaler", "raft": "carley", "rafts": 8, "cable": true, "lockers": 2, "busy": 0.4},
+    "cold_war": {"vents": "trunk", "boats": ["motor_boat", "motor_boat"],
+      "sea_boats": 2, "sea_boat": "whaleboat", "raft": "canister", "rafts": 14, "lockers": 1, "busy": 0.45},
+    "merchant": {"vents": "cowl", "busy": 0.4},
+    "merchant_late": {"vents": "trunk", "raft": "carley", "rafts": 4, "busy": 0.35}
+  },
+  // A style's own kits by era ("*": the rest)
+  "style_gear": {
+    "merchant": {"*": "merchant", "wwii": "merchant_late", "cold_war": "merchant_late"}
   },
   // Each style's own colours, under any look: merchants are not navy grey
   "style_palettes": {

@@ -2,10 +2,9 @@ using System.Text;
 
 namespace Fleetwright.Shipgen.Render;
 
-/// <summary>The drawing's seeded RNG, one per feature ("&lt;id&gt;/clutter/&lt;kit&gt;", "&lt;id&gt;/dazzle", the id for
-/// vents) so a refit doesn't reshuffle untouched parts (PORTING.md Decisions). It doesn't match Python's
+/// <summary>The drawing's seeded RNG, one per feature ("&lt;id&gt;/gear/&lt;kit&gt;", "&lt;id&gt;/dazzle", "&lt;id&gt;/rust") so a refit doesn't reshuffle untouched parts (PORTING.md Decisions). It doesn't match Python's
 /// random.Random, and needn't: FNV-1a 64 of the seed text, then SplitMix64. tools/golden.py's PortRandom is the same
-/// generator, so the SVG goldens (golden/svg) come out the same on both sides, clutter and dazzle included.</summary>
+/// generator, so the SVG goldens (golden/svg) come out the same on both sides, dazzle included.</summary>
 public sealed class ShipRng
 {
     ulong s;

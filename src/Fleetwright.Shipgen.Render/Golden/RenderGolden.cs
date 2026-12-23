@@ -75,7 +75,7 @@ public static class RenderGolden
         // a new case: one the SVG capture hasn't seen either (only the shipped designs have sprite goldens, so a fuzz case
         // missing from the sprite capture isn't new)
         var freshSprite = cases.Where(c => fresh.Contains(c.Name) && !spriteCases.ContainsKey(c.Name)).Select(c => c.Name).ToHashSet();
-        var svg = new System.Collections.Concurrent.ConcurrentBag<(string Name, double MaxH, long Clutter)>();
+        var svg = new System.Collections.Concurrent.ConcurrentBag<(string Name, double MaxH, long Gear)>();
         var sprite = new System.Collections.Concurrent.ConcurrentBag<string>();
         Parallel.ForEach(cases, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, c =>
         {
@@ -88,7 +88,7 @@ public static class RenderGolden
                 WriteGz(Path.Combine(dir, "hull.svg.gz"), SvgWriter.Write(sp.Hull));
                 foreach (var (tid, sc) in sp.Turrets)
                     WriteGz(Path.Combine(dir, "turrets", tid + ".svg.gz"), SvgWriter.Write(sc));
-                svg.Add((c.Name, sp.Meta.Shadow.MaxHeightM, sp.Clutter.Count));
+                svg.Add((c.Name, sp.Meta.Shadow.MaxHeightM, sp.Gear.Count));
             }
             if (freshSprite.Contains(c.Name) || CheckSprite(root, c, 1).Count > 0)
             {
@@ -97,8 +97,8 @@ public static class RenderGolden
                 sprite.Add(c.Name);
             }
         });
-        foreach (var (name, maxH, clutter) in svg)
-            svgCases[name] = new JsonObject { ["max_height_m"] = maxH, ["clutter"] = clutter };
+        foreach (var (name, maxH, gear) in svg)
+            svgCases[name] = new JsonObject { ["max_height_m"] = maxH, ["gear"] = gear };
         if (!svg.IsEmpty)
             JsonFile.Save(svgCapturePath, svgCapture);
         foreach (var name in freshSprite.Where(sprite.Contains))
@@ -108,7 +108,7 @@ public static class RenderGolden
         return (svg.Select(s => s.Name).Order(StringComparer.Ordinal).ToList(), sprite.Order(StringComparer.Ordinal).ToList());
     }
 
-    /// <summary>sprite.json against golden/sprite by the golden rules, except shadow.max_height_m, where a clutter item
+    /// <summary>sprite.json against golden/sprite by the golden rules, except shadow.max_height_m, where a piece of deck gear
     /// (Python's RNG in some goldens) may stand tallest: the two within the tallest item of each other. Empty when it matches or the case has no sprite golden.</summary>
     public static List<string> CheckSprite(string root, GoldenCase c, int max = 10)
     {
@@ -122,7 +122,7 @@ public static class RenderGolden
         gs.Remove("max_height_m");
         os.Remove("max_height_m");
         var result = GoldenDiff.Compare(g, o, max).Select(d => d.ToString()).ToList();
-        const double tallest = 3.2;   // the boiler cowl
+        const double tallest = 3.2;   // a boat crane is hoisted no higher over its roof
         if (Math.Abs(gh - oh) > tallest + 0.005)
             result.Add($"shadow.max_height_m: golden {gh} vs ours {oh}");
         return result;

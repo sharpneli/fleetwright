@@ -38,55 +38,6 @@ public static class HullArt
         return (hx, hy);
     }
 
-    /// <summary>Scatter small ventilators and hatches on level-1 deckhouses, avoiding everything else (drawn only when
-    /// the look has no clutter kit).</summary>
-    static void Vents(Parts parts, TopView v, Painter P)
-    {
-        var rng = new ShipRng(v.Id);
-        var obstacles = new List<(double X, double Y, double R)>();
-        foreach (var m in v.Mounts)
-            obstacles.Add((m.X, m.Y, v.TurretTypes[m.Type].R * 1.15));
-        foreach (var a in v.AaMounts)
-            obstacles.Add((a.X, a.Y, 2.4));
-        foreach (var b in v.Dressing.Boats ?? [])
-            obstacles.Add((b.X, b.Y, b.L / 2 + 0.6));
-        var rects = v.Funnels.Select(fn => (fn.X - fn.L / 2 - 0.8, fn.Y - fn.W / 2 - 0.8, fn.X + fn.L / 2 + 2.5, fn.Y + fn.W / 2 + 2.5)).ToList();
-        rects.AddRange(v.Blocks.Where(b => b.Level > 1).Select(b => (b.X0 - 0.8, b.Y - b.W / 2 - 0.8, b.X1 + 2.0, b.Y + b.W / 2 + 2.0)));
-        foreach (var blk in v.Blocks.Where(b => b.Level == 1))
-        {
-            double y0 = blk.Y - blk.W / 2 + 1.2, y1 = blk.Y + blk.W / 2 - 1.2;
-            double x0 = blk.X0 + Math.Max(1.2, blk.Rb), x1 = blk.X1 - Math.Max(1.2, blk.Rf);
-            long n = (long)((x1 - x0) * (y1 - y0) / 35);
-            var o = parts.At(v.DeckM + blk.Top);
-            var pts = blk.Points is { Count: > 0 } ? blk.Points : null;
-            for (long it = 0; it < n * 4; it++)
-            {
-                if (n <= 0)
-                    break;
-                double x = rng.Uniform(x0, x1), y = rng.Uniform(y0, y1);
-                if (obstacles.Any(ob => double.Hypot(x - ob.X, y - ob.Y) < ob.R))
-                    continue;
-                if (rects.Any(r => r.Item1 <= x && x <= r.Item3 && r.Item2 <= y && y <= r.Item4))
-                    continue;
-                if (pts != null && !(new[] { -1.2, 1.2 }.All(dx => new[] { -1.2, 1.2 }.All(dy => Geometry.PointInPolygon(x + dx, y + dy, pts)))))
-                    continue;
-                obstacles.Add((x, y, 1.6));
-                n--;
-                string col = P.Level(1);
-                if (rng.Random() < 0.5)
-                {
-                    double z = v.DeckM + blk.Top + 0.8;
-                    o.Add(new CircleNode(x, y, 0.55).Fill(col).Profile(Relief.Dome(x, y, 0.55, 0.55, z, 0.4)));
-                }
-                else
-                {
-                    var (l, w) = rng.Choice([(1.6, 1.0), (1.0, 1.4), (2.2, 1.2)]);
-                    o.Add(new RectNode(x - l / 2, y - w / 2, l, w, 0.1).Fill(col).Plateau(v.DeckM + blk.Top + 0.9).Bevel(0.12, 0.12));
-                }
-            }
-        }
-    }
-
     /// <summary>Footprints (x0, x1, y0, y1) of what stands on deck: turrets, superstructure and funnels; with small,
     /// also AA, boats, masts and fittings. The look features that paint the open deck keep clear of them.</summary>
     static List<(double X0, double X1, double Y0, double Y1)> DeckObstacles(TopView v, bool small = false)
@@ -223,8 +174,8 @@ public static class HullArt
         return (result, num);
     }
 
-    /// <summary>What build_hull returns: the drawing and the clutter items.</summary>
-    public sealed record Result(Scene Scene, List<Clutter.Item> Clutter);
+    /// <summary>What build_hull returns: the drawing and the deck gear on it.</summary>
+    public sealed record Result(Scene Scene, List<GearPlan.Item> Gear);
 
     static Finish FinishOf(string? name, Finish otherwise) => name switch
     {
@@ -286,7 +237,8 @@ public static class HullArt
         var finish = FinishOf(wood ? sh.WoodFinish : sh.SteelFinish, wood ? Finish.Planks : Finish.Plates);
         // a deck: a steel waterway round it at the hull's edge, a margin plank, then what it is laid with
         var deckD = Painter.HullPath(hull, inset: inset);
-        bool guard = v.FlightDeck == null && Clutter.Kit(sh.Clutter) is { } ck && (sh.RoofRails ?? ck.RoofRails);
+        var kit = GearPlan.KitOf(sh.Gear);
+        bool guard = v.FlightDeck == null && kit != null && (sh.RoofRails ?? true);
         void Deck(List<Node> o, PathData edge, PathData d, PathData margin, double z)
         {
             string way = Looks.AdjustColour(Rgb.Plain(P.C("hull")), new Looks.Adjust(Tint: (Rgb.Plain(P.Level(1)), 0.35)));
@@ -414,11 +366,9 @@ public static class HullArt
         }
 
         // --- superstructure, fittings, AA, boats --------------------------------
-        // a look's clutter kit (Clutter): roof finishes drawn with each block, the gear itself after all blocks
-        var kit = Clutter.Kit(sh.Clutter);
-        var items = kit != null ? Clutter.Plan(v, hull, sh) : [];
+        // roof finishes drawn with each block, the deck gear (GearPlan) after all blocks
+        var gear = GearPlan.Of(v, hull, sh);
         double roofPlanks = kit != null ? sh.RoofPlanks ?? kit.RoofPlanks : 0;
-        bool rails = kit != null && (sh.RoofRails ?? kit.RoofRails);
         foreach (var c in v.Casings)
             parts.At(deckM + c.Top).Add(P.Ln(new PathNode(Painter.Poly(c.Outline)).Fill(P.RoofDeck(1)), 0.8).Plateau(deckM + c.Top).Bevel(0.12, 0.12).Finish(Finish.Roof));
         if (v.ConningTower is { } ct)   // mostly under the bridge's front; what stands clear of it shows
@@ -428,31 +378,17 @@ public static class HullArt
             var o = parts.At(deckM + sb.Top);
             P.Block(o, sb, deckM + sb.Top);
             if (kit != null && sb.Director == null)
-                Clutter.RoofFinish(o, sb, P, sb.Open ? 0 : roofPlanks, rails && !sb.Open, P.C("wood"), FinishOf(sh.WoodFinish, Finish.Planks), deckM + sb.Top);
+                P.RoofFinish(o, sb, sb.Open ? 0 : roofPlanks, (sh.RoofRails ?? true) && !sb.Open, P.C("wood"), FinishOf(sh.WoodFinish, Finish.Planks));
         }
-        if (kit != null)
-        {
-            foreach (var it in items)
-            {
-                string col = P.Level(Math.Max(1, it.Level));
-                double floor = v.FloorAt(it.X, it.Y);
-                Clutter.Draw(parts.At(floor + it.H), it, P, col, floor);
-            }
-        }
-        else
-            Vents(parts, v, P);
+        var art = new GearArt(P, parts);
+        foreach (var it in gear)
+            art.Draw(it);
         foreach (var ft in spec.Fittings ?? [])
             P.Fitting(parts.At(v.FloorAt(ft.X, ft.Y)), ft);
         foreach (var a in v.AaMounts)
             P.Aa(parts.At(deckM + a.Top), a, deckM + a.Top);
         foreach (var l in v.Searchlights)
             P.Searchlight(parts.At(deckM + l.Top), l, deckM + l.Top);
-        foreach (var b in spec.Boats ?? [])
-        {
-            double z = deckM + (b.Top ?? Layout.LevelH + 1.5);
-            P.Boat(parts.At(z), b, z);
-        }
-
         foreach (var b in v.Barbettes)
         {
             double z = v.FloorAt(b.X, b.Y);   // its own top, or the deck round a sunk one
@@ -470,6 +406,6 @@ public static class HullArt
             P.Crane(parts.At(deckM + c.Top), c, deckM + c.Top);
 
         scene.Root.Items.AddRange(parts.LowestFirst());
-        return new Result(scene, items);
+        return new Result(scene, gear);
     }
 }

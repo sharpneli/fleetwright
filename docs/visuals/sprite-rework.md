@@ -310,8 +310,8 @@ the shadow of the nearest whose guns stand over its roof (`ShipArt.CastersOf`), 
 `Preview` sheet still slides silhouettes.
 
 **R6. Deck gear.** Replanned with the user 2026-12-23: the old clutter (`Clutter.cs`) goes whole, placement and drawings, since it
-reads as bad random numbers: even spacing, mirrored dots, everything one size. Mockups, real bakes from a prototype on the
-local branch `deck-gear` (`GearPlan`, `GearArt`): `img/r6-before-after.jpg` (Iron Duke, Kongo, Iowa), `img/r6-close.jpg`.
+reads as bad random numbers: even spacing, mirrored dots, everything one size. Pictures: `img/r6-before-after.jpg` (Iron Duke,
+Kongo, Iowa), `img/r6-close.jpg`, `img/r6-fleet.jpg`.
 
 Rules:
 - **Drawing only.** No weight, no hitbox, nothing in the design or the damage (user). It keeps off the ship's own parts.
@@ -322,18 +322,23 @@ Rules:
 - **Three sizes.** Boats of 9-15 m and light deckhouses of 4-8 m, then skylights, winches and floats, then vents and lockers.
 - **Free ground is known**: a 0.4 m grid of every surface, its height, what stands on it, and how low a gun trains over it.
   A group takes the free spot that costs least by its own rule. Chance only varies the rule's wishes, seeded by the design.
+- **Broken symmetry** (user: the eye is extremely sensitive to it): only what a real ship pairs is paired (vents at a funnel, sea
+  boats, cranes, floats). Stowed boats, deckhouses, hatches, winches and lockers stand to one side or the other.
 - **Era and navy choose.** Eras: cowls, nets and coal, wooden boats (to 1920); mushroom vents (treaty); trunks, floats,
   lockers, cable, motor boats (WWII); raft canisters (after). Navies: derrick or cranes so far.
-- **Great War ships are busy amidships, later ones cleaner** (user: a fair start).
+- **Great War ships are busy amidships, later ones cleaner** (user: a fair start; Iowa's first mockup was a bit too busy, so
+  `busy` and the floats and lockers of the WWII kit came down).
 
 Steps:
-- **R6a. In place of the old clutter**: the prototype finished, `Clutter.cs` removed, eras and navies as tables in looks.jsonc,
-  goldens rewritten, the time measured. To mend: Bismarck's cranes come out as stubs among her guns. *Done when* a test over
-  every design finds no gear over another piece, a part of the ship, the deck's edge or in a gun's way, and the art takes no
-  longer to make than it does now.
+- **R6a. In place of the old clutter.** Done 2026-12-23: `GearPlan` places, `GearArt` draws, the kits are `gear_kits` in
+  looks.jsonc (by era; merchants have two of their own through `style_gear`, with the design's own boats at davits).
+  `GearPlanTests` tries every kit on all 161 designs: 112,000 pieces, none in another, in a part of the ship, across a step, over
+  the side or in a main gun's way. Placing takes 11-18 ms a battleship. A Jutland loads in the same time (8.5 s against 8.4), but
+  its art takes about 30 s of thread time against 23: more to place, draw and bake. The random order of a row of boats
+  was first drawn inside a LINQ sort, which the CLI (built for AOT, LINQ for size) ran differently from the game: chance is
+  drawn in plain loops.
 - **R6b. Navies**: boat outfits and colours, vents, how boats are hoisted, house shapes.
-- **R6c. The others**: merchants (the prototype gives a tanker a warship's boats and floats), the smallest craft, carriers'
-  edges. The layout's own pair of boats (`Dressing.Boats`) is no longer drawn from above, but still takes room there and
+- **R6c. The others**: merchants' own gear beyond their vents and lifeboats, the smallest craft, carriers' edges. The layout's own pair of boats (`Dressing.Boats`) is no longer drawn from above, but still takes room there and
   shows on the card's profile: the profile should take the same boats.
 - **Later**: a say in the designer (how much, which boats), once the defaults look right (user).
 
@@ -355,7 +360,7 @@ parameters go in the goldens as text; what the shader makes of them is judged on
 - **Ships look dim under a mid-height sun.** `LightTable` is set so a deck shows its palette colour with the sun
   overhead; at 46° it is about a fifth darker. The mockups raise the light by 1.28. Today's flat ships need this as much
   as the new ones do (decision 3).
-- **Bare midships.** On the dreadnoughts the new decks show how little stands between the funnels and turrets: Iron Duke
+- ~~**Bare midships.**~~ Filled by R6. On the dreadnoughts the new decks show how little stands between the funnels and turrets: Iron Duke
   has two boats and some vents where the real one was crowded. Dressing can fill it (boat stowage, derricks, coaling
   gear) with no hitbox. A job of its own, after R6.
 - **Crowded directors.** Bismarck's rangefinders overlap one another by the funnel. That is the layout, and flat drawing

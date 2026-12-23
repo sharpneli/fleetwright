@@ -145,7 +145,7 @@ Open shipgen items, one line each (details in DECISIONS.md, which was shipgen's 
 - [ ] Fighting tops and two-tier tops hard to see
 - [ ] Turret drawings not adjustable by numbers; `faceted` fits tightest (0.853)
 - [ ] True mack (funnel and mast in one)
-- [ ] Merchant clutter kit; awning stanchions, boat booms, derricks, signal lamps, coal-only gear
+- [ ] Merchants' own deck gear, awning stanchions, signal lamps (docs/visuals/sprite-rework.md R6c)
 - [ ] Height map: columns only, clips above 63.75 m
 - [ ] Baked light rim on blocks and funnels
 - [ ] Missiles, helicopters and electronics for Cold War ships

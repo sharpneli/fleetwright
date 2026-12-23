@@ -895,7 +895,7 @@ public static class Program
                 File.WriteAllText(Path.Combine(dir, "turrets", tid + ".svg"), SvgWriter.Write(sc));
             var size = sp.Meta.SizePx;
             Console.WriteLine($"drew {design.Id}: {size[0]}x{size[1]} px, {sp.Turrets.Count} turret types, " +
-                              $"{sp.Clutter.Count} clutter items -> {dir}");
+                              $"{sp.Gear.Count} pieces of deck gear -> {dir}");
         }
         return 0;
     }

@@ -96,6 +96,8 @@ public sealed record TopView
     public required List<Casing> Casings;
     public Platform? FlightDeck;
     public required List<Platform> Sponsons;
+    /// <summary>The engine rooms' stretches of the hull: what the gear over them serves.</summary>
+    public required List<(double X0, double X1)> EngineRooms;
     /// <summary>What is drawn without a hitbox: deck finish, boats, fittings, hatches, cranes, bow details and the flight
     /// deck's markings.</summary>
     public required Dressing Dressing;
@@ -177,6 +179,7 @@ public sealed record TopView
             ConningTower = comps.Where(c => c.Kind == ComponentKind.ConningTower).Select(c => new Tower(c.X!.Value, c.Y!.Value, c.R!.Value, c.Top))
                 .FirstOrDefault(),
             Casings = comps.Where(c => c.Kind == ComponentKind.Casing && c.Top > 0).Select(c => new Casing(c.Id, c.Points!, c.Top)).ToList(),
+            EngineRooms = hb.Rooms.Where(r => r.Kind == RoomKind.EngineRoom).Select(r => (r.X0, r.X1)).ToList(),
             FlightDeck = platforms.Where(p => p.Kind == ComponentKind.FlightDeck).Select(p => p.P).FirstOrDefault(),
             Sponsons = platforms.Where(p => p.Kind == ComponentKind.Sponson).Select(p => p.P).ToList(), Dressing = spec,
         };

@@ -113,7 +113,7 @@ public sealed unsafe class ShipViewer : IScene
             bearings = new double[mounts.Count];
         bearingsSet = false;
         var size = meta.SizePx;
-        status = $"{meta.Name}\n{size[0]} x {size[1]} px, {r.Sprites!.Turrets.Count} turret types, {r.Sprites.Clutter.Count} clutter items\n" +
+        status = $"{meta.Name}\n{size[0]} x {size[1]} px, {r.Sprites!.Turrets.Count} turret types, {r.Sprites.Gear.Count} pieces of deck gear\n" +
                  r.Status;
         Console.WriteLine($"viewer: {r.Design.Id}: {status.Replace('\n', ';')}");
     }

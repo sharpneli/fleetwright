@@ -151,15 +151,6 @@ public sealed class Painter
         o.Add(g);
     }
 
-    public void Boat(List<Node> o, Boat b, double z)
-    {
-        double x = b.X, y = b.Y, l = b.L, w = b.W;
-        o.Add(new EllipseNode(x, y, l / 2, w / 2).Fill(C("boat")).Plateau(z).Bevel(0.2, 0.35));
-        o.Add(new EllipseNode(x, y, l / 2 - 0.35, w / 2 - 0.25).Fill("#6d5436").Mat("wood").Plateau(z - 0.7));
-        for (int i = 1; i < 5; i++)
-            o.Add(new RectNode(x - l / 2 + l * i / 5 - 0.13, y - 0.36 * w, 0.26, 0.72 * w).Fill("#a9875a").Mat("wood").Plateau(z - 0.25));
-    }
-
     public void Fitting(List<Node> o, Fitting ft) => Fitting(o, ft.X, ft.Y, ft.L, ft.W, ft.Color, ft.R);
 
     /// <summary>A coloured box: colour a palette key or a colour, its corners rounded r (by default a fifth of its
@@ -222,7 +213,7 @@ public sealed class Painter
         double rim = b.Open ? z + Bulwark : z;
         o.Add(new PathNode(d).Fill(col).Plateau(rim).Bevel(b.Open ? 0.05 : 0.14, b.Open ? 0.04 : 0.14));
         Add(o, Dazzled(d, Shapes.DazzleUpperworks ?? 1.0));
-        var inner = Poly(Clutter.InsetPolygon(b.Outline, b.Open ? 0.18 : 0.4));   // the platform inside its bulwark, or the roof's deck
+        var inner = Poly(InsetPolygon(b.Outline, b.Open ? 0.18 : 0.4));   // the platform inside its bulwark, or the roof's deck
         o.Add(b.Open ? new PathNode(inner).Fill(RoofDeck(lvl)).Finish(Finish.Roof).Plateau(z) : new PathNode(inner).Fill(RoofDeck(lvl)).Finish(Finish.Roof));
         if (!b.Open)
             Add(o, Dazzled(inner, Shapes.DazzleUpperworks ?? 1.0, Finish.Roof));
@@ -293,7 +284,7 @@ public sealed class Painter
         {
             d = Sup(l / 2, w / 2);
         }
-        PathData Inset(double by) => Poly(Clutter.InsetPolygon(mode == "oval" ? d.Segs.Where(s => s.Kind != SegKind.Z).Select(s => new Pt(s.A, s.B)).ToList()
+        PathData Inset(double by) => Poly(InsetPolygon(mode == "oval" ? d.Segs.Where(s => s.Kind != SegKind.Z).Select(s => new Pt(s.A, s.B)).ToList()
             : Geometry.RrectPolygon(x - l / 2, y - w / 2, x + l / 2, y + w / 2, r, r), by));
         PathData Out(double by) => mode == "oval" ? Sup(l / 2 + by, w / 2 + by) : RrectPath(x - l / 2 - by, y - w / 2 - by, x + l / 2 + by, y + w / 2 + by, r + by, r + by);
         if (z - floor > 3)
@@ -508,5 +499,59 @@ public sealed class Painter
     {
         o.Add(Ln(new CircleNode(x, y, r).Fill(C("barbette"))).Plateau(z).Bevel(0.18, 0.18));
         o.Add(new CircleNode(x, y, r * 0.8).Fill(Shade(C("barbette"), 0.6)).Plateau(z - 0.5));
+    }
+
+    /// <summary>A block's roof: planked like a deck (Victorian boat decks and the like) inside a steel waterway, and a
+    /// guardrail round its edge. Drawn over the block, under whatever stands on it.</summary>
+    public void RoofFinish(List<Node> o, TopView.Block b, double areaMin, bool rails, string wood, Finish planks)
+    {
+        var pts = b.Outline;
+        if (pts.Count < 3)
+            return;
+        if (areaMin != 0 && Geometry.PolygonArea(pts) >= areaMin)
+        {
+            var inner = InsetPolygon(pts, 0.7);
+            o.Add(new PathNode(Poly(inner)).Fill(wood).Finish(planks));
+        }
+        if (rails && Geometry.PolygonArea(pts) >= 12.0)
+        {
+            Rail(o, Poly(InsetPolygon(pts, 0.2)), 1.5);
+        }
+    }
+
+    /// <summary>The polygon moved inward by d (each edge offset, neighbours intersected); fine for the gentle outlines
+    /// of superstructure blocks.</summary>
+    public static List<Pt> InsetPolygon(IReadOnlyList<Pt> pts, double d)
+    {
+        int n = pts.Count;
+        double area2 = Enumerable.Range(0, n).Select(i => pts[i].X * pts[(i + 1) % n].Y - pts[(i + 1) % n].X * pts[i].Y).Sum();
+        int sgn = area2 > 0 ? 1 : -1;
+        var lines = new List<(Pt P, Pt R)>(n);
+        for (int i = 0; i < n; i++)
+        {
+            var (x0, y0) = pts[i];
+            var (x1, y1) = pts[(i + 1) % n];
+            double dx = x1 - x0, dy = y1 - y0;
+            double ln = double.Hypot(dx, dy);
+            if (ln == 0)
+                ln = 1e-9;
+            double nx = -dy / ln * sgn, ny = dx / ln * sgn;     // inward normal
+            lines.Add((new(x0 + nx * d, y0 + ny * d), new(dx, dy)));
+        }
+        var result = new List<Pt>(n);
+        for (int i = 0; i < n; i++)
+        {
+            var (p, r) = lines[(i - 1 + n) % n];
+            var (q, s) = lines[i];
+            double den = r.X * s.Y - r.Y * s.X;
+            if (Math.Abs(den) < 1e-9)
+            {
+                result.Add(q);
+                continue;
+            }
+            double t = ((q.X - p.X) * s.Y - (q.Y - p.Y) * s.X) / den;
+            result.Add(new(p.X + t * r.X, p.Y + t * r.Y));
+        }
+        return result;
     }
 }

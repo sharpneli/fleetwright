@@ -39,14 +39,15 @@ public sealed class Palette
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record Shapes
 {
-    /// <summary>The clutter kit (Clutter.Kits), by default the era's.</summary>
-    public string? Clutter { get; init; }
+    /// <summary>The deck gear's kit (gear_kits), by default the style's or the era's; "none" for a bare deck.</summary>
+    public string? Gear { get; init; }
+    /// <summary>The look's navy: whose boats and gear.</summary>
+    [JsonIgnore] public string? Navy { get; init; }
 
     /// <summary>What a wooden deck and a steel one are laid with: "planks", "plates" or "lino" (linoleum in strips under
     /// brass edging). Unset: planks on wood, plates on steel.</summary>
     public string? WoodFinish { get; init; }
     public string? SteelFinish { get; init; }
-    public double? ClutterDensity { get; init; }
     public double? RoofPlanks { get; init; }
     public bool? RoofRails { get; init; }
 

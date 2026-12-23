@@ -261,6 +261,8 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
   channels).
 - 2026-12-23, turrets' own heights (docs/visuals/sprite-rework.md R5b), on purpose: barrels and rangefinder tubes marked as hanging
   in the turrets' `data-relief` (319 cases), each turret type's `tall_m` in sprite.json (71).
+- 2026-12-23, the deck gear anew (docs/visuals/sprite-rework.md R6a), on purpose: `GearPlan` and `GearArt` in place of the clutter:
+  308 SVG cases; design and sprite.json records unchanged. capture.json's `clutter` count is now `gear`.
 
 ## Layout
 
@@ -273,14 +275,14 @@ design/<case>.json.gz         design side, Windows Python 3.14.8 (the target lib
 design/capture.json           platform, commit, job count, build seconds per case
 sprite/<design>/              WSL (cairosvg), scale 10 px/m, mips 5, no previews:
   sprite.json.gz                compared: integers exact, floats 1e-9 relative, shadow.max_height_m within the
-                                clutter bound (clutter RNG isn't ported)
+                                tallest piece of deck gear
   hull.png, height.png, turrets/*.png, hull.svg.gz    visual references only, never compared pixel by pixel
 sprite/capture.json           which designs rendered (murica fails validate with limits, so design.py skips it)
 svg/<case>/                   WSL, every case that builds (325), 10 px/m, mips 5, drawn with PortRandom, the
-                              C# port's RNG (ShipRng), so clutter, dazzle and vents come out the same on both sides:
+                              C# port's RNG (ShipRng), for the dazzle; the deck gear is ours alone:
   hull.svg.gz, turrets/<type>.svg.gz                  compared as drawings (SvgDiff): element trees in order,
                                 clip paths resolved, colours canonical, solids (data-relief) too, numbers within 1.5e-3 (f()'s 3 decimals)
-svg/capture.json              which cases were drawn, with max_height_m and the clutter count (shipgen tag
+svg/capture.json              which cases were drawn, with max_height_m and the count of deck gear (shipgen tag
                               golden-svg-capture, commit 2b168877)
 ```
 
