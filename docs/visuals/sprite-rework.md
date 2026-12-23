@@ -327,7 +327,8 @@ Rules:
 - **Era and navy choose.** Eras: cowls, nets and coal, wooden boats (to 1920); mushroom vents (treaty); trunks, floats,
   lockers, cable, motor boats (WWII); raft canisters (after). Navies: R6b.
 - **Great War ships are busy amidships, later ones cleaner** (user: a fair start; Iowa's first mockup was a bit too busy, so
-  `busy` and the floats and lockers of the WWII kit came down).
+  `busy` and the floats and lockers of the WWII kit came down;
+  the Great War midships were toned down a little afterwards too: a boat or two fewer, `busy` 0.7).
 
 Steps:
 - **R6a. In place of the old clutter.** Done 2026-12-23: `GearPlan` places, `GearArt` draws, the kits are `gear_kits` in
@@ -343,8 +344,10 @@ Steps:
   and cowl mouths, the form of cowls (bell, square scoop, broad mushroom), intakes, deckhouses and rafts, nets or none, and
   rolled hammocks round Kure's bridges. Impressions of each navy, not researched ship by ship. Cranes now stand by the ship's
   sides, each jib over its own side's boats and clear of guns, funnels and masts.
-- **R6c. Casemate batteries** (user, next): a visual change to them. Today a casemate gun is a half dome stuck on the side with its
-  barrel, the same in every navy, and the deck above it says nothing of the battery below. Reference pictures first.
+- **R6c. Casemate batteries** (user, next): the half ball sticking out of the ship's side is what looks wrong. Its shield is drawn
+  as a dome centred on the side's edge. Options shown (`img/r6c-casemates.jpg`): A the barrel and its sleeve alone, out of the
+  side; B the same under a shallow bay; C a full bay. The bays scallop the ship's edge from afar; A is the suggestion. The hitbox
+  stays as it is.
 - **R6d. The ship card as an aerial photograph** (user, after the casemates): the card's shot from above a faux black and white
   aerial photo (decision 5). The profile beside it stays inked.
 - **R6e. The others**: merchants' own gear beyond their vents and lifeboats, the smallest craft, carriers' edges. The layout's own

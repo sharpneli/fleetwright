@@ -263,7 +263,7 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
   in the turrets' `data-relief` (319 cases), each turret type's `tall_m` in sprite.json (71).
 - 2026-12-23, the deck gear anew (docs/visuals/sprite-rework.md R6a), on purpose: `GearPlan` and `GearArt` in place of the clutter:
   308 SVG cases; design and sprite.json records unchanged. capture.json's `clutter` count is now `gear`.
-- 2026-12-23, the deck gear by navy (docs/visuals/sprite-rework.md R6b), on purpose: `navy_gear`; 300 SVG cases.
+- 2026-12-23, the deck gear by navy (docs/visuals/sprite-rework.md R6b), on purpose: `navy_gear`; 300 SVG cases; then the Great War kits toned down a little.
 
 ## Layout
 
