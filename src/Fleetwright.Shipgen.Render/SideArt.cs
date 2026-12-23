@@ -73,8 +73,9 @@ public static class SideArt
             Add(l.Y + l.R, o => Searchlight(o, P, l));
         foreach (var p in v.Platforms)
             Add(p.B.Y1, o => Platform(o, P, p, v));
-        foreach (var bt in v.Dressing.Boats ?? [])
-            Add(bt.Y + bt.W / 2, o => Boat(o, P, v, bt));
+        if (GearPlan.KitOf(sh.Gear, sh.Navy) is { } kit)
+            foreach (var (depth, g) in GearSide.Shown(v.Gear))
+                Add(depth, o => GearSide.Draw(o, P, v, g, g.Floor - v.DeckM, kit));
         foreach (var cr in v.Dressing.Cranes ?? [])
             Add(cr.Y + cr.R, o => Crane(o, P, cr));
         foreach (var ht in v.Dressing.Hatches ?? [])
@@ -894,38 +895,6 @@ public static class SideArt
         var knee = Poly(new(b.X0 + 0.15 * b.L, b.Base), new(b.X1 - 0.15 * b.L, b.Base), new(b.Xc, b.Base - kd));
         o.Add(P.Ln(new PathNode(knee).Fill(Painter.Shade(P.C("hull"), 1.1)), 0.7));
         Box(o, P, b, col, 0.9);
-    }
-
-    /// <summary>A boat, held by what it stands on: on chocks when it sits close over its deck or roof, else in davits
-    /// stepped there (from the side: the posts at its ends, their heads curving in over it, and the falls down to
-    /// it).</summary>
-    static void Boat(List<Node> o, Painter P, SideView v, Boat bt)
-    {
-        double top = bt.Top ?? Layout.LevelH + 1.5, h = Math.Min(1.4, 0.45 * bt.W + 0.3), l = bt.L / 2, keel = top - h;
-        double foot = v.SupportAt(bt.X, bt.Y, keel);
-        string mast = P.C("mast");
-        if (keel - foot <= 1.2)   // chocks under the bilges
-            foreach (double u in new[] { -0.45, 0.45 })
-            {
-                double x = bt.X + u * l, zc = keel + 0.2 * h;
-                o.Add(P.Ln(new PathNode(Poly(new(x - 0.35, foot), new(x + 0.35, foot), new(x + 0.25, zc), new(x - 0.25, zc))).Fill(P.C("fitting")), 0.6));
-            }
-        else
-        {
-            double head = top + 0.9, w = Math.Max(0.16, P.Sw * 1.3);
-            foreach (int s in new[] { -1, 1 })
-            {
-                double x = bt.X + s * (l + 0.15), xi = bt.X + s * (l - 0.5);
-                o.Add(new PathNode(new PathData().M(x, -foot).L(x, -(head - 0.4)).C(x, -head, xi, -head, xi, -(head - 0.1)))
-                    .Fill("none").Stroke(mast, w).Cap("round"));
-                o.Add(new LineNode(xi, -(head - 0.1), xi, -top).Stroke(mast, w * 0.4));
-            }
-        }
-        var d = new PathData().M(bt.X - l, -top).L(bt.X + l, -top).C(bt.X + l * 0.85, -(top - h * 0.8), bt.X + l * 0.5, -keel, bt.X, -keel)
-            .C(bt.X - l * 0.6, -keel, bt.X - l, -(top - h * 0.6), bt.X - l, -top).Z();
-        string col = P.C("boat");
-        o.Add(P.Ln(new PathNode(d).Fill(col)));
-        o.Add(new LineNode(bt.X - l + 0.3, -(top - 0.25), bt.X + l - 0.3, -(top - 0.25)).Stroke(Painter.Shade(col, 0.82), P.Sw));
     }
 
     /// <summary>A revolving crane: the post, the cab and the jib toward its bearing, topped up.</summary>

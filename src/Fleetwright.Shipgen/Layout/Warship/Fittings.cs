@@ -107,36 +107,6 @@ public sealed partial class Layout
         return masts;
     }
 
-    /// <summary>Two boats a side abreast the machinery's middle: on the deckhouse roof beside the funnels (or on the
-    /// deck at its edge without riders), where the deck under them is level and free.</summary>
-    static List<Boat> PlaceBoats(WarshipSite site, MiddleRow row, double machC, List<(double X0, double X1, double Hw)> riders, Level1Placed level1)
-    {
-        var (lay, L, deckHw) = (site.Lay, site.L, site.DeckHw);
-        double fw = row.Fw;
-        var (dhW, dhIds) = (level1.DeckhouseW, level1.DeckhouseIds);
-        var boats = new List<Boat>();
-        double bl_ = Clamp(0.03 * L, 4, 8);
-        foreach (var x in Enumerable.Range(-6, 13).Select(k => machC + k * 2.0))
-        {
-            if (boats.Count >= 2)
-                break;
-            double y = riders.Count > 0 ? dhW / 2 - 0.35 * bl_ - 0.6 : deckHw - 0.35 * bl_ - 1.0;
-            var (lo_, hi_) = lay.DeckLevels(x, bl_ / 2);
-            double z = riders.Count > 0 ? Math.Max(LevelH, hi_ * LevelH) : LevelH + hi_ * LevelH;
-            var fps = new[] { 1, -1 }.Select(s => Footprint.Rect(x - bl_ / 2, s * y - 0.15 * bl_, x + bl_ / 2, s * y + 0.15 * bl_)).ToList();
-            if (lo_ == hi_ && y > fw / 2 + 0.3 * bl_ && fps.All(fp => lay.Free(fp, 0.3, dhIds) && lay.Clear(fp, z + 1.5)))
-            {
-                foreach (var (s, fp) in new[] { (1, fps[0]), (-1, fps[1]) })
-                {
-                    boats.Add(new Boat(x, s * y, bl_, 0.3 * bl_));
-                    lay.Occupy(fp, z, z + 1.5, $"Boat{boats.Count}");
-                }
-            }
-        }
-
-        return boats;
-    }
-
     /// <summary>The citadel from the end turrets' barbettes over the machinery and magazines, the magazines and the
     /// machinery rooms in it (the funnels' segments renumbered to the plant's, without the magazines), and the steering
     /// gear.</summary>
@@ -173,14 +143,13 @@ public sealed partial class Layout
 
     /// <summary>The dressing the sprites draw beyond the hitboxes: the boats, bollards, and the cable gear and
     /// breakwater on a forecastle long enough ahead of the fore group.</summary>
-    static void Dress(WarshipSite site, MainGroups mg, EndsPlan ends, List<Boat> boats)
+    static void Dress(WarshipSite site, MainGroups mg, EndsPlan ends)
     {
         var (lay, L) = (site.Lay, site.L);
         var F = mg.F;
         var (fore, midFwd) = (ends.Fore, ends.MidFwd);
         double frontEdge = fore.Count > 0 ? fore[0] + F[0].R : midFwd;
         var spec = lay.Dressing;
-        spec.Boats = boats;
         spec.Bollards = [L / 2 - 0.05 * L, -L / 2 + 0.06 * L];
         if (L / 2 - frontEdge > 0.08 * L + 6)
         {

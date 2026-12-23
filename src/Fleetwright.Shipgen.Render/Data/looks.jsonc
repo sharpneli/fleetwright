@@ -205,7 +205,8 @@
   // coaling scuttles; nets: torpedo nets on their shelf, on capital ships; boats: the stowed ones of a 170 m ship, the first
   // to stow first (fewer on shorter ships; none: the design's own boats, at their davits); sea_boats: a side, at davits;
   // rafts: per 200 m, of the kind raft (carley, canister); cable: the degaussing cable; lockers: ready-use, a gun;
-  // busy: how much of everything else, 1 a coal burner's
+  // busy: how much of everything else, 1 a coal burner's. merchant: a working ship's gear instead (GearPlan.Merchant): winches at
+  // her derricks, a tanker's pipes and catwalk; deck_cargo: the chance of some at each hatch; skid_rafts: at her shrouds
   "gear_kits": {
     "victorian": {"vents": "cowl", "coal": true, "nets": true, "boats": ["picket", "launch", "picket", "pinnace", "cutter", "gig", "gig", "dinghy"],
       "sea_boats": 2, "sea_boat": "cutter", "busy": 1.0, "roof_planks": 60},
@@ -217,8 +218,8 @@
       "sea_boats": 2, "sea_boat": "whaler", "raft": "carley", "rafts": 8, "cable": true, "lockers": 2, "busy": 0.4},
     "cold_war": {"vents": "trunk", "boats": ["motor_boat", "motor_boat"],
       "sea_boats": 2, "sea_boat": "whaleboat", "raft": "canister", "rafts": 14, "lockers": 1, "busy": 0.45},
-    "merchant": {"vents": "cowl", "busy": 0.4},
-    "merchant_late": {"vents": "trunk", "raft": "carley", "rafts": 4, "busy": 0.35}
+    "merchant": {"merchant": true, "vents": "cowl", "deck_cargo": 0.45, "busy": 0.3},
+    "merchant_late": {"merchant": true, "vents": "trunk", "raft": "carley", "rafts": 0, "skid_rafts": true, "deck_cargo": 0.3, "busy": 0.3}
   },
   // What each navy does its own way, over the era's kit: "*" in every era, then the era's own lines over that. Besides a
   // kit's keys: hoist: derrick (from a mast) or cranes; stow: abreast (up to four side by side), line (two wide, one row

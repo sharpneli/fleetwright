@@ -386,7 +386,7 @@ public static class HullArt
             foreach (var it in gear)
                 art.Draw(it);
         }
-        foreach (var ft in spec.Fittings ?? [])
+        foreach (var ft in kit is { Merchant: true } ? [] : spec.Fittings ?? [])   // (a merchant's are gear: GearPlan)
             P.Fitting(parts.At(v.FloorAt(ft.X, ft.Y)), ft);
         foreach (var a in v.AaMounts)
             P.Aa(parts.At(deckM + a.Top), a, deckM + a.Top);

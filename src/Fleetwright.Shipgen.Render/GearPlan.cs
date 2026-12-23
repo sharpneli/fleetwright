@@ -31,6 +31,9 @@ public sealed class GearPlan
         public string House { get; init; } = "";
         public string RaftColour { get; init; } = "";
         public bool Mantlets { get; init; }
+        public bool Merchant { get; init; }
+        public double DeckCargo { get; init; }
+        public bool SkidRafts { get; init; }
     }
 
     static Kit Read(JsonObject t)
@@ -45,6 +48,7 @@ public sealed class GearPlan
             Hoist = (string?)t["hoist"], Stow = Text("stow", "abreast"), Covered = Num("covered", 0.3), Timber = Text("timber", "#86755a"),
             Canvas = Text("canvas", "#8d897b"), Mouth = Text("mouth", "#5a2c24"), Cowl = Text("cowl", "bell"), Intake = Text("intake", "louvre"),
             House = Text("house", "box"), RaftColour = Text("raft_colour", "#a0997f"), Mantlets = Is("mantlets"),
+            Merchant = Is("merchant"), DeckCargo = Num("deck_cargo"), SkidRafts = Is("skid_rafts"),
         };
     }
 
@@ -81,6 +85,12 @@ public sealed class GearPlan
     {
         ["picket"] = (15.2, 2.9), ["launch"] = (12.8, 3.4), ["pinnace"] = (11.0, 3.0), ["cutter"] = (9.7, 2.6), ["gig"] = (9.1, 1.7),
         ["whaler"] = (8.2, 1.9), ["dinghy"] = (4.9, 1.6), ["motor_launch"] = (13.7, 3.4), ["motor_boat"] = (10.7, 2.9), ["whaleboat"] = (7.9, 2.3), ["barge"] = (12.2, 2.8),
+    };
+
+    /// <summary>A boat's depth from keel to gunwale, metres.</summary>
+    public static double Depth(string boat) => boat switch
+    {
+        "picket" => 1.35, "launch" or "motor_launch" => 1.3, "motor_boat" or "pinnace" or "barge" => 1.15, "gig" or "whaler" or "dinghy" => 0.75, _ => 0.95,
     };
 
     const double C = 0.4;       // the ground's cells, metres
@@ -234,7 +244,7 @@ public sealed class GearPlan
         var d = v.Dressing;
         foreach (var c in d.Cranes ?? [])
             Disc(c.X, c.Y, 2, Shut);
-        foreach (var f in d.Fittings ?? [])
+        foreach (var f in kit.Merchant ? [] : d.Fittings ?? [])   // (a tanker's are gear: Merchant)
             Box(f.X - f.L / 2 - 0.4, f.X + f.L / 2 + 0.4, f.Y - f.W / 2 - 0.4, f.Y + f.W / 2 + 0.4, Shut);
         foreach (var h in d.Hatches ?? [])
             Box(h.X - h.L / 2 - 0.4, h.X + h.L / 2 + 0.4, h.Y - h.W / 2 - 0.4, h.Y + h.W / 2 + 0.4, Shut);
@@ -393,6 +403,11 @@ public sealed class GearPlan
         if (aft > -0.05 * hull.L) aft = -0.28 * hull.L;
         bool Low(short s) => !roofOf.TryGetValue(s, out var b) || b.Level <= 1;
 
+        if (kit.Merchant)
+        {
+            Merchant(Low);
+            return;
+        }
         AlongEdge(aft, fore);
         FunnelCasings(Low);
         BoatDeck(aft, fore, Low);
@@ -407,6 +422,90 @@ public sealed class GearPlan
         Stations(aft, fore);
         if (kit.Mantlets)
             Mantlets();
+    }
+
+    /// <summary>A merchant's working gear: winches and hold ventilators at her derricks, cargo on deck, or a tanker's pipes,
+    /// lids and catwalk; a windlass forward, a skylight over her engines, warping gear aft.</summary>
+    void Merchant(Func<short, bool> low)
+    {
+        void Near(string kind, double l, double w, double h, double x, double y, double spread, double deg = 0, double n = 0, double m = 0, double gap = 0.3)
+        {
+            bool turned = deg is 90 or -90;
+            if (Best(turned ? w : l, turned ? l : w, h, x - spread, x + spread, x, 1, (a, b) => Math.Abs(a - x) + 1.2 * Math.Abs(b - y)) is { } p)
+                Put(kind, p.X, p.Y, l, w, deg, n, m, gap);
+        }
+        double s = Math.Clamp(hull.B / 17, 0.6, 1.1), chain = v.Dressing.ChainX ?? 0.42 * hull.L, stern = hull.X0;
+        Near("windlass", 1.9 * s, 4.2 * s, 1.2, chain - 1.9 * s, 0, 4);
+        Near("reel", 1.5 * s, 1.4 * s, 1.1, chain - 4.5, 0.2 * hull.B, 5, 90);
+        Near("mushroom", 0.7, 0.7, 0.7, chain - 4, -0.15 * hull.B, 5, n: 0.9);
+
+        var tanks = (v.Dressing.Fittings ?? []).Where(f => f.L < 3 * f.W).ToList();
+        var walks = (v.Dressing.Fittings ?? []).Where(f => f.L >= 3 * f.W).ToList();
+        foreach (var f in walks)   // the catwalk over the pipes, end to end between the islands
+        {
+            double z = floor[Cell(f.X, 0)];
+            items.Add(new Item("catwalk", f.X, 0, f.L, 1.3, 0, z, 0, 2.3));
+            foreach (int k in new[] { -2, -1, 1, 2 })
+                items.Add(new Item("pipe", f.X, k * 0.75 + Math.Sign(k) * 0.5, f.L - 1.5, 0.3, 0, z, Math.Sign(k), Math.Abs(k) == 1 ? 0.17 : 0.12));
+            Take(f.X, 0, f.L, 4.4, 0);
+        }
+        if (walks.OrderByDescending(f => f.L).FirstOrDefault() is { } main)   // the manifold across the pipes, a hose derrick each side
+        {
+            double z = floor[Cell(main.X, 0)];
+            for (int k = -1; k <= 1; k++)
+                items.Add(new Item("pipe", main.X + 0.7 * k, 0, 0.66 * hull.B, 0.3, 90, z, 0, 0.16, 1));
+            Take(main.X, 0, 2.4, 0.7 * hull.B, 0.3);
+            foreach (int side in new[] { -1, 1 })
+                Near("hose_post", 1.0, 1.0, 5, main.X + 3, side * 0.3 * hull.B, 5, n: side * 70, m: 5.5);
+        }
+        foreach (var f in tanks)
+            if (Free(f.X, f.Y, f.L, f.W, 1))
+                Put("tank_lid", f.X, f.Y, 1.5, 1.5, n: 0.9, m: f.Y > 0 ? 1 : -1);
+
+        var hatches = v.Dressing.Hatches ?? [];
+        foreach (var m in v.Masts.Where(m => m.Booms is { Count: > 0 }))
+        {
+            foreach (var x in m.Booms!.Select(b => b[0]).Distinct())   // a pair of winches to each hatch the mast serves
+            {
+                int e = Math.Sign(x - m.X);
+                foreach (int side in new[] { -1, 1 })
+                    Near("winch", 2.0 * s, 1.7 * s, 1.1, m.X + e * 1.7 * s, side * 1.7 * s, 2.5, e > 0 ? 180 : 0);
+            }
+            double d = 1.15 * s;
+            foreach (int side in new[] { -1, 1 })   // the holds' ventilators
+                Near(kit.Vents == "cowl" ? "cowl" : "mushroom", d, d, 2.8, m.X, side * 0.27 * hull.B, 5, n: kit.Vents == "cowl" ? 2.7 : 1.9, m: side);
+            if (kit.SkidRafts)
+                foreach (int side in new[] { -1, 1 })
+                    Near("skid_raft", 3.0 * s, 2.1 * s, 2.2, m.X, side * (Edge(m.X) - 1.4 * s), 6);
+        }
+        foreach (var h in hatches)   // cargo lashed down between a hatch and the bulwark, on the one side or the other
+        {
+            if (rng.Random() >= kit.DeckCargo)
+                continue;
+            double l = h.L * rng.Uniform(0.55, 0.95), side = rng.Random() < 0.5 ? -1 : 1, w = Math.Min(rng.Uniform(1.6, 2.6), Edge(h.X) - h.W / 2 - 1.6);
+            if (w < 1.1)
+                continue;
+            double y = side * (h.W / 2 + 0.7 + w / 2);
+            if (Free(h.X, y, l, w, 2))
+                Put("cargo", h.X, y, l, w, n: rng.Uniform(1.0, 1.8), m: rng.RandRange(3));
+        }
+
+        FunnelCasings(low);
+        if (v.Funnels.Count > 0)   // the skylight over her engines, abaft the funnel
+        {
+            var f = v.Funnels.MinBy(f => f.X)!;
+            if (Best(Math.Clamp(0.03 * hull.L, 2, 4.5), 2.2 * s, 1, f.X - 14, f.X + 8, f.X - f.L / 2 - 3, 1, (x, y) => Math.Abs(x - f.X + f.L / 2 + 3) + 1.5 * Math.Abs(y)) is { } p)
+                Put("skylight", p.X, p.Y, Math.Clamp(0.03 * hull.L, 2, 4.5), 2.2 * s, n: 1.0);
+        }
+        // the poop: warping winch, way below, reel
+        Near("winch", 2.3 * s, 2.2 * s, 1.1, stern + 0.075 * hull.L, 0, 5, 180);
+        Near(Way, 2.0 * s, 1.3 * s, 1.1, stern + 0.05 * hull.L, 0.14 * hull.B, 5, n: 1.7);
+        Near("reel", 1.5 * s, 1.4 * s, 1.1, stern + 0.035 * hull.L, -0.1 * hull.B, 5, 90);
+        if (hull.L > 90)
+            Ladder(0.02 * hull.L);
+        DeckEdge(-0.3 * hull.L, 0.3 * hull.L);
+        Walls_(-0.3 * hull.L, 0.3 * hull.L);
+        Stations(-0.35 * hull.L, 0.3 * hull.L);
     }
 
     /// <summary>Round each funnel, over its boilers: cowls at its corners, or intakes along its sides.</summary>
@@ -625,7 +724,7 @@ public sealed class GearPlan
     /// its middle sizes.</summary>
     void Houses(double aft, double fore, Func<short, bool> low)
     {
-        int n = kit.Boats.Length == 0 ? 0 : (int)Math.Round(4 * capital * kit.Busy);
+        int n = (int)Math.Round(4 * capital * kit.Busy);
         for (int k = 0; k < n; k++)
         {
             double l = rng.Uniform(3.6, 7.5), w = rng.Uniform(2.4, 3.8), want = aft + (fore - aft) * rng.Uniform(0.15, 0.85);

@@ -395,7 +395,7 @@ src/
     Looks.cs                  #   resolving a design's look: from-chains, adjust, era muting
     Scene.cs                  #   the display list (paths, circles, rects, lines, text, clipped groups) and SvgWriter
     Painter.cs, HullArt.cs, TurretArt.cs   # the drawing (from shipgen.py)
-    GearPlan.cs, GearArt.cs   #   the deck gear (boats, vents, lockers, nets), drawing only: placed by what it serves, kits by era and navy in looks.jsonc
+    GearPlan.cs, GearArt.cs, GearSide.cs   # the deck gear, from above and (GearSide) on the card's profile (boats, vents, lockers, nets), drawing only: placed by what it serves, kits by era and navy in looks.jsonc
     Parts.cs                  #   the hull's parts laid lowest first, each with its own heights (one drawing: colour, relief, height map)
     HullShape.cs              #   the deck's bow and stern in the navy's shape, inside its leeway off the hull
     TurretShape.cs            #   an armoured turret's outline and plates in the navy's shape, inside its leeway and room (TurretArt draws it)
@@ -496,7 +496,7 @@ docs/visuals/torpedoes.md     # torpedoes in the world view: the bubble track as
 docs/visuals/splashes.md      # shell splashes in the world view: columns through the 3/4 effects camera, foam, shadow, dye, time compression (P0-P5 done 2026-10-15)
 docs/visuals/destruction.md   # destruction in the world view: effects ride with the ship, plating blown out, gas venting, magazine columns, thrown parts, ends off, ships broken in two (D0-D7 built 2026-11-08; D8 by eye next)
 docs/visuals/ship-lighting.md # the ship sprites lit: relief and normals, materials, the sun and moon, in the one forward pass (L1 done)
-docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1-R5 done 2026-12-23: finishes, chamfers, wear a ship, hulls and turrets by navy, masts with light under them, shadows from the turrets' own heights; R6a-b the deck gear anew and by navy; R6c casemates, R6d the ship card's aerial photograph; next R6e merchants and small craft; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
+docs/visuals/sprite-rework.md # the sprites reworked to one realistic look: the rules, the leeway off the hitboxes, turrets and hulls by navy, the wear slider (look agreed, R1-R5 done 2026-12-23: finishes, chamfers, wear a ship, hulls and turrets by navy, masts with light under them, shadows from the turrets' own heights; R6a-b the deck gear anew and by navy; R6c casemates, R6d the ship card's aerial photograph; R6e merchants and the card's side view; next R7 awnings and damage over the new decks, carriers and PT boats when they enter the game; mockups in sprite-rework/img, their code and numbers in sprite-rework/bench)
 research/                     # research notes, see below
 ```
 

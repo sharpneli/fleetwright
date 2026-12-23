@@ -267,6 +267,8 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
 - 2026-12-23, casemate guns (docs/visuals/sprite-rework.md R6c), on purpose: the barrel and its sleeve, no shield; 84 cases.
 - 2026-12-23, casemate guns pivot inside the hull (docs/shipgen/DECISIONS.md, Version 67), on purpose: 84 design, 84 SVG and 19 sprite.json
   records.
+- 2026-12-23, warships' own pair of boats gone from the layout (Version 68), merchants' deck gear (docs/visuals/sprite-rework.md R6e), on
+  purpose: 279 design (the dressing; four layouts moved), 26 SVG and 1 sprite.json records.
 
 ## Layout
 

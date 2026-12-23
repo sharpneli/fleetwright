@@ -475,12 +475,13 @@ public sealed class Painter
         double x = h.X, y = h.Y, l = h.L, w = h.W;
         o.Add(Ln(new RectNode(x - l / 2, y - w / 2, l, w, 0.25).Fill(C("hatch_coaming"))).Plateau(z));
         o.Add(new RectNode(x - l / 2 + 0.3, y - w / 2 + 0.3, l - 0.6, w - 0.6).Fill(C("hatch")).Plateau(z + 0.15).Bevel(0.35, 0.12));
-        long n = Math.Max(1L, (long)(l / 1.6));
-        for (int i = 1; i < n; i++)
-        {
-            double bx = x - l / 2 + l * i / n;
-            o.Add(new LineNode(bx, y - w / 2 + 0.35, bx, y + w / 2 - 0.35).Stroke(Shade(C("hatch"), 0.7), Sw * 0.8));
-        }
+        for (double u = -l / 2 + 1.5; u < l / 2 - 0.6; u += 1.5)   // the boards under the tarpaulin, the bars across it
+            o.Add(new LineNode(x + u, y - w / 2 + 0.35, x + u, y + w / 2 - 0.35).Stroke(Shade(C("hatch"), 0.8), 0.06));
+        foreach (double u in new[] { -0.3, 0, 0.3 })
+            o.Add(new RectNode(x + u * l - 0.07, y - w / 2 + 0.1, 0.14, w - 0.2).Fill(Shade(C("hatch_coaming"), 0.8)).Plateau(z + 0.22));
+        for (double u = -l / 2 + 0.5; u < l / 2 - 0.2; u += 0.8)   // battens and wedges round the coaming
+            foreach (int s in new[] { -1, 1 })
+                o.Add(new RectNode(x + u, y + s * (w / 2 - 0.14) - 0.08, 0.2, 0.16).Fill(Shade(C("hatch_coaming"), 0.6)));
     }
 
     /// <summary>The conning tower from above: an armoured drum with a lighter roof and the dark band of its vision slits

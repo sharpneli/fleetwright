@@ -33,6 +33,8 @@ public sealed class ShipProfile
         var shapes = Looks.Shapes(design);
         string turretLook = Looks.TurretLook(design);
         var v = SideView.Of(ship);
+        var above = HullShape.Of(TopView.Of(ship), Looks.HullEnds(design, ship.Hitboxes.Beam));   // the gear as the sprite has it
+        (v.Gear, v.DeckM) = (GearPlan.Of(above, above.Deck, shapes), above.DeckM);
 
         var (bx0, bx1, bz0, bz1) = v.Bounds();
         double pad = HullArt.PadM;

@@ -352,12 +352,15 @@ Steps:
   lit sprite, her shadows with it, on a sea and wake of its own shader (`aerial.frag`), as a vertical photograph of her under way: film
   that sees blue and not red (Kure's linoleum goes dark), a soft lens, grain, dust, fiducial marks, a white border. It is to scale
   with the profile, which stays inked. The sea and wake are the picture's own, not the map's; every ship gets the same speed.
-- **R6e. The others**: merchants' own gear beyond their vents and lifeboats, the smallest craft, carriers' edges. The layout's own
-  pair of boats (`Dressing.Boats`) is no longer drawn from above on warships, but still takes room there and shows on the card's
-  profile: the profile should take the same boats.
+- **R6e. Merchants and the card's side view.** Done 2026-12-23 (`img/r6e-merchants.jpg`, `img/r6e-sides.jpg`). Merchants have a working
+  ship's gear (`GearPlan.Merchant`): a pair of winches to each hatch at the masts, hold ventilators, timber, crates or a covered load
+  lashed to one side of a hatch, a windlass and a warping winch; from WWII liferafts on skids at the shrouds; a tanker her pipes,
+  manifold, hose posts, tank lids and catwalk. The profile draws the same gear list from the side (`GearSide`), so the card's two views
+  show one ship. The layout's own boats went from the warships: nothing drew them, and they took room on deck.
+- **R6f. Carriers' edges and the smallest craft** (PT boats): later, when they are properly introduced into the game (user, 2026-12-23).
 - **Later**: a say in the designer (how much, which boats), once the defaults look right (user).
 
-**R7. The rest of the fleet.** Flight decks and their markings, merchants and their hatches, awnings, recognition
+**R7. The rest of the fleet.** Flight decks and their markings (with the carriers, later: R6f), awnings, recognition
 stripes, hull numbers, tumblehome sides. None of these is in the mockups. Then the scorches, shell holes and torn ends
 over the new decks.
 

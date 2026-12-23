@@ -86,8 +86,11 @@ public sealed class SideView
     public List<TubePort> TubePorts = [];
     /// <summary>The side armour (the belt and the strakes above or beyond it): its stretch and heights.</summary>
     public required List<(double X0, double X1, double Bottom, double Top)> SideArmour;
-    /// <summary>What is drawn without a hitbox: boats, cranes, hatches.</summary>
+    /// <summary>What is drawn without a hitbox: cranes, hatches.</summary>
     public required Dressing Dressing;
+    /// <summary>The deck gear the view from above shows (GearPlan), and the main deck's height its floors are measured with.</summary>
+    public List<GearPlan.Item> Gear = [];
+    public double DeckM;
 
     /// <summary>The deck line's height at x: the main deck (0), or a raised deck over it.</summary>
     public double DeckAt(double x) => Raised.Where(r => r.X0 <= x && x <= r.X1).Select(r => r.Top).DefaultIfEmpty(0.0).Max();
@@ -257,8 +260,8 @@ public sealed class SideView
             Add(p.X - p.R, p.X + p.R, p.Z - p.R, p.Z + p.R);
         if (ConningTower is { } ct)
             Add(ct.X0, ct.X1, ct.Base, ct.Top);
-        foreach (var bt in Dressing.Boats ?? [])
-            Add(bt.X - bt.L / 2, bt.X + bt.L / 2, 0, bt.Top ?? Layout.LevelH + 1.5);
+        foreach (var (_, g) in GearSide.Shown(Gear))
+            Add(g.X - Math.Min(g.L, 1), g.X + Math.Min(g.L, 1), 0, g.Floor - DeckM + 3 + g.H);
         foreach (var cr in Dressing.Cranes ?? [])
             Add(cr.X - cr.Jib, cr.X + cr.Jib, 0, cr.Top);
         return (x0, x1, z0, z1);

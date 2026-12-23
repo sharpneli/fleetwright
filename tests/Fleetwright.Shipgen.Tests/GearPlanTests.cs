@@ -10,6 +10,9 @@ public class GearPlanTests(ITestOutputHelper log)
     // held clear of the deck, or running along its very edge
     static readonly HashSet<string> Loose = ["davits", "derrick", "lifeboat", "net", "cable", "mantlet"];
 
+    // a tanker's cross over and under one another
+    static readonly HashSet<string> Piping = ["pipe", "catwalk"];
+
     static List<Pt> Corners(GearPlan.Item it, double by)
     {
         double a = it.Deg * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a), l = it.L / 2 - by, w = it.W / 2 - by;
@@ -84,7 +87,7 @@ public class GearPlanTests(ITestOutputHelper log)
                 }
                 for (int i = 0; i < solid.Count; i++)
                     for (int j = i + 1; j < solid.Count; j++)
-                        if (Math.Abs(solid[i].It.X - solid[j].It.X) < 16 && Meet(solid[i].At, solid[j].At))
+                        if (Math.Abs(solid[i].It.X - solid[j].It.X) < 16 && !(Piping.Contains(solid[i].It.Kind) && Piping.Contains(solid[j].It.Kind)) && Meet(solid[i].At, solid[j].At))
                             Bad(solid[i].It, $"in the {solid[j].It.Kind} at {solid[j].It.X:0.0}, {solid[j].It.Y:0.0}");
             }
             lock (probs)

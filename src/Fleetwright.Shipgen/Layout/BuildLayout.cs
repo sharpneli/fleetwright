@@ -83,10 +83,9 @@ public sealed partial class Layout
         // ---------------- AA ----------------
         var aaOut = PlaceAaMounts(site, middle.MachC, blocks);
 
-        // ---------------- masts and boats ----------------
+        // ---------------- masts ----------------
         var masts = PlaceMasts(site, control, ctl, funTop, mounts);
         FireControl.PlaceInTops(lay, design, blocks, masts);
-        var boats = PlaceBoats(site, row, middle.MachC, riders, level1);
 
         // ---------------- citadel & compartments ----------------
         PlaceCitadel(site, row, middle, mounts);
@@ -95,7 +94,7 @@ public sealed partial class Layout
         string deck = design.Deck ?? (site.L >= 150 ? "wood" : "steel");
         FinishLayout(lay, design, site.Hs, mounts, turretTypes, blocks, funnels, masts, aaOut, funTop, deck);
         PlaceSearchlights(site, blocks, funnels, masts);
-        Dress(site, mg, ends, boats);
+        Dress(site, mg, ends);
         return lay;
     }
 }

@@ -78,7 +78,7 @@ the drawing chooses freely: the gun's trunnion height, a sloped turret face, win
 
 - Straight stem and flat deck (no rake, sheer, flare): picked up once the hitbox model has them.
 - Turret parts (hoods, rangefinder ears) have plan shapes only; the side gives them a height inside the gunhouse box.
-- Clutter has no heights of its own beyond its columns; only what breaks the outline is drawn from the side.
+- Since 2026-12-23 the deck gear is drawn from the side too (`GearSide`, from the list the view from above uses).
 - Liberty's propeller is 1.45 m across in the hitboxes, small for a 142 m freighter; the profile shows it as built.
 - The plan's canvas is sized from the hull's length, so a flight deck overhanging the stern is cut off there; the
   profile's canvas fits it.
