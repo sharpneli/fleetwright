@@ -39,9 +39,9 @@ public sealed partial class CaptainLayer
         long now = ctx.NowMs;
         var cls = own.Handling.Class;
         var flood = ctx.World.Damage.Flood(cls);
-        if (!Look(ref cap, k, now, s) && !(cap.HopelessMs != 0 && now >= cap.CallMs && !k.IsGivenUp))
+        if (!Look(ref cap, ref Rest(cap), k, now, s) && !(cap.HopelessMs != 0 && now >= cap.CallMs && !k.IsGivenUp))
             return;   // judged at his looks, and when his call falls due
-        double left = TimeLeftS(cap, k, flood.ReserveT, s);
+        double left = TimeLeftS(Rest(cap), k, flood.ReserveT, s);
         double men = Math.Max(flood.Complement - k.Killed, 0);
         if (left < s.AbandonLeadS + men * s.AbandonManS + s.AbandonMarginS)
         {
@@ -87,43 +87,43 @@ public sealed partial class CaptainLayer
     void Stand(ref Captain cap)
     {
         (cap.Order, cap.Target, cap.Fire, cap.FireTarget, cap.FireFrom, cap.Watch, cap.Asked) = (CaptainOrder.None, 0, FireOrder.Hold, 0, 0, false, false);
-        Recount();
+        Recount(ref cap);
     }
 
     /// <summary>His look at her (every <see cref="SimSettings.GiveUpLookS"/>; whether he looked now), and her water's and
     /// list's trend: the rise over each window of <see cref="SimSettings.GiveUpTrendS"/>, the lesser of the last two. A hit's
     /// sudden water or list that then holds is no trend (one window has it, the next doesn't); water coming in steadily
     /// is.</summary>
-    static bool Look(ref Captain cap, ShipCondition k, long now, SimSettings s)
+    static bool Look(ref Captain cap, ref CaptainRest rest, ShipCondition k, long now, SimSettings s)
     {
         if (cap.EndLookMs != 0 && now - cap.EndLookMs < s.GiveUpLookS * 1000)
             return false;
         cap.EndLookMs = now;
         double heel = Math.Abs(k.Attitude.HeelDeg);
-        if (cap.EndWindowMs == 0)
+        if (rest.EndWindowMs == 0)
         {
-            (cap.EndWindowMs, cap.EndWaterT, cap.EndHeelDeg) = (now, k.WaterT, heel);
+            (rest.EndWindowMs, rest.EndWaterT, rest.EndHeelDeg) = (now, k.WaterT, heel);
             return true;
         }
-        double dt = (now - cap.EndWindowMs) / 1000.0;
+        double dt = (now - rest.EndWindowMs) / 1000.0;
         if (dt < s.GiveUpTrendS)
             return true;
-        double water = (k.WaterT - cap.EndWaterT) / dt, list = (heel - cap.EndHeelDeg) / dt;
-        (cap.WaterTrend, cap.HeelTrend) = (Math.Min(water, cap.WaterRate), Math.Min(list, cap.HeelRate));
-        (cap.WaterRate, cap.HeelRate) = (water, list);
-        (cap.EndWindowMs, cap.EndWaterT, cap.EndHeelDeg) = (now, k.WaterT, heel);
+        double water = (k.WaterT - rest.EndWaterT) / dt, list = (heel - rest.EndHeelDeg) / dt;
+        (rest.WaterTrend, rest.HeelTrend) = (Math.Min(water, rest.WaterRate), Math.Min(list, rest.HeelRate));
+        (rest.WaterRate, rest.HeelRate) = (water, list);
+        (rest.EndWindowMs, rest.EndWaterT, rest.EndHeelDeg) = (now, k.WaterT, heel);
         return true;
     }
 
     /// <summary>The time she has by his trend, s: till her water reaches her reserve or her list
     /// <see cref="SimSettings.CapsizeHeelDeg"/>, the sooner (infinite while neither grows).</summary>
-    static double TimeLeftS(in Captain cap, ShipCondition k, double reserveT, SimSettings s)
+    static double TimeLeftS(in CaptainRest rest, ShipCondition k, double reserveT, SimSettings s)
     {
         double left = double.PositiveInfinity;
-        if (cap.WaterTrend > 0)
-            left = Math.Max(reserveT - k.WaterT, 0) / cap.WaterTrend;
-        if (cap.HeelTrend > 0)
-            left = Math.Min(left, Math.Max(s.CapsizeHeelDeg - Math.Abs(k.Attitude.HeelDeg), 0) / cap.HeelTrend);
+        if (rest.WaterTrend > 0)
+            left = Math.Max(reserveT - k.WaterT, 0) / rest.WaterTrend;
+        if (rest.HeelTrend > 0)
+            left = Math.Min(left, Math.Max(s.CapsizeHeelDeg - Math.Abs(k.Attitude.HeelDeg), 0) / rest.HeelTrend);
         return left;
     }
 

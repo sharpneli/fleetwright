@@ -43,9 +43,9 @@ thinking once a second.
 |---|---|---|
 | CL1 | **The star shell asked only in the dark**, in the preparation and the think (one burning at dawn still put out). | done 2026-12-23 |
 | CL2 | **An index, not a search**: a captain's row found by his ship's slot, her entity checked. The list in entity order stays, as ids, for the hash. | done 2026-12-23 |
-| CL3 | **Who's due, listed**: each phase's ships kept as a list, made again when ships come or go, so a tick reads its dozen. The counts the passes make (captains active, lights held, ships engaged) kept as they change; who fires on whom listed by target when a target changes, and the range to her nearest enemy battery worked out for the ships that think. | - |
-| CL4 | **A candidate a row**: one array of rows in place of thirteen, the captain's scratch taken once a think and handed on. With nobody in reach the guns' think ends there. | - |
-| CL5 | **The record in two**: what every think reads (his order, his fire order, what he holds to) in the first lines, the rest (the end's watch on her water, fleeing, a signal, zigzags, the tools') in a row beside it. For its shape: it saves little. | - |
+| CL3 | **Who's due, listed**: each phase's ships kept as a list, made again when ships come or go, so a tick reads its dozen. The counts the passes make (captains active, lights held, ships engaged) kept as they change; who fires on whom listed by target when a target changes, and the range to her nearest enemy battery worked out for the ships that think. | done 2026-12-23 |
+| CL4 | **A candidate a row**: one array of rows in place of thirteen, the captain's scratch taken once a think and handed on. With nobody in reach the guns' think ends there. | done 2026-12-23 |
+| CL5 | **The record in two**: what every think reads (his order, his fire order, what he holds to) in the first lines, the rest (the end's watch on her water, fleeing, a signal, zigzags, the tools') in a row beside it. For its shape: it saves little. | done 2026-12-23 |
 
 CL1 to CL3 come first: most of the gain, least change. After each: the tests, the three battles, the counters again after CL3 and
 CL5.

@@ -68,7 +68,7 @@ public sealed partial class CaptainLayer
         bool beams = big >= 0 && (held || use switch
         {
             SearchlightUse.Never => false,
-            SearchlightUse.WhenFiredOn => slot < underFire.Length && underFire[slot] > 0,
+            SearchlightUse.WhenFiredOn => UnderFire(slot),
             _ => true,
         });
         if (!burn || !beams && starReach <= 0)

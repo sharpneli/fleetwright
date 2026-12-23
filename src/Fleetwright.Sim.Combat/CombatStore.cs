@@ -274,10 +274,15 @@ public sealed class CombatStore
     /// <summary>How many of a ship's batteries are engaged (the rails' rule reads it: an engaged ship stays off rails).</summary>
     public int Engaged(int slot) => slot < engaged.Length ? engaged[slot] : 0;
 
+    /// <summary>Moves on with every battery's change of target (a ship made or dropped: <see cref="ShipStore.RosterVersion"/>).</summary>
+    public int TargetsVersion { get; private set; }
+
     /// <summary>A ship's battery engaged on a ship (an entity), or freed (0).</summary>
     public void Engage(int slot, int battery, int target)
     {
         ref var b = ref Battery(slot, battery);
+        if (b.Target != target)
+            TargetsVersion++;
         engaged[slot] = Math.Max(engaged[slot] + (target != 0 ? 1 : 0) - (b.Target != 0 ? 1 : 0), 0);
         (b.Target, b.Sees, b.Effect) = (target, false, false);
     }

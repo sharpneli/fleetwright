@@ -107,70 +107,89 @@ public enum CaptainReason : byte
 /// CaptainLayer.Fire.cs.</summary>
 public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounters, SeenContacts seen, Doctrine doctrine, Homes homes) : IAiLayer
 {
+    /// <summary>What a captain's think reads and writes of his (docs/battle/captains-layout.md CL5): in the order he's written
+    /// here, a cache line a block; no references in it, or the runtime would lay it out its own way. The rest of him is in
+    /// <see cref="CaptainRest"/>.</summary>
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     struct Captain
     {
+        // who he is, his orders and what he's about
+        public long FleeMs;             // fleeing an enemy warship (docs/battle/aims.md A4): when one was last near (0: not fleeing)
         public int Entity;
+        public int Target;              // a unit (Unit.Id)
+        public int FireTarget, FireFrom;   // the ship engaged; the group whose admiral gave the fire order (0: his own)
+        public int SignalTarget;        // his flotilla's signal standing: fire at her as his tubes bear (0: none)
+        public int FitVersion;          // his ship's condition's version when he last judged its fitness
+        public int Cover;               // a rearguard: the ship she covers (docs/battle/balance.md BL5; 0: none)
         public CaptainOrder Order;
         public Whose Whose;             // whose order he's on: his own, his superior's, the player's by hand
-        public int Target;              // a unit (Unit.Id)
-        public double DistanceM, AbeamM;
-        public double AskedKn;          // the speed ordered (NaN: none, the ship keeps what's rung)
-        public double LimitKn;          // the most he may ring, from above (0: none)
-        public double ClearanceM;       // how far off the coast his ship must keep, from above (0: none)
+        public FireOrder Fire;          // at will (the default), hold, or engage FireTarget
+        public CaptainReason Reason;    // why, when it isn't simply his order (fallen out)
+        public CaptainReason HeldFor;   // why a course is held: Combing or Lit
+        public byte ShellHeld, ShellSpent;   // the player's kind for his main guns (+ 1, 0 none), and the one that ran out
+        public sbyte Tracks;            // the conn's lookouts: a torpedo's track seen coming at her, its side (1 starboard, -1 port; 0 none)
         public bool Watch;              // held by the player on a route: its end hands the ship back
         public bool Asked;              // held by the player while his superior's orders for him changed: a notice
-        public Trail? Track;            // following in line ahead: the track of the ship ahead (made once, reused)
-        public FireOrder Fire;          // at will (the default), hold, or engage FireTarget
-        public int FireTarget, FireFrom;   // the ship engaged; the group whose admiral gave the fire order (0: his own)
-        public int FightSide, FightEnemy;  // fighting: the side he keeps the enemy on (0: not chosen yet), and whom
         public bool FightAway;          // fighting: outmatched, turned away
-        public double FightBandM;       // fighting: the range he keeps (his unit's matchup's best, or ordered), m
         public bool AttackOrdered;      // fighting by an Attack order: a torpedo craft presses it home whatever the matchup
         public bool Met;                // doctrine's Engage taken up in this encounter
-        public long TorpedoMs;          // when he last fired torpedoes (0: never)
-        public long TorpedoDueMs;       // when his last spread is due at its target (its run at its speed; 0: none): in the dark he runs dark till then (docs/battle/night.md Q16)
         public bool TorpedoHeld;        // his flotilla attacking together: his torpedoes wait for its signal
-        public int SignalTarget;        // his flotilla's signal standing: fire at her as his tubes bear (0: none)
-        public long SignalMs;           // when it was made
-        public double SignalTubes;      // his tubes' beam it was made for (degrees from ahead, 0 none)
         public bool TorpedoWait;        // on the coarse fire watch: a torpedo target found, his tubes not bearing yet
         public bool Attacking;          // fighting: pressing a torpedo attack (his searchlights dark, docs/battle/night.md Q4)
         public bool Finishing;          // fighting: in to finish an enemy that can hardly hurt him (docs/battle/balance.md BL5)
         public bool SmokeMade;          // going home under fire, making funnel smoke to cover it (docs/battle/balance.md BL2b)
-        public CaptainReason Reason;    // why, when it isn't simply his order (fallen out)
         public bool Overruled;          // the player ordered him on after he fell out: he stays, at his ship's risk
         public bool Conn;               // the player has the conn: nothing but the player's helm orders moves her
-        public sbyte Tracks;            // the conn's lookouts: a torpedo's track seen coming at her, its side (1 starboard, -1 port; 0 none)
-        public int FitVersion;          // his ship's condition's version when he last judged its fitness
-        public bool FitTorpedoes;       // and whether her torpedoes were her weapon then (on an attack, torpedoes left: her guns not judged)
-        public long HeldUntilMs;        // a course held until then (0: none): combing a torpedo's track, or away from a light (HeldFor)
-        public double HeldDeg, HeldBackDeg;   // the course held, and the course ordered before it
-        public CaptainReason HeldFor;   // why it's held: Combing or Lit
-        public double ZigBaseDeg;       // coarse, zigzagging: the course his legs go either side of, as his last think had it (J4)
-        public long ZigNextMs, ZigThinkMs;   // when his leg ends (0: not zigzagging coarse), and the think that set it
-        public ShellJudged[]? Shells;   // by battery, what its shell was last judged on (made when first needed)
-        public byte ShellHeld, ShellSpent;   // the player's kind for his main guns (+ 1, 0 none), and the one that ran out
+        public bool FitTorpedoes;       // whether her torpedoes were her weapon when he judged her fitness (on an attack, torpedoes left: her guns not judged)
         public bool BeamsHeld;          // the player's: his beams kept on in the dark (docs/battle/night.md Q9)
         public bool StarHeld;           // the player's: his star shell task (a contact or a point) is the player's
-        public long FiredOnMs;          // when she or her squadron was last fired upon, darkened (0: never; docs/battle/night.md Q9)
         public bool Holding;            // darkened in the dark, not fired upon lately: his guns hold (as of his last think)
-        public long EndLookMs, EndWindowMs;   // his last look at her (0: none yet; docs/battle/striking.md SK2), and when his window on her water and list began
-        public double EndWaterT, EndHeelDeg;  // her water and list at its start
-        public double WaterRate, HeelRate, WaterTrend, HeelTrend;   // their rise over the last window, and the lesser of the last two (t/s, °/s from upright)
-        public long HopelessMs, CallMs; // since when she's been hopeless and cornered (0: she isn't), and when his call falls due
         public bool FightsOn;           // his call made: she fights on (abandoned still once she won't float)
         public bool SpeedHeld;          // going home with an enemy near: she runs, whatever damage control asks (docs/battle/loss-stock-take.md)
-        public long FleeMs;             // fleeing an enemy warship (docs/battle/aims.md A4): when one was last near (0: not fleeing)
-        public double FleeBackDeg, FleeBackKn;   // and the course and speed she had before, for after
-        public int Cover;               // a rearguard: the ship she covers (docs/battle/balance.md BL5; 0: none)
+        public bool CountedActive, CountedLights;   // as the layer's counts have him (Recount)
+
+        // his station, his speed, and what he waits for
+        public double DistanceM, AbeamM;
+        public double AskedKn;          // the speed ordered (NaN: none, the ship keeps what's rung)
+        public double LimitKn;          // the most he may ring, from above (0: none)
+        public long HeldUntilMs;        // a course held until then (0: none): combing a torpedo's track, or away from a light (HeldFor)
+        public long FiredOnMs;          // when she or her squadron was last fired upon, darkened (0: never; docs/battle/night.md Q9)
+        public long TorpedoMs;          // when he last fired torpedoes (0: never)
+        public long TorpedoDueMs;       // when his last spread is due at its target (its run at its speed; 0: none): in the dark he runs dark till then (docs/battle/night.md Q16)
+
+        // his fight, and her end
+        public double FightBandM;       // fighting: the range he keeps (his unit's matchup's best, or ordered), m
+        public int FightSide, FightEnemy;  // fighting: the side he keeps the enemy on (0: not chosen yet), and whom
+        public double HeldDeg, HeldBackDeg;   // the course held, and the course ordered before it
+        public double ClearanceM;       // how far off the coast his ship must keep, from above (0: none)
+        public long EndLookMs;          // his last look at her end (0: none yet; docs/battle/striking.md SK2)
+        public long HopelessMs, CallMs; // since when she's been hopeless and cornered (0: she isn't), and when his call falls due
+    }
+
+    /// <summary>What a captain keeps but seldom looks at, in a row beside his (<see cref="Rest"/>).</summary>
+    struct CaptainRest
+    {
+        public Trail? Track;            // following in line ahead: the track of the ship ahead (made once, reused)
+        public ShellJudged[]? Shells;   // by battery, what its shell was last judged on (made when first needed)
+        public long SignalMs;           // when his flotilla's signal was made
+        public double SignalTubes;      // his tubes' beam it was made for (degrees from ahead, 0 none)
+        public double ZigBaseDeg;       // coarse, zigzagging: the course his legs go either side of, as his last think had it (J4)
+        public long ZigNextMs, ZigThinkMs;   // when his leg ends (0: not zigzagging coarse), and the think that set it
+        public long EndWindowMs;        // when his window on her water and list began (docs/battle/striking.md SK2)
+        public double EndWaterT, EndHeelDeg;  // her water and list at its start
+        public double WaterRate, HeelRate, WaterTrend, HeelTrend;   // their rise over the last window, and the lesser of the last two (t/s, °/s from upright)
+        public double FleeBackDeg, FleeBackKn;   // the course and speed she had before she fled, for after
         public TorpedoWhy LaunchWhy;    // tools only, never read by the AI: why his last spread was fired, and the hit chance
         public float LaunchChance;      // he saw in it (docs/battle/torpedo-use.md TU0)
     }
 
+    /// <summary>The seldom-read rest of a captain.</summary>
+    ref CaptainRest Rest(in Captain cap) => ref rests[Find(cap.Entity)];
+
     /// <summary>Why a captain's last spread was fired and the chance a torpedo he gave it (tools: docs/battle/torpedo-use.md
     /// TU0; written at the launch order, never read by the AI).</summary>
     public (TorpedoWhy Why, double Chance) LaunchOf(int entity) =>
-        Find(entity) is int i and >= 0 ? (captains[i].LaunchWhy, captains[i].LaunchChance) : (TorpedoWhy.None, 0);
+        Find(entity) is int i and >= 0 ? (rests[i].LaunchWhy, rests[i].LaunchChance) : (TorpedoWhy.None, 0);
 
     /// <summary>What a battery's shell was last judged on (docs/battle/shell-choice.md A3): its target as the picture had
     /// her, and the range's step; judged again when any of them changes, and its rounds looked at again from CheckMs.</summary>
@@ -183,6 +202,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
     }
 
     Captain[] captains = new Captain[16];
+    CaptainRest[] rests = new CaptainRest[16];   // row for row
     int count, active, lightsHeld;   // lightsHeld: captains with the player's beams or star shell (docs/battle/night.md Q9)
 
     public int Count => count;
@@ -475,7 +495,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
                 throw new ArgumentException($"unknown AI command {c.Code}");
         }
         cap.Watch = cap.Order == CaptainOrder.Route && whose != Whose.Superior && detached == Detachment.Nudged;
-        Recount();
+        Recount(ref cap);
     }
 
     /// <summary>A ship no longer his superior's (it left its group, or was detached): he holds the course and speed
@@ -492,7 +512,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         SetLimit(ctx, ref cap, own, 0);
         SetClearance(ctx, ref cap, entity, 0);
         (cap.Whose, cap.Asked) = (Whose.Own, false);
-        Recount();
+        Recount(ref cap);
     }
 
     /// <summary>A ship dropped from the world: its captain goes with it.</summary>
@@ -502,7 +522,6 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         if (i >= 0)
         {
             Remove(i);
-            Recount();
         }
     }
 
@@ -591,7 +610,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             // of it when he starts following it, or comes off rails, where the line steamed straight)
             var s = ctx.Settings;
             double distance = cap.DistanceM > 0 ? cap.DistanceM : s.FollowDistanceLengths * own.Handling.LengthM;
-            var track = cap.Track ??= new Trail(s.FollowTrackPoints);
+            var track = Rest(cap).Track ??= new Trail(s.FollowTrackPoints);
             if (track.Of != target || track.Count == 0 || ctx.NowMs - track.LastMs > 3 * s.CaptainPeriodMs)
                 track.Lay(target, t.Position, t.Forward, 1.5 * distance + 2000, s.FollowTrackStepM, ctx.NowMs);
             track.Record(t.Position, s.FollowTrackStepM, ctx.NowMs);
@@ -694,18 +713,16 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         ctx.Issue(ShipSystem.Clearance(entity, metres));
     }
 
-    void Recount()
+    /// <summary>The layer's counts (captains with something to work at, the player's lights held) brought up to a change of
+    /// his: after whatever changes his order, his watch, his flight or his lights.</summary>
+    void Recount(ref Captain cap)
     {
         if (thinking)
-            return;   // made again after the think (docs/battle/workers.md W13)
-        (active, lightsHeld) = (0, 0);
-        for (int i = 0; i < count; i++)
-        {
-            if (IsActive(captains[i]))
-                active++;
-            if (captains[i].BeamsHeld || captains[i].StarHeld)
-                lightsHeld++;
-        }
+            return;   // counted after the think (docs/battle/workers.md W13)
+        bool works = IsActive(cap), lights = cap.BeamsHeld || cap.StarHeld;
+        active += (works ? 1 : 0) - (cap.CountedActive ? 1 : 0);
+        lightsHeld += (lights ? 1 : 0) - (cap.CountedLights ? 1 : 0);
+        (cap.CountedActive, cap.CountedLights) = (works, lights);
     }
 
     public void Hash(ref StateHash h)
@@ -716,6 +733,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         for (int i = 0; i < count; i++)
         {
             ref readonly var c = ref captains[i];
+            ref readonly var rest = ref rests[i];
             h.Add(c.Entity);
             h.Add((int)c.Order);
             h.Add((int)c.Whose);
@@ -741,8 +759,8 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             if (c.SignalTarget != 0)
             {
                 h.Add(c.SignalTarget);   // only then, as the hold
-                h.Add(c.SignalMs);
-                h.Add(c.SignalTubes);
+                h.Add(rest.SignalMs);
+                h.Add(rest.SignalTubes);
             }
             if (c.Attacking)
                 h.Add(2);      // only then: worlds without a torpedo attack hash as before
@@ -757,11 +775,11 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             h.Add(c.HeldBackDeg);
             if (c.HeldFor == CaptainReason.Lit)
                 h.Add(0x117u);   // (only when lit: the hashes of worlds with none as they were)
-            if (c.ZigNextMs != 0)
+            if (rest.ZigNextMs != 0)
             {
-                h.Add(c.ZigBaseDeg);   // only then: worlds without a coarse zigzag hash as before
-                h.Add(c.ZigNextMs);
-                h.Add(c.ZigThinkMs);
+                h.Add(rest.ZigBaseDeg);   // only then: worlds without a coarse zigzag hash as before
+                h.Add(rest.ZigNextMs);
+                h.Add(rest.ZigThinkMs);
             }
             h.Add(c.Conn);
             h.Add((int)c.Tracks);
@@ -787,8 +805,8 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             {
                 h.Add(0xF1EEu);   // only then: worlds where nobody flees hash as before
                 h.Add(c.FleeMs);
-                h.Add(c.FleeBackDeg);
-                h.Add(c.FleeBackKn);
+                h.Add(rest.FleeBackDeg);
+                h.Add(rest.FleeBackKn);
             }
             if (c.Cover != 0)
             {
@@ -799,18 +817,18 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             {
                 h.Add(0x5Cu);   // only then: worlds where no captain has judged his ship's end hash as before
                 h.Add(c.EndLookMs);
-                h.Add(c.EndWindowMs);
-                h.Add(c.EndWaterT);
-                h.Add(c.EndHeelDeg);
-                h.Add(c.WaterRate);
-                h.Add(c.HeelRate);
-                h.Add(c.WaterTrend);
-                h.Add(c.HeelTrend);
+                h.Add(rest.EndWindowMs);
+                h.Add(rest.EndWaterT);
+                h.Add(rest.EndHeelDeg);
+                h.Add(rest.WaterRate);
+                h.Add(rest.HeelRate);
+                h.Add(rest.WaterTrend);
+                h.Add(rest.HeelTrend);
                 h.Add(c.HopelessMs);
                 h.Add(c.CallMs);
                 h.Add(c.FightsOn);
             }
-            c.Track?.Hash(ref h);
+            rest.Track?.Hash(ref h);
         }
     }
 
@@ -854,7 +872,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         cap.BeamsHeld = on;
         if (ctx.Ships.SlotOf(entity) is int slot and >= 0 && !InFight(ctx, slot, entity))
             HeldLights(ctx, ref cap, slot);
-        Recount();
+        Recount(ref cap);
     }
 
     /// <summary>The player's star shell for a ship (docs/battle/night.md Q9): one shell on a contact (an entity), or over a
@@ -869,7 +887,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             ctx.Issue(point != 0 ? StarShellSystem.IlluminateAt(entity, point, once: true) : StarShellSystem.Illuminate(entity, contact, once: true));
         else if (had)
             ctx.Issue(StarShellSystem.Illuminate(entity, 0));
-        Recount();
+        Recount(ref cap);
     }
 
     /// <summary>The player's shell order for a ship's main guns (docs/battle/shell-choice.md A5): a kind + 1 held against
@@ -878,8 +896,8 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
     {
         ref var cap = ref Get(entity);
         (cap.ShellHeld, cap.ShellSpent) = (kind, 0);
-        if (cap.Shells != null)
-            Array.Clear(cap.Shells);
+        if (Rest(cap).Shells is { } judged)
+            Array.Clear(judged);
     }
 
     /// <summary>A ship's captain, made (told nothing yet) if it has none.</summary>
@@ -890,7 +908,8 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         {
             i = Insert(entity);
             // his track of the ship ahead made with him, not the first time he follows (that may be in a think)
-            captains[i] = new Captain { Entity = entity, AskedKn = double.NaN, Track = new Trail(TrailPoints) };
+            captains[i] = new Captain { Entity = entity, AskedKn = double.NaN };
+            rests[i] = new CaptainRest { Track = new Trail(TrailPoints) };
         }
         return ref captains[i];
     }
@@ -924,15 +943,19 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         if (thinking)
             throw new InvalidOperationException("a captain made while the captains think: the think makes those it needs first");
         if (count == captains.Length)
+        {
             Array.Resize(ref captains, captains.Length * 2);
+            Array.Resize(ref rests, captains.Length);
+        }
         int i = count;
         while (i > 0 && captains[i - 1].Entity > entity)
         {
-            captains[i] = captains[i - 1];
+            (captains[i], rests[i]) = (captains[i - 1], rests[i - 1]);
             SetRow(captains[i].Entity, i);
             i--;
         }
-        captains[i] = new Captain { Entity = entity };
+        rosterSeen = -1;   // one made for a ship that's gone is dropped at the next think
+        (captains[i], rests[i]) = (new Captain { Entity = entity }, default);
         SetRow(entity, i);
         count++;
         return i;
@@ -943,8 +966,12 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         if (thinking)
             throw new InvalidOperationException("a captain dropped while the captains think");
         SetRow(captains[i].Entity, -1);
+        active -= captains[i].CountedActive ? 1 : 0;
+        lightsHeld -= captains[i].CountedLights ? 1 : 0;
         Array.Copy(captains, i + 1, captains, i, count - i - 1);
-        captains[--count] = default;
+        Array.Copy(rests, i + 1, rests, i, count - i - 1);
+        count--;
+        (captains[count], rests[count]) = (default, default);
         for (; i < count; i++)
             SetRow(captains[i].Entity, i);
     }

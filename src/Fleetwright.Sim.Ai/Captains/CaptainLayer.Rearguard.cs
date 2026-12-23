@@ -169,7 +169,7 @@ public sealed partial class CaptainLayer
         (cap.DistanceM, cap.AbeamM, cap.FightSide, cap.FightEnemy, cap.FightAway, cap.AttackOrdered, cap.FleeMs) = (0, 0, 0, 0, false, true, 0);
         if (cap.Fire != FireOrder.Hold || cap.FireFrom != 0)
             (cap.Fire, cap.FireTarget, cap.FireFrom) = (FireOrder.AtWill, 0, 0);   // her admiral's fire order stays with his line
-        Recount();
+        Recount(ref cap);
     }
 
     /// <summary>A rearguard's own watch, at each Fight think: once the ship she covers is gone or clear of the enemy (none her

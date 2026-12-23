@@ -21,12 +21,7 @@ public sealed partial class CaptainLayer
         public int[] CrewTargets = new int[64];
         public (long Source, int Group, int Men, bool Supply)[] CrewSources = new (long, int, int, bool)[64];
         public bool CandDark;
-        public int[] CandEntity = new int[32], CandSlot = new int[32], CandPic = new int[32];
-        public double[] CandRank = new double[32];
-        public double[] CandRange = new double[32], CandLead = new double[32], CandBearing = new double[32], CandDone = new double[32];
-        public double[] CandMatters = new double[32], CandWant = new double[32], CandClosing = new double[32];
-        public Vec3d[] CandPos = new Vec3d[32];
-        public sbyte[] CandFoul = new sbyte[32];
+        public Candidate[] Cands = new Candidate[32];
         public int CandCount;
         public double CandFinish;
         public bool CandWanted;
@@ -48,24 +43,23 @@ public sealed partial class CaptainLayer
     ref int[] crewTargets => ref M.CrewTargets;
     ref (long Source, int Group, int Men, bool Supply)[] crewSources => ref M.CrewSources;
     ref bool candDark => ref M.CandDark;   // darkened in the dark, as of this ship's think (docs/battle/night.md Q9)
-    // a ship's candidates, found once for all its batteries: each contact in sight within its widest reach, its entity
-    // and slot, range (m), the range it'll be at FireLeadS on (m), bearing from ahead and the rank of its type for a
-    // secondary battery; how much each still matters as a target (BL2a: quiet and making away, down to doctrine's
-    // Finish), and how much his side's aim wants her (docs/battle/aims.md A3: what it wants sunk, or one that endangers
-    // him; 1 for neither)
-    ref int[] candEntity => ref M.CandEntity;
-    ref double[] candRank => ref M.CandRank;
-    ref int[] candSlot => ref M.CandSlot;
-    ref int[] candPic => ref M.CandPic;
-    ref double[] candRange => ref M.CandRange;
-    ref double[] candLead => ref M.CandLead;
-    ref double[] candBearing => ref M.CandBearing;
-    ref double[] candDone => ref M.CandDone;
-    ref double[] candMatters => ref M.CandMatters;
-    ref double[] candWant => ref M.CandWant;
-    ref double[] candClosing => ref M.CandClosing;
-    ref Vec3d[] candPos => ref M.CandPos;
-    ref sbyte[] candFoul => ref M.CandFoul;   // its line of fire: -1 not asked yet, 0 clear, 1 foul
+    /// <summary>One his guns might fire at, found once for all his batteries: a contact in sight within his widest reach
+    /// (docs/battle/captains-layout.md CL4: a row each).</summary>
+    struct Candidate
+    {
+        public double Range;     // m
+        public double Bearing;   // from ahead, degrees
+        public double Done;      // how done for she's seen (Contact.DoneFor)
+        public double Lead;      // the range she'll be at FireLeadS on, m
+        public double Rank;      // of her size, for a secondary battery
+        public double Matters;   // how much she still matters as a target (BL2a: quiet and making away, down to doctrine's Finish)
+        public double Want;      // how much his side's aim wants her (docs/battle/aims.md A3: to be sunk, or a danger to him; 1 for neither)
+        public double Closing;
+        public Vec3d Pos;
+        public int Entity, Slot, Pic;
+        public sbyte Foul;       // the line of fire to her: -1 not asked yet, 0 clear, 1 foul
+    }
+
     ref int candCount => ref M.CandCount;
     // how a ship done fighting counts as a target by her doctrine, as of this think; the nearest unknown in reach she won't fire on
     // (an entity, 0: none), found with her candidates, for a challenge (docs/battle/night.md Q6)
@@ -85,7 +79,8 @@ public sealed partial class CaptainLayer
     // a think's items (ships by slot) and whether each is a fighter this think; its chunks' outboxes
     int[] items = new int[64];
     int itemCount;
-    bool[] fighterAt = [];
+    bool[] fighterAt = [];   // by slot, of this think's items: off rails, in an encounter or a battery engaged
+    int rosterSeen = -1;     // the ships as of the last look for captains whose ship is gone
     Outbox[] boxes = [];
     Loadout?[] warmed = [];   // by slot: the loadout whose reaches, crew's plan and scratch are made (Prepare)
     bool thinking;   // a dispatch under way: no captain made or dropped, no count made again
@@ -116,10 +111,16 @@ public sealed partial class CaptainLayer
         long t0 = Probes.Now;
         thinkMs = ctx.NowMs;
         var store = ctx.Ships;
-        for (int i = 0; i < count; i++)
-            if (store.SlotOf(captains[i].Entity) < 0)
-                Remove(i--);   // the ship is gone
-        MarkUnderFire(ctx);
+        if (rosterSeen != store.RosterVersion)
+        {
+            for (int i = 0; i < count; i++)
+                if (store.SlotOf(captains[i].Entity) < 0)
+                    Remove(i--);   // the ship is gone
+            rosterSeen = store.RosterVersion;
+        }
+        underFireKnown = fighting > 0;
+        if (underFireKnown)
+            IndexFire(store);
         hurtAny = false;   // the hurt flag afresh: the items' hurt ships add to it
         bool fire = Fighting;
         if (fire)
@@ -144,9 +145,12 @@ public sealed partial class CaptainLayer
         for (int c = 0; c < chunks; c++)
             boxes[c].MoveTo(ctx.World, ctx.Outbox);
         for (int k = 0; k < itemCount; k++)
-            if (Find(store[items[k]].Entity) is int i and >= 0 && captains[i].TorpedoWait)
-                torpedoWaiting.Add(captains[i].Entity);   // found waiting by his think: on the coarse fire watch, in item order
-        Recount();
+            if (Find(store[items[k]].Entity) is int i and >= 0)
+            {
+                if (captains[i].TorpedoWait)
+                    torpedoWaiting.Add(captains[i].Entity);   // found waiting by his think: on the coarse fire watch, in item order
+                Recount(ref captains[i]);
+            }
     }
 
     /// <summary>The fire pass's layer-wide part: the waits of the captains due taken off the watch (their thinks find them
@@ -163,21 +167,35 @@ public sealed partial class CaptainLayer
                 captains[wi].TorpedoWait = false;
             torpedoWaiting.RemoveAt(k);
         }
-        if (fighterAt.Length < store.Slots)
-            fighterAt = new bool[Math.Max(store.Slots, fighterAt.Length * 2)];
-        else
-            Array.Clear(fighterAt);
+        IndexFire(store);
         (fighting, fightingFine) = (0, false);
-        for (int k = 0; k < store.OffRailsCount; k++)
+        for (int k = 0; k < firingCount; k++)
+            if (!store.Combat.Condition(firing[k]).IsGivenUp)
+                (fighting, fightingFine) = (fighting + 1, fightingFine || store.TierOf(firing[k]) == ClockTier.Fine);
+    }
+
+    // the ships of each phase of the captains' period, by slot, in slot order: a tick's due ones are a run
+    int[] dueSlots = [], dueStart = [];
+    (int Roster, int Phases) dueAs = (-1, -1);
+
+    void ListDue(ShipStore store, int phases)
+    {
+        if (dueAs == (store.RosterVersion, phases))
+            return;
+        dueAs = (store.RosterVersion, phases);
+        if (dueSlots.Length < store.Slots)
+            dueSlots = new int[2 * store.Slots];
+        if (dueStart.Length < phases + 1)
+            dueStart = new int[phases + 1];
+        int n = 0;
+        for (int p = 0; p < phases; p++)
         {
-            int slot = store.OffRailsSlot(k);
-            if (encounters.Of(slot, store[slot].Entity) == 0 && store.Combat.Engaged(slot) == 0)
-                continue;
-            fighterAt[slot] = true;
-            if (!store.Combat.Condition(slot).IsGivenUp && store.Combat.Engaged(slot) > 0)
-                (fighting, fightingFine) = (fighting + 1, fightingFine || store[slot].Tier == ClockTier.Fine);
+            dueStart[p] = n;
+            for (int slot = 0; slot < store.Slots; slot++)
+                if (store.IsAlive(slot) && AiContext.Phase(store[slot].Entity, phases) == p)
+                    dueSlots[n++] = slot;
         }
-        CountOn(store);
+        dueStart[phases] = n;
     }
 
     /// <summary>The ships due this tick, by slot: each a work item; a captain made for each that needs one (a fighter, one
@@ -186,11 +204,18 @@ public sealed partial class CaptainLayer
     {
         var store = ctx.Ships;
         itemCount = 0;
-        for (int slot = 0; slot < store.Slots; slot++)
+        if (fighterAt.Length < store.Slots)
+            fighterAt = new bool[Math.Max(store.Slots, fighterAt.Length * 2)];
+        bool some = ctx.Slot >= 0;
+        if (some)
+            ListDue(store, ctx.Slots);
+        for (int k0 = some ? dueStart[ctx.Slot] : 0, end = some ? dueStart[ctx.Slot + 1] : store.Slots; k0 < end; k0++)
         {
-            if (!store.IsAlive(slot) || !ctx.Due(store[slot].Entity))
+            int slot = some ? dueSlots[k0] : k0;
+            if (!store.IsAlive(slot))
                 continue;
             int e = store[slot].Entity;
+            fighterAt[slot] = store.TierOf(slot) is ClockTier.Fine or ClockTier.Coarse && (encounters.Of(slot, e) != 0 || store.Combat.Engaged(slot) > 0);
             var k = store.Combat.Condition(slot);
             if (fire && fighterAt[slot] && !k.IsGivenUp ||
                 k is { Damaged: true, Status: ShipStatus.Afloat, Abandoned: false } && (k.WaterT > 0 || encounters.Of(slot, e) != 0))

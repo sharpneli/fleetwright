@@ -68,7 +68,10 @@ public readonly ref struct AiContext(World world, IPicture picture, byte system,
     /// <summary>Whether a unit (by its id: a ship's entity, a group's, a side) thinks now: at its phase, its id's slot of the
     /// period's ticks (docs/battle/workers.md W12). Ids come in order, so a squadron's ships think on ticks one after
     /// another and the slots stay even.</summary>
-    public bool Due(int id) => Slot < 0 || (id % Slots + Slots) % Slots == Slot;
+    public bool Due(int id) => Slot < 0 || Phase(id, Slots) == Slot;
+
+    /// <summary>A unit's phase of its period's ticks.</summary>
+    public static int Phase(int id, int slots) => (id % slots + slots) % slots;
 
     /// <summary>Gives an order the sim made itself, by the path the player's take, not logged: into the think's outbox,
     /// else applied at once.</summary>

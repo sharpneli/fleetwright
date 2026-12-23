@@ -129,6 +129,7 @@ public sealed class ShipStore
                 Grow(alive.Length * 2);
             slot = high++;
         }
+        RosterVersion++;
         var up = position.Normalized();
         entity[slot] = entityId;
         if (entityId >= 0)
@@ -197,8 +198,16 @@ public sealed class ShipStore
     public int OffRailsCount => fine.Count + coarse.Count;
     public int OffRailsSlot(int i) => i < fine.Count ? fine[i] : coarse[i - fine.Count];
 
+    /// <summary>Moves on with every ship made or dropped: what's kept of who's there is made again then.</summary>
+    public int RosterVersion { get; private set; }
+
+    /// <summary>Moves on with every ship's change of clock tier (who's off rails).</summary>
+    public int TierVersion { get; private set; }
+
     void SetTier(int slot, ClockTier t)
     {
+        if (tier[slot] != t)
+            TierVersion++;
         tier[slot] = t;
         if (t == ClockTier.Fine)
             fine.Add(slot);
@@ -729,6 +738,7 @@ public sealed class ShipStore
             if (alive[i] && tier[i] != ClockTier.Fine && railGuide[i] == slot)
                 Derail(i);   // riding on a ship that's going: off rails first
         Derail(slot);
+        RosterVersion++;
         alive[slot] = false;
         if (entity[slot] >= 0 && entity[slot] < slotOfEntity.Length && slotOfEntity[entity[slot]] == slot + 1)
             slotOfEntity[entity[slot]] = 0;
