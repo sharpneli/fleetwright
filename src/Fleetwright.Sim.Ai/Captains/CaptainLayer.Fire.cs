@@ -366,8 +366,6 @@ public sealed partial class CaptainLayer
             (cap.Fire, cap.FireTarget) = (FireOrder.AtWill, 0);   // gone from the picture, or seen going down: at will again
         var reach = Reaches(ctx, ctx.Ships.Combat.Loadout(slot));
         candCount = -1;   // found when a battery first needs them
-        candUnknowns = (Unknowns)doctrine.Of(own.Entity, own.Side, DoctrineField.Unknowns);
-        candBold = doctrine.Of(own.Entity, own.Side, DoctrineField.Aggression);
         candFinish = FinishOf(doctrine, own);
         candWanted = Book?.Wants(own.Side) == true;
         if (ownTargets.Length < cls.Batteries.Length)
@@ -409,7 +407,7 @@ public sealed partial class CaptainLayer
             return;
         if (candCount < 0)
             Candidates(ctx, pic, own, widest);
-        if (candUnknown != 0 && candUnknowns == Unknowns.Challenge && candUnknownM <= doctrine.Of(own.Entity, own.Side, DoctrineField.ChallengeM) &&
+        if (candUnknown != 0 && UnknownsOf(own) == Unknowns.Challenge && candUnknownM <= doctrine.Of(own.Entity, own.Side, DoctrineField.ChallengeM) &&
             !ctx.World.Challenges.Asking(own.Side, candUnknown))
             ctx.Issue(ChallengeSystem.Challenge(own.Entity, candUnknown));
     }
@@ -438,16 +436,22 @@ public sealed partial class CaptainLayer
 
     /// <summary>Whether he'd open on a contact where his navy has her (docs/battle/night.md Q6): one known for a foe; never
     /// one taken for a friend; an unknown when doctrine's Unknowns is Fire, or when he's bold (his aggression a over 0)
-    /// and no friend of his but his own unit is within <see cref="SimSettings.UnknownFriendM"/> × (1 − a) of her.</summary>
+    /// and no friend of his but his own unit is within <see cref="SimSettings.UnknownFriendM"/> × (1 − a) of her. By the
+    /// ship's own doctrine, asked here: a withdrawing unit's way out asks from outside a captain's think
+    /// (<see cref="Escape(in AiContext, ShipState, Vec3d)"/>), where his scratch is the last ship's on the thread.</summary>
     bool Opens(in AiContext ctx, ShipState own, in Contact c, Vec3d at)
     {
         if (c.Foe)
             return true;
-        if (c.TakenForFriend(ctx.NowMs, ctx.Settings) || candUnknowns != Unknowns.Fire && candBold <= 0)
+        if (c.TakenForFriend(ctx.NowMs, ctx.Settings))
             return false;
-        return candUnknowns == Unknowns.Fire ||
-               !lines.FriendNear(ctx, groups, own, at, Math.Min(ctx.Settings.UnknownFriendM * (1 - candBold), ctx.Settings.LineOfFireCellM));
+        if (UnknownsOf(own) == Unknowns.Fire)
+            return true;
+        double bold = doctrine.Of(own.Entity, own.Side, DoctrineField.Aggression);
+        return bold > 0 && !lines.FriendNear(ctx, groups, own, at, Math.Min(ctx.Settings.UnknownFriendM * (1 - bold), ctx.Settings.LineOfFireCellM));
     }
+
+    Unknowns UnknownsOf(ShipState own) => (Unknowns)doctrine.Of(own.Entity, own.Side, DoctrineField.Unknowns);
 
 
     /// <summary>His battery's shell for its target (docs/battle/shell-choice.md A3), by doctrine's Shells: each kind it
@@ -693,8 +697,6 @@ public sealed partial class CaptainLayer
             if (ctx.Ships.SlotOf(e) is not (int slot and >= 0) || ctx.Ships.Combat.Condition(slot).Status != ShipStatus.Afloat)
                 continue;
             var own = ctx.Ships[slot];
-            candUnknowns = (Unknowns)doctrine.Of(own.Entity, own.Side, DoctrineField.Unknowns);
-            candBold = doctrine.Of(own.Entity, own.Side, DoctrineField.Aggression);
             Torpedoes(ctx, ref captains[i], own, slot, ctx.World.Sightings.Of(own.Side));
         }
         torpedoWaiting.RemoveRange(0, n);

@@ -27,8 +27,7 @@ public sealed partial class CaptainLayer
         public Vec3d[] CandPos = new Vec3d[32];
         public sbyte[] CandFoul = new sbyte[32];
         public int CandCount;
-        public Unknowns CandUnknowns;
-        public double CandBold, CandFinish;
+        public double CandFinish;
         public bool CandWanted;
         public int CandUnknown;
         public double CandUnknownM;
@@ -67,10 +66,8 @@ public sealed partial class CaptainLayer
     ref Vec3d[] candPos => ref M.CandPos;
     ref sbyte[] candFoul => ref M.CandFoul;   // its line of fire: -1 not asked yet, 0 clear, 1 foul
     ref int candCount => ref M.CandCount;
-    // the ship's doctrine on unknowns and her aggression, as of this think; the nearest unknown in reach she won't fire on
+    // how a ship done fighting counts as a target by her doctrine, as of this think; the nearest unknown in reach she won't fire on
     // (an entity, 0: none), found with her candidates, for a challenge (docs/battle/night.md Q6)
-    ref Unknowns candUnknowns => ref M.CandUnknowns;
-    ref double candBold => ref M.CandBold;
     ref double candFinish => ref M.CandFinish;
     ref bool candWanted => ref M.CandWanted;   // whether his side's aim wants any sunk first (AimBook.Wants), as of this think
     ref int candUnknown => ref M.CandUnknown;
@@ -259,8 +256,7 @@ public sealed partial class CaptainLayer
         var own = store[slot];
         // the scratch his methods hand each other, his own from the start (before the workers a ship's think read the
         // doctrine the last ship's guns had left in it, until her own guns' think set hers)
-        (candUnknowns, candBold, candFinish) = ((Unknowns)doctrine.Of(own.Entity, own.Side, DoctrineField.Unknowns),
-            doctrine.Of(own.Entity, own.Side, DoctrineField.Aggression), FinishOf(doctrine, own));
+        candFinish = FinishOf(doctrine, own);
         (candWanted, candDark, candCount, candUnknown) = (Book?.Wants(own.Side) == true, false, -1, 0);
         int i = Find(own.Entity);
         if (i >= 0)

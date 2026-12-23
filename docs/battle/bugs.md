@@ -14,6 +14,10 @@ add what's found.
 
 ## Flaky tests
 
+- [ ] **`ShellSystemTests.A_shell_allocates_nothing` saw 253,432 bytes** (2026-12-23, once in a full DevRelease run with two
+  scenarios playing beside it; passes alone and with its class). Likely, not proved: `GasNetwork.Pools` is shared by every world
+  in the process, so a test running beside it with her class's networks out makes this one's world build a new one.
+
 Hunted 2026-10-24: every flaky entry below is closed. The check was seven full DevRelease runs of all three test projects
 together, plus one full Debug run of `Fleetwright.Sim.Tests`. Runs 1-4 had one failure in all, the achieved speed (below);
 runs 5-7, after its fix, and the Debug run had none.
@@ -219,6 +223,15 @@ runs 5-7, after its fix, and the Debug run had none.
   line even when it streamed away from the eye.
 
 ## The AI
+
+- [x] **The Jutland ended differently from run to run on the workers** (found 2026-12-23, checking the matchup's new layout;
+  replays drift the same way). Runs of one build parted from 18:54, nearly five game hours in, squadrons and Tsushima never.
+  A withdrawing unit's course (`TaskLayer.Withdraw`) is asked of `CaptainLayer.Escape`, which passes over contacts the ship
+  wouldn't open on (`Opens`), and `Opens` read the doctrine on unknowns and the aggression from the captain's scratch: outside a
+  captain's think, those of whichever ship that thread thought for last. **Fixed**: `Opens` asks the ship's own doctrine, and
+  the two are gone from the scratch. Three whole Jutlands (2, 2 and 4 workers) the same in every minute
+  (2d4892b7a868c6e7). How it was found: `--hashes` for the minute, then every value the hash is fed recorded each tick of
+  that minute in four runs and compared: one course.
 
 - [ ] **A flotilla spends the night torpedoing a crippled boat** (found 2026-11-19 in P11's attack log, the Jutland seed
   1916, 21:51-23:21). A British flotilla of 15 attacks a V1 making 1-5 kn: gains, runs in, fires from 3 km astern of her,

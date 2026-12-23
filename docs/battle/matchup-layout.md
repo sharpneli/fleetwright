@@ -47,4 +47,10 @@ Best pass, µs a matchup, 7950X3D, one thread, the machine otherwise idle.
 - The slices of the lines' fight work out each side's ships left once, not once for each side's fire.
 - `Matchup.Engage` over several ranges lays the sides out once, and finds the attackers once (the force measures' four).
 
-Squadrons (3928673c6c2ef902, shuffled too) and Tsushima (18033b0abbcf980b) end as they did.
+Squadrons (3928673c6c2ef902, shuffled too) and Tsushima (18033b0abbcf980b) end as they did, and the Jutland without workers is
+the same minute by minute for the 380 minutes both layouts were played (its end on the workers wasn't its own twice, before or
+after: a race in a withdrawing unit's course, fixed since, docs/battle/bugs.md "The AI"). The bench's cases are all by day; the
+same cases put in six lights down to a moonless night answer the same too.
+
+In the game: side by side without workers for 400 s, the new layout got 423 minutes into the Jutland, the old 380. Most of a
+play isn't the matchup any more.
