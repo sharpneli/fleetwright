@@ -75,7 +75,7 @@ public static class NearField
         if (!(w > 0))
             return 0;
         mm = Math.Max(mm, 1);
-        double air = tamp < 1 ? Math.Max(s.HoleRadiusK * Math.Cbrt(w) * Math.Sqrt(6 / mm), BlastTearM(w, mm, s)) : 0;
+        double air = tamp < 1 ? Math.Max(s.HoleRadiusK * Maths.Cbrt(w) * Math.Sqrt(6 / mm), BlastTearM(w, mm, s)) : 0;
         return tamp > 0 ? Lerp(air, WaterTearM(w, mm, s), tamp) : air;
     }
 
@@ -89,14 +89,14 @@ public static class NearField
     /// threshold.</summary>
     static double BlastTearM(double w, double mm, SimSettings s)
     {
-        double size = Math.Cbrt(w), need = Math.Log(1000 * s.TearKPaSMm * mm / size);   // kPa·ms a kg^⅓
+        double size = Maths.Cbrt(w), need = Maths.Log(1000 * s.TearKPaSMm * mm / size);   // kPa·ms a kg^⅓
         var z = ImpulseZ;
         var k = ImpulseK;
         int n = z.Length, a = 0;
-        while (a < n - 2 && need < Math.Log(k[a + 1]))
+        while (a < n - 2 && need < Maths.Log(k[a + 1]))
             a++;
-        double z0 = Math.Log(z[a]), z1 = Math.Log(z[a + 1]), k0 = Math.Log(k[a]), k1 = Math.Log(k[a + 1]);
-        return Math.Exp(z0 + (need - k0) * (z1 - z0) / (k1 - k0)) * size;
+        double z0 = Maths.Log(z[a]), z1 = Maths.Log(z[a + 1]), k0 = Maths.Log(k[a]), k1 = Maths.Log(k[a + 1]);
+        return Maths.Exp(z0 + (need - k0) * (z1 - z0) / (k1 - k0)) * size;
     }
 
     // ------------------------------------------------------------------ the pulse in water
@@ -108,10 +108,10 @@ public static class NearField
     /// impulse (ψ = ρc·θ/m), times <see cref="SimSettings.WaterTakeK"/>, at most a rigid plate's 2.</summary>
     public static double WaterImpulseKPaS(double w, double mm, double r, SimSettings s)
     {
-        double cube = Math.Cbrt(w / Lb), rFt = Math.Max(r, 1e-3) / Ft;
-        double peak = 21_600 * Math.Pow(cube / rFt, 1.13) * Psi, theta = 6.0e-5 * cube * Math.Pow(rFt / cube, 0.18);
+        double cube = Maths.Cbrt(w / Lb), rFt = Math.Max(r, 1e-3) / Ft;
+        double peak = 21_600 * Maths.Pow(cube / rFt, 1.13) * Psi, theta = 6.0e-5 * cube * Maths.Pow(rFt / cube, 0.18);
         double psi = WaterRhoC * theta / (SteelKgM3 * mm / 1000);
-        double share = Math.Abs(psi - 1) < 1e-6 ? 2 / Math.E : 2 * Math.Pow(psi, psi / (1 - psi));
+        double share = Math.Abs(psi - 1) < 1e-6 ? 2 / Math.E : 2 * Maths.Pow(psi, psi / (1 - psi));
         return peak * theta * Math.Min(2, s.WaterTakeK * share) / 1000;
     }
 
@@ -199,7 +199,7 @@ public static class NearField
     }
 
     /// <summary>What a plate's thickness does to the reach behind it: the root of 6 mm over it in air, nothing in water.</summary>
-    static double PlateK(double mm, double tamp) => Math.Pow(6 / Math.Max(mm, 1), 0.5 * (1 - tamp));
+    static double PlateK(double mm, double tamp) => Maths.Pow(6 / Math.Max(mm, 1), 0.5 * (1 - tamp));
 
     /// <summary>The share of a contact burst's reach in air that a plate of mm lets past it: all of it through thin plating, √(6/mm)
     /// through armour.</summary>

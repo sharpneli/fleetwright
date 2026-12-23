@@ -41,7 +41,7 @@ public static class Light
     /// <summary>The sun's elevation over the horizon at a place, degrees (negative below it). A sphere's horizon, no
     /// refraction: twilight's bands are wide enough.</summary>
     public static double SunElevationDeg(Vec3d position, WorldTime time) =>
-        Math.Asin(Math.Clamp(Vec3d.Dot(position.Normalized(), Sun.Direction(time)), -1, 1)) * 180 / Math.PI;
+        Maths.Asin(Math.Clamp(Vec3d.Dot(position.Normalized(), Sun.Direction(time)), -1, 1)) * 180 / Math.PI;
 
     /// <summary>The bearing of the sun from a place, degrees clockwise from north (toward the point it's overhead).</summary>
     public static double SunBearingDeg(Vec3d position, WorldTime time) => Earth.Bearing(position, Sun.Direction(time) * Earth.Radius);

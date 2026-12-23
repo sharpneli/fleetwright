@@ -572,7 +572,7 @@ public sealed partial class ShipSystem
         if (Store.OnRhumb(slot))
         {
             // the latitude changes linearly along a rhumb line: d lat / ds = cos(course) / R
-            double c = Math.Cos(s.CourseOrderDeg * Math.PI / 180), lat = Math.Asin(p.Z / p.Length);
+            double c = Maths.Cos(s.CourseOrderDeg * Math.PI / 180), lat = Maths.Asin(p.Z / p.Length);
             if (Math.Abs(c) < 1e-9)
                 return;
             dist = ((c > 0 ? cap : -cap) - lat) / c * Earth.Radius;
@@ -584,9 +584,9 @@ public sealed partial class ShipSystem
             // A = |(pz, fz)| and phi = atan2(fz, pz); it falls back to the cap's edge at u = phi + acos(edge / A)
             var up = p.Normalized();
             var f = s.Forward;
-            double sign = Math.Sign(up.Z), pz = up.Z * sign, fz = f.Z * sign, edge = Math.Sin(cap);
+            double sign = Math.Sign(up.Z), pz = up.Z * sign, fz = f.Z * sign, edge = Maths.Sin(cap);
             double a = Math.Sqrt(pz * pz + fz * fz);
-            dist = Earth.Radius * (Math.Atan2(fz, pz) + Math.Acos(Math.Min(edge / a, 1)));
+            dist = Earth.Radius * (Maths.Atan2(fz, pz) + Maths.Acos(Math.Min(edge / a, 1)));
             code = PolarExit;
         }
         if (!(dist > 0))
@@ -804,7 +804,7 @@ public sealed partial class ShipSystem
     void TurnTogether(World world, int guide, Vec3d was)
     {
         Store.PoseNow(guide, out _, out var f);
-        if (Store.CurvatureNow(guide) == 0 && Vec3d.Dot(was, f) >= Math.Cos(settings.RailsGroupHeadingDeg * Math.PI / 180))
+        if (Store.CurvatureNow(guide) == 0 && Vec3d.Dot(was, f) >= Maths.Cos(settings.RailsGroupHeadingDeg * Math.PI / 180))
             return;
         int entity = Store[guide].Entity;
         if (world.Groups.UnitOf(entity) is not { } u || world.Groups.GuideShip(u) != entity)

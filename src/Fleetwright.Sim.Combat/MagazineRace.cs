@@ -149,7 +149,7 @@ public static partial class Magazines
     {
         double pm = Math.Max(p, 0.02e6) / 1e6;
         if (pm >= pr.KneeMPa)
-            return pr.BetaMmS * Math.Pow(pm, pr.AlphaHi) / 1000;
-        return pr.BetaMmS * Math.Pow(pr.KneeMPa, pr.AlphaHi) * Math.Pow(pm / pr.KneeMPa, pr.AlphaLo) / 1000;
+            return pr.BetaMmS * Maths.Pow(pm, pr.AlphaHi) / 1000;
+        return pr.BetaMmS * Maths.Pow(pr.KneeMPa, pr.AlphaHi) * Maths.Pow(pm / pr.KneeMPa, pr.AlphaLo) / 1000;
     }
 }

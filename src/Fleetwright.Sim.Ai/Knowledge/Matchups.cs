@@ -144,8 +144,8 @@ public sealed class Matchups
                 return 0;
             if (flat || sizeT <= 0 || p.DisplacementT <= 0)
                 return n;
-            double x = Math.Log(p.DisplacementT / sizeT) / sigma;
-            return n * Math.Exp(-0.5 * x * x);
+            double x = Maths.Log(p.DisplacementT / sizeT) / sigma;
+            return n * Maths.Exp(-0.5 * x * x);
         }
     }
 

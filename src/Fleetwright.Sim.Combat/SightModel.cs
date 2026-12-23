@@ -125,7 +125,7 @@ public static class SightModel
                 hazard += Rate(Math.Max(Margin(eyes[i].HeightM, mag, target, eye, s), BowWaveMargin(eyes[i].HeightM, mag, target, eye, s)),
                     SearchFactor(eyes[i], s), s) * dt;
             }
-            if (hazard >= Math.Log(2))
+            if (hazard >= Maths.Log(2))
                 return d;
         }
         return 0;
@@ -143,8 +143,8 @@ public static class SightModel
     {
         var sil = target.Silhouette;
         double a = aspectDeg * Math.PI / 180;
-        return Sight.AreaAbove(target.Numbers(sil.SideAreaM2), hiddenM) * Math.Abs(Math.Sin(a)) +
-               Sight.AreaAbove(target.Numbers(sil.EndAreaM2), hiddenM) * Math.Abs(Math.Cos(a));
+        return Sight.AreaAbove(target.Numbers(sil.SideAreaM2), hiddenM) * Math.Abs(Maths.Sin(a)) +
+               Sight.AreaAbove(target.Numbers(sil.EndAreaM2), hiddenM) * Math.Abs(Maths.Cos(a));
     }
 
     /// <summary>How far sight reaches in this light alone, m (docs/battle/night.md Q1): where a lookout's binoculars just make
@@ -171,7 +171,7 @@ public static class SightModel
             return 0;
         var dark = DarkOf(skyCdM2 * LookoutGlass(PupilMm(skyCdM2), s), s);
         double m = s.SightLookoutMagnification, sigma = Extinction(visibilityM, s);
-        double Over(double d) => contrast * Math.Exp(-sigma * d) / Threshold(areaM2 * m * m / (d * d), dark, s);
+        double Over(double d) => contrast * Maths.Exp(-sigma * d) / Threshold(areaM2 * m * m / (d * d), dark, s);
         double lo = 1, hi = 1e7;
         if (Over(lo) < 1)
             return 0;
@@ -199,7 +199,7 @@ public static class SightModel
         if (x <= 0)
             return 0;
         double omega = s.SightCriticalSolidAngle / (x * x);
-        return Math.Min(dayM, dayM * Math.Cbrt(omegaDay / omega));
+        return Math.Min(dayM, dayM * Maths.Cbrt(omegaDay / omega));
     }
 
     /// <summary>A ship's fires as a light at night (docs/battle/fire.md B2; 17 §8.5): the heat that shows (MW) as a lamp of
@@ -222,19 +222,19 @@ public static class SightModel
             return 0;
         double d = Math.Max(distanceM, 1), sky = Math.Max(Math.Max(skyCdM2, 0), adaptedCdM2);
         double sigma = double.IsPositiveInfinity(visibilityM) || visibilityM <= 0 ? 0 : 3.912 / visibilityM;
-        return candela * Math.Exp(-sigma * d - smokeTau) / (d * d * s.FireGlowLux * Math.Sqrt(1 + sky / s.FireGlowSkyCdM2));
+        return candela * Maths.Exp(-sigma * d - smokeTau) / (d * d * s.FireGlowLux * Math.Sqrt(1 + sky / s.FireGlowSkyCdM2));
     }
 
     /// <summary>The chance a flash is seen (docs/battle/night.md Q2): a light for an instant, so not a rate over time but
     /// once, rising from none at a margin of 1 to sure at the full margin, as a sighting's rate does.</summary>
     public static double FlashChance(double margin, SimSettings s) =>
-        margin <= 1 ? 0 : Math.Min(1, Math.Log(margin) / Math.Log(s.SightFullMargin));
+        margin <= 1 ? 0 : Math.Min(1, Maths.Log(margin) / Maths.Log(s.SightFullMargin));
 
     /// <summary>What her own guns' flash leaves her eyes adapted to, cd/m² (docs/battle/night.md Q2): her salvo's light
     /// (cd, <c>CombatStore.LastFlash</c>) times <see cref="SimSettings.SightDazzleCdM2PerCd"/>, fading over
     /// <see cref="SimSettings.SightDazzleS"/> as the eyes recover [EST]. A ship firing fast in the dark sees less.</summary>
     public static double DazzleCdM2(double flashCd, double ageS, SimSettings s) =>
-        flashCd <= 0 || ageS < 0 ? 0 : flashCd * s.SightDazzleCdM2PerCd * Math.Exp(-ageS / s.SightDazzleS);
+        flashCd <= 0 || ageS < 0 ? 0 : flashCd * s.SightDazzleCdM2PerCd * Maths.Exp(-ageS / s.SightDazzleS);
 
     /// <summary>What her own lights shown leave her eyes adapted to, cd/m² (docs/battle/night.md Q15): her lit decks and
     /// upperworks in their view, <see cref="SimSettings.SightShownLightsLux"/> on them at <see cref="SimSettings.SightHullAlbedo"/>
@@ -250,7 +250,7 @@ public static class SightModel
 
     /// <summary>The eye's pupil, mm, adapted to a scene of this luminance (cd/m²): Moon and Spencer (1944),
     /// 4.9 − 3 tanh(0.4 log₁₀ L), about 3 mm by day and 7.5 in the dark.</summary>
-    public static double PupilMm(double skyCdM2) => 4.9 - 3 * Math.Tanh(0.4 * Math.Log10(Math.Max(skyCdM2, 1e-9)));
+    public static double PupilMm(double skyCdM2) => 4.9 - 3 * Maths.Tanh(0.4 * Maths.Log10(Math.Max(skyCdM2, 1e-9)));
 
     /// <summary>The share of the sky's light an eye's glass brings to it (docs/battle/night.md Q1), with its pupil this
     /// wide: the glass's transmission, and its exit pupil's area over the pupil's where it's the narrower (a 7×50 night
@@ -293,20 +293,20 @@ public static class SightModel
         double l = Math.Max(eyeCdM2, 1e-12), w = s.SightWeberCdM2;
         if (l >= w)
             return Dark.Day;
-        double field = Math.Min(1, Math.Pow(l / s.SightDarkFieldCdM2, s.SightDarkFieldPower));
+        double field = Math.Min(1, Maths.Pow(l / s.SightDarkFieldCdM2, s.SightDarkFieldPower));
         return new Dark(Math.Max(1, field * BlackwellCInf(l) / BlackwellCInf(w)), Math.Sqrt(RiccoArea(l) / RiccoArea(w)));
     }
 
     /// <summary>The laboratory's threshold contrast for a large object, 50% seen, against an adapting luminance (cd/m²):
     /// Crumey 2014's fit to Blackwell 1946, flat over 0.354 cd/m², rising as L^(−1/4) below.</summary>
     public static double BlackwellCInf(double cdM2) =>
-        cdM2 >= 0.354 ? 2.720e-3 : Math.Max(2.720e-3, 7.633e-3 * Math.Pow(cdM2, -0.25) - 7.174e-3);
+        cdM2 >= 0.354 ? 2.720e-3 : Math.Max(2.720e-3, 7.633e-3 * Maths.Pow(cdM2, -0.25) - 7.174e-3);
 
     /// <summary>Riccò's area (the solid angle the eye sums light over, in Crumey's units) against an adapting luminance
     /// (cd/m²): Crumey 2014's fit to Blackwell 1946, R / C∞.</summary>
     public static double RiccoArea(double cdM2)
     {
-        double q = Math.Pow(cdM2, -0.25);
+        double q = Maths.Pow(cdM2, -0.25);
         double r = cdM2 < 0.0708 ? 6.505e-4 * q - 8.461e-4 : 1.772e-4 * q + 7.167e-5;
         return r * r / BlackwellCInf(cdM2);
     }
@@ -322,7 +322,7 @@ public static class SightModel
     public static double InherentContrast(double skyCdM2, double silhouette, SimSettings s, double litLux = 0)
     {
         double sky = Math.Max(skyCdM2, 1e-12);
-        double day = Math.Clamp(Math.Log(sky / s.SightContrastNightCdM2) / Math.Log(s.SightContrastDayCdM2 / s.SightContrastNightCdM2), 0, 1);
+        double day = Math.Clamp(Maths.Log(sky / s.SightContrastNightCdM2) / Maths.Log(s.SightContrastDayCdM2 / s.SightContrastNightCdM2), 0, 1);
         double own = s.SightContrastNight + (s.SightContrastDay - s.SightContrastNight) * day;
         double c = own + Math.Max(s.SightContrastSilhouette - own, 0) * Math.Clamp(silhouette, 0, 1);
         return litLux > 0 ? Math.Max(c, s.SightHullAlbedo * litLux / (Math.PI * sky) - own) : c;
@@ -343,10 +343,10 @@ public static class SightModel
             return 0;
         double a = line.AspectDeg * Math.PI / 180;
         var m = target.Motion;
-        double area = shown * (s.SightBowWaveLength * m.LengthM * Math.Abs(Math.Sin(a)) + 2 * m.BeamM * Math.Max(Math.Cos(a), 0));
+        double area = shown * (s.SightBowWaveLength * m.LengthM * Math.Abs(Maths.Sin(a)) + 2 * m.BeamM * Math.Max(Maths.Cos(a), 0));
         if (area <= 0)
             return 0;
-        double c = s.SightFoamContrast * line.VeilShare * Math.Exp(-Extinction(line.VisibilityM, s) * d - (line.Smoke.Clear ? 0 : line.Smoke.Low));
+        double c = s.SightFoamContrast * line.VeilShare * Maths.Exp(-Extinction(line.VisibilityM, s) * d - (line.Smoke.Clear ? 0 : line.Smoke.Low));
         return c / Threshold(area * magnification * magnification / (d * d), DarkOf(line, s), s);
     }
 
@@ -383,7 +383,7 @@ public static class SightModel
             return 0;
         double m = s.SightLookoutMagnification;
         double omega = s.SightReferenceAreaM2 * m * m / (reachM * reachM);
-        return Math.Max(Math.Log(s.SightContrastDay / Threshold(omega, s)), 0.05) / reachM;
+        return Math.Max(Maths.Log(s.SightContrastDay / Threshold(omega, s)), 0.05) / reachM;
     }
 
     /// <summary>The margin of a target's apparent contrast over the eye's threshold for it (≥ 1: it can be made out);
@@ -403,7 +403,7 @@ public static class SightModel
         // contrast through the worst depth on it
         var bands = s.SmokeBands;
         var sil = target.Silhouette;
-        double top = sil.TopM, rad = line.AspectDeg * Math.PI / 180, sin = Math.Abs(Math.Sin(rad)), cos = Math.Abs(Math.Cos(rad));
+        double top = sil.TopM, rad = line.AspectDeg * Math.PI / 180, sin = Math.Abs(Maths.Sin(rad)), cos = Math.Abs(Maths.Cos(rad));
         var sideTable = target.Numbers(sil.SideAreaM2);
         var endTable = target.Numbers(sil.EndAreaM2);
         Span<double> cut = stackalloc double[4];
@@ -416,11 +416,11 @@ public static class SightModel
             side[j] = (Sight.AreaAbove(sideTable, cut[j]) - over) * sin / 3;
             end[j] = (Sight.AreaAbove(endTable, cut[j]) - overEnd) * cos;
         }
-        int near = Math.Cos(rad) >= 0 ? 0 : 2;   // her bow toward the eye, or her stern
+        int near = Maths.Cos(rad) >= 0 ? 0 : 2;   // her bow toward the eye, or her stern
         Span<double> through = stackalloc double[9];
         for (int p = 0; p < 3; p++)
             for (int j = 0; j < 3; j++)
-                through[p * 3 + j] = Math.Exp(-line.Smoke[p, j]);
+                through[p * 3 + j] = Maths.Exp(-line.Smoke[p, j]);
         double contrast = Contrast(d, line, s), m2 = magnification * magnification / (d * d), best = 0;
         var dark = DarkOf(line, s);
         for (int p0 = 0; p0 < 3; p0++)
@@ -457,7 +457,7 @@ public static class SightModel
         var (area, shade) = plume.Showing(HiddenM(eyeM, d, s), sinView);
         if (!(area > 0) || !(shade > 0))
             return 0;
-        return shade * line.VeilShare * Math.Exp(-Extinction(line.VisibilityM, s) * d) /
+        return shade * line.VeilShare * Maths.Exp(-Extinction(line.VisibilityM, s) * d) /
                Threshold(area * magnification * magnification / (d * d), DarkOf(line, s), s);
     }
 
@@ -472,13 +472,13 @@ public static class SightModel
         if (!(shade > least))
             return 0;
         double ext = Extinction(visibilityM, s);
-        return ext > 0 ? Math.Log(shade / least) / ext : double.PositiveInfinity;
+        return ext > 0 ? Maths.Log(shade / least) / ext : double.PositiveInfinity;
     }
 
     /// <summary>A target's apparent contrast through the haze at a distance: her own in the light (<see cref="InherentContrast"/>)
     /// faded by the visibility, and by a veil over her (docs/battle/night.md Q4).</summary>
     static double Contrast(double distanceM, in SightLine line, SimSettings s) =>
-        InherentContrast(line.SkyCdM2, line.Silhouette, s, line.LitLux) * line.VeilShare * Math.Exp(-Extinction(line.VisibilityM, s) * distanceM);
+        InherentContrast(line.SkyCdM2, line.Silhouette, s, line.LitLux) * line.VeilShare * Maths.Exp(-Extinction(line.VisibilityM, s) * distanceM);
 
     /// <summary>The smoke's depth on the line to her middle at a height, between its bands (held beyond the lowest and the
     /// highest).</summary>
@@ -499,10 +499,10 @@ public static class SightModel
 
     /// <summary>The detection rate at a margin, per second: none below 1, full at <see cref="SimSettings.SightFullMargin"/>.</summary>
     public static double Rate(double margin, double searchFactor, SimSettings s) =>
-        margin <= 1 ? 0 : s.SightRatePerS * searchFactor * Math.Min(1, Math.Log(margin) / Math.Log(s.SightFullMargin));
+        margin <= 1 ? 0 : s.SightRatePerS * searchFactor * Math.Min(1, Maths.Log(margin) / Maths.Log(s.SightFullMargin));
 
     /// <summary>The chance of detecting it in a look of dt seconds at a rate.</summary>
-    public static double Chance(double rate, double dtS) => rate <= 0 ? 0 : 1 - Math.Exp(-rate * dtS);
+    public static double Chance(double rate, double dtS) => rate <= 0 ? 0 : 1 - Maths.Exp(-rate * dtS);
 
     /// <summary>A reading's 1-sigma range error, m, at a margin through the eye: a rangefinder's unit of error (its make's,
     /// fire control's one law: <see cref="FireControl.RangefinderUnitM"/>) times the air's factor
@@ -522,7 +522,7 @@ public static class SightModel
     {
         if (margin >= s.RangingClearMargin)
             return 1;
-        double k = Math.Pow(s.RangingClearMargin / Math.Max(margin, 1), o.Kind == InstrumentKind.Stereo ? s.RangingPowerStereo : s.RangingPowerCoincidence);
+        double k = Maths.Pow(s.RangingClearMargin / Math.Max(margin, 1), o.Kind == InstrumentKind.Stereo ? s.RangingPowerStereo : s.RangingPowerCoincidence);
         return o.Coated ? 1 + s.RangingCoatedShare * (k - 1) : k;
     }
 
@@ -531,7 +531,7 @@ public static class SightModel
     /// rangefinders' is (<see cref="RangingFactor"/>): 1 from <see cref="SimSettings.RangingClearMargin"/> up, under it
     /// (clear / margin) to the power. The optical path's only: radar's ranging and spotting (a later cut) step round it.</summary>
     public static double HazeFactor(double margin, double power, SimSettings s) =>
-        margin >= s.RangingClearMargin ? 1 : Math.Pow(s.RangingClearMargin / Math.Max(margin, 1), power);
+        margin >= s.RangingClearMargin ? 1 : Maths.Pow(s.RangingClearMargin / Math.Max(margin, 1), power);
 
     /// <summary>A reading's 1-sigma bearing error, radians, by the post: a director's 0.7 mil, a gunhouse's 1.5, a control
     /// position's rangefinder 1 (fire-control-designer.md §3.1), binoculars' 2 mil (the reference's eye figure), the

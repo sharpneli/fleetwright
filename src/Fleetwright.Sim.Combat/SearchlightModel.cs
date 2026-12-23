@@ -35,7 +35,7 @@ public static class SearchlightModel
     public static double Toward(double beamCd, double offDeg, double sigmaDeg, double keep)
     {
         double off = Off(offDeg);
-        return beamCd * keep * Math.Exp(-off * off / (2 * sigmaDeg * sigmaDeg));
+        return beamCd * keep * Maths.Exp(-off * off / (2 * sigmaDeg * sigmaDeg));
     }
 
     /// <summary>The lamp as an eye at an angle off its axis sees it, cd: the beam's light (<see cref="Toward"/>), and the
@@ -43,7 +43,7 @@ public static class SearchlightModel
     public static double LampCd(double beamCd, double offDeg, double sigmaDeg, double keep, SimSettings s)
     {
         double off = Off(offDeg);
-        return Toward(beamCd, off, sigmaDeg, keep) + (off < 90 ? beamCd * s.SearchlightStrayShare * Math.Cos(off * Math.PI / 180) : 0);
+        return Toward(beamCd, off, sigmaDeg, keep) + (off < 90 ? beamCd * s.SearchlightStrayShare * Maths.Cos(off * Math.PI / 180) : 0);
     }
 
     /// <summary>A beam's light, lumens: its peak over a Gaussian's solid angle (2πσ²).</summary>
@@ -61,7 +61,7 @@ public static class SearchlightModel
     /// <summary>A beam seen from beside, as a light at its lamp, cd: the share of its light its first
     /// <see cref="SimSettings.SearchlightColumnM"/> scatter, spread evenly all round [EST: a rough phase function].</summary>
     public static double ColumnCd(double beamCd, double spreadDeg, double visibilityM, SimSettings s) =>
-        FluxLm(beamCd, spreadDeg) * (1 - Math.Exp(-ScatterPerM(visibilityM, s) * s.SearchlightColumnM)) / (4 * Math.PI);
+        FluxLm(beamCd, spreadDeg) * (1 - Maths.Exp(-ScatterPerM(visibilityM, s) * s.SearchlightColumnM)) / (4 * Math.PI);
 
     /// <summary>The veil a beam's own light scattered back lays over an eye near its lamp looking at a target in it (the
     /// target <paramref name="distanceM"/> from the lamp), cd/m²: the light scattered toward the eye
@@ -101,7 +101,7 @@ public static class SearchlightModel
     public static double LuxAt(double candela, double distanceM, double visibilityM)
     {
         double d = Math.Max(distanceM, 1), sigma = double.IsPositiveInfinity(visibilityM) || visibilityM <= 0 ? 0 : 3.912 / visibilityM;
-        return candela * Math.Exp(-sigma * d) / (d * d);
+        return candela * Maths.Exp(-sigma * d) / (d * d);
     }
 
     /// <summary>A light's pointing error held on a ship, degrees 1-sigma, by its control.</summary>

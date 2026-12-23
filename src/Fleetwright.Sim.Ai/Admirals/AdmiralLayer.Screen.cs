@@ -177,7 +177,7 @@ public sealed partial class AdmiralLayer
         // as far out as ordered, toward the enemy only as far as his heavy ships' guns let it lie safe(ish), and at least just
         // off the screened guide on his side (BL5f)
         double rad = a.ScreenBearingDeg * Math.PI / 180, distance = Math.Min(a.DistanceM, Math.Max(arc.SafeM, s.ScreenMinM));
-        double astern = -distance * Math.Cos(rad), abeam = distance * Math.Sin(rad);
+        double astern = -distance * Maths.Cos(rad), abeam = distance * Maths.Sin(rad);
         double moved = Math.Sqrt((astern - a.ScreenAstern) * (astern - a.ScreenAstern) + (abeam - a.ScreenAbeam) * (abeam - a.ScreenAbeam));
         if (!force && moved <= s.ScreenMoveM)
             return;

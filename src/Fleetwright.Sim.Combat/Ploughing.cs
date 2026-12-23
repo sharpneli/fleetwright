@@ -53,7 +53,7 @@ public static class Ploughing
     public static double DiscUnder(double u)
     {
         u = Math.Clamp(u, -1, 1);
-        return (Math.Asin(u) + u * Math.Sqrt(1 - u * u) + Math.PI / 2) / Math.PI;
+        return (Maths.Asin(u) + u * Math.Sqrt(1 - u * u) + Math.PI / 2) / Math.PI;
     }
 
     /// <summary>The weather deck's and the upper works' forces under the sea at an attitude, going ahead (astern, the
@@ -81,9 +81,9 @@ public static class Ploughing
             return Forces.None;
         double alpha = double.DegreesToRadians(a.TrimDeg) * (ahead ? 1 : -1);
         double chord = Math.Max(x1 - x0, 0.1), ar = area / (chord * chord);
-        double sin = Math.Sin(alpha), lift = 2 * Math.PI * ar / (2 + Math.Sqrt(ar * ar + 4)) * sin * Math.Cos(alpha);
+        double sin = Maths.Sin(alpha), lift = 2 * Math.PI * ar / (2 + Math.Sqrt(ar * ar + 4)) * sin * Maths.Cos(alpha);
         double cn = s.PloughLiftShare * (lift + 2 * sin * Math.Abs(sin));
-        double down = area * cn * Math.Cos(alpha), drag = area * cn * sin;
+        double down = area * cn * Maths.Cos(alpha), drag = area * cn * sin;
 
         // the upper works' faces under the sea, no wider together than her beam
         double faces = 0, width = 0;

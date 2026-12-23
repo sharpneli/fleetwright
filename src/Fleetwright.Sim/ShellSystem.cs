@@ -229,7 +229,7 @@ public sealed class ShellSystem : IWorldSystem
         var (along, across) = WaterSkip.Facet(fallDeg, k * ra, k * rc, ref r);
         var forward = level.Normalized();
         var n = WaterSkip.Normal(up, forward, Vec3d.Cross(forward, up), along, across);
-        double meet = double.RadiansToDegrees(Math.Asin(Math.Clamp(-Vec3d.Dot(vel, n) / v, -1, 1)));
+        double meet = double.RadiansToDegrees(Maths.Asin(Math.Clamp(-Vec3d.Dot(vel, n) / v, -1, 1)));
         (s.FacetAlong, s.FacetAcross, s.MeetDeg) = (along, across, meet);
     }
 
@@ -277,16 +277,16 @@ public sealed class ShellSystem : IWorldSystem
         var n = WaterSkip.Normal(up, forward, Vec3d.Cross(forward, up), s.FacetAlong, s.FacetAcross);
         var along = (vel - n * Vec3d.Dot(vel, n)).Normalized();
         double e = double.DegreesToRadians(exit);
-        var line = along * Math.Cos(e) + n * Math.Sin(e);
-        line = line * Math.Cos(turn) - Vec3d.Cross(n, line) * Math.Sin(turn) + n * (Vec3d.Dot(n, line) * (1 - Math.Cos(turn)));
-        double lu = Vec3d.Dot(line, up), rise = Math.Max(double.RadiansToDegrees(Math.Asin(Math.Clamp(lu, -1, 1))), MinExitDeg);
+        var line = along * Maths.Cos(e) + n * Maths.Sin(e);
+        line = line * Maths.Cos(turn) - Vec3d.Cross(n, line) * Maths.Sin(turn) + n * (Vec3d.Dot(n, line) * (1 - Maths.Cos(turn)));
+        double lu = Vec3d.Dot(line, up), rise = Math.Max(double.RadiansToDegrees(Maths.Asin(Math.Clamp(lu, -1, 1))), MinExitDeg);
         var dir = (line - up * lu).Normalized();
         var (delay, force) = WaterSkip.BaseOnGraze(shell, v, settings, ref r);
         if (force > 0)
         {
             // started by the graze: it bursts its delay on, over the water
             double rr = double.DegreesToRadians(rise);
-            var air = dir * Math.Cos(rr) + up * Math.Sin(rr);
+            var air = dir * Maths.Cos(rr) + up * Maths.Sin(rr);
             StrikeNear(world, s, shell, s.WaterPoint + air * (v1 * delay), air, v1, 0, force);
             GrazeBursts++;
             return Graze.Burst;
@@ -317,7 +317,7 @@ public sealed class ShellSystem : IWorldSystem
             return 0;
         var (arc, _, _, _) = SkipFlight.At(flights.AsSpan(slot * SkipFlight.Length, SkipFlight.Length), flightN[slot], Math.Min(s.EndS, s.WaterS));
         double decay = settings.WaterRicochetYawCalibres * s.Loadout.ShellTypes[s.ShellType].CalibreMm / 1000;
-        return s.YawDeg * Math.Exp(-Math.Max(arc, 0) / Math.Max(decay, 1e-3));
+        return s.YawDeg * Maths.Exp(-Math.Max(arc, 0) / Math.Max(decay, 1e-3));
     }
 
     /// <summary>The flattest a skip leaves at, degrees (a scatter's draw under it: as flat as a shell can rise off the sea).</summary>
@@ -386,13 +386,13 @@ public sealed class ShellSystem : IWorldSystem
                 double e = t.ElevationFor(aim, h0);
                 if (double.IsNaN(e))
                     e = Math.Min(t.Key.MaxElevationDeg, t.MaxElevationDeg - 2 * BallisticTable.ElevationStep);
-                var fwd = toward * Math.Cos(across) + Vec3d.Cross(up, toward) * Math.Sin(across);
+                var fwd = toward * Maths.Cos(across) + Vec3d.Cross(up, toward) * Maths.Sin(across);
                 // the ship's own motion folded in: the shell leaves with the gun's velocity and the ship's
                 double er = double.DegreesToRadians(e);
-                var v = (fwd * Math.Cos(er) + up * Math.Sin(er)) * v0 + shipVelocity;
+                var v = (fwd * Maths.Cos(er) + up * Maths.Sin(er)) * v0 + shipVelocity;
                 double sp = v.Length, vu = Vec3d.Dot(v, up);
                 var dir = (v - up * vu).Normalized();
-                double el = double.RadiansToDegrees(Math.Asin(vu / sp));
+                double el = double.RadiansToDegrees(Maths.Asin(vu / sp));
                 if (Launch(world, table, muzzle, dir, el, sp / v0, salvo, ship.Entity, battery, -1, type, lo) && away++ == 0)
                     (first, firstEl) = (dir, el);
             }
@@ -577,7 +577,7 @@ public sealed class ShellSystem : IWorldSystem
         Fly(s, slot, Math.Min(s.EndS, s.WaterS), out var vel);
         var up = at.Normalized();
         double vu = Vec3d.Dot(vel, up), vl = Math.Max(vel.Length, 1e-9);
-        float fall = (float)double.RadiansToDegrees(Math.Asin(Math.Clamp(-vu / vl, -1, 1)));
+        float fall = (float)double.RadiansToDegrees(Maths.Asin(Math.Clamp(-vu / vl, -1, 1)));
         float bearing = (float)Earth.Heading(at, vel - up * vu);
         var kind = s.Loadout != null && s.ShellType >= 0 ? s.Loadout.ShellTypes[s.ShellType].Kind : ShellKind.Ap;
         return new Splash(at, ms, ship, s.Salvo, s.Shooter, table.Key.CalibreMm, fall, bearing, kind, s.Dye);
@@ -606,7 +606,7 @@ public sealed class ShellSystem : IWorldSystem
         var shell = s.Loadout != null && s.ShellType >= 0 ? s.Loadout.ShellTypes[s.ShellType] : new ShellTypeRow { CalibreMm = t.Key.CalibreMm };
         // a shell that will skip off the water (E7's ricochet) doesn't run on under it
         var upEnd = chordPoint[Chords].Normalized();
-        double fallEnd = double.RadiansToDegrees(Math.Asin(Math.Clamp(-Vec3d.Dot(vel, upEnd) / Math.Max(speed, 1e-9), -1, 1)));
+        double fallEnd = double.RadiansToDegrees(Maths.Asin(Math.Clamp(-Vec3d.Dot(vel, upEnd) / Math.Max(speed, 1e-9), -1, 1)));
         Facet(world, ref s, slot, chordPoint[Chords], vel, fallEnd);
         double reach = CanSkip(s) && s.MeetDeg < settings.WaterRicochetDeg ? 0 : WaterRun.ReachM(shell, speed, settings);
         chordPoint[Chords + 1] = chordPoint[Chords] + vel * (reach / speed);

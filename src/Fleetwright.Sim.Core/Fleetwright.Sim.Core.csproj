@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The sim's lowest layer: values and pure functions, nothing that passes time (docs/battle/plan.md, "Inside
-       Fleetwright.Sim"). No references, no packages; the layers above reference it, never the other way. -->
+       Fleetwright.Sim"). No packages, and only the maths under it
+       (Fleetwright.Numerics); the layers above reference it, never the other way. -->
   <PropertyGroup>
     <RootNamespace>Fleetwright.Sim.Core</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
@@ -9,6 +10,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Fleetwright.Sim.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fleetwright.Numerics\Fleetwright.Numerics.csproj" />
   </ItemGroup>
 
 </Project>

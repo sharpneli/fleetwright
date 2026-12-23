@@ -64,7 +64,7 @@ public sealed partial class CaptainLayer
         if (cap.HopelessMs == 0)
         {
             cap.HopelessMs = now;
-            double delay = Math.Clamp(s.GiveUpDelayS * Math.Exp(s.GiveUpDelaySigma * delayZ) * Math.Pow(2, temper), s.GiveUpDelayMinS, s.GiveUpDelayMaxS);
+            double delay = Math.Clamp(s.GiveUpDelayS * Maths.Exp(s.GiveUpDelaySigma * delayZ) * Maths.Pow(2, temper), s.GiveUpDelayMinS, s.GiveUpDelayMaxS);
             cap.CallMs = now + (long)(delay * 1000);
         }
         if (now < cap.CallMs)
@@ -196,6 +196,6 @@ public sealed partial class CaptainLayer
     static double Gauss(ref RandomStream r)
     {
         double u1 = Math.Max(r.NextDouble(), 1e-300), u2 = r.NextDouble();
-        return Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
+        return Math.Sqrt(-2 * Maths.Log(u1)) * Maths.Cos(2 * Math.PI * u2);
     }
 }

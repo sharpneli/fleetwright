@@ -52,7 +52,7 @@ public sealed class ShipTypes(SimSettings settings)
             {
                 if (pass == 0 && IsMerchant(cls) == armed)
                     continue;
-                double t = cls.Motion.FullDisplacementT, x = sizeT > 0 && t > 0 ? Math.Log(t / sizeT) / sigma : 0, k = ships * Math.Exp(-0.5 * x * x);
+                double t = cls.Motion.FullDisplacementT, x = sizeT > 0 && t > 0 ? Maths.Log(t / sizeT) / sigma : 0, k = ships * Maths.Exp(-0.5 * x * x);
                 (w, l, d) = (w + k, l + k * cls.Length, d + k * cls.Vertical.Draught);
             }
             if (w > 1e-300)

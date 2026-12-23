@@ -45,19 +45,19 @@ public static class FlashGlow
     /// <summary>A blackbody's luminance at <paramref name="kelvin"/>, cd/m².</summary>
     public static double Luminance(double kelvin)
     {
-        double x = Math.Log(Math.Max(kelvin, 1));
-        double x0 = Math.Log(Luminances[0].T), y0 = Math.Log10(Luminances[0].L);
+        double x = Maths.Log(Math.Max(kelvin, 1));
+        double x0 = Maths.Log(Luminances[0].T), y0 = Maths.Log10(Luminances[0].L);
         if (x <= x0)
-            return Math.Pow(10, y0 - 40 * (x0 - x));
+            return Maths.Pow(10, y0 - 40 * (x0 - x));
         for (int i = 1; i < Luminances.Length; i++)
         {
-            double x1 = Math.Log(Luminances[i].T);
+            double x1 = Maths.Log(Luminances[i].T);
             if (x <= x1)
             {
-                double y1 = Math.Log10(Luminances[i].L);
-                return Math.Pow(10, y0 + (y1 - y0) * (x - x0) / (x1 - x0));
+                double y1 = Maths.Log10(Luminances[i].L);
+                return Maths.Pow(10, y0 + (y1 - y0) * (x - x0) / (x1 - x0));
             }
-            (x0, y0) = (x1, Math.Log10(Luminances[i].L));
+            (x0, y0) = (x1, Maths.Log10(Luminances[i].L));
         }
         return Luminances[^1].L;
     }
@@ -73,19 +73,19 @@ public static class FlashGlow
         {
             double f = t / te;
             double tc = 2000 - 800 * f, r = 1.5 * d + 0.12 * xm * Math.Min(1, 4 * f);
-            core = Ellipse(0.35 * xm, 0, 0.35 * xm + r, r, tc, 1 - Math.Exp(-r / 2), 1, 0);
+            core = Ellipse(0.35 * xm, 0, 0.35 * xm + r, r, tc, 1 - Maths.Exp(-r / 2), 1, 0);
             double ti = 1900 - 500 * f, ri = 0.22 * xm;
-            disc = Ellipse(xm, 0, 0.10 * xm, ri, ti, 1 - Math.Exp(-ri / 3), 1, 0);
+            disc = Ellipse(xm, 0, 0.10 * xm, ri, ti, 1 - Maths.Exp(-ri / 3), 1, 0);
         }
         double ts = e.SecondaryS;
         if (ts > 0 && t < ts)
         {
             double rise = 0.12 * ts;
-            double env = Math.Min(1, t / rise) * (t > rise ? 1 - Math.Pow((t - rise) / (ts - rise), 2) : 1);
-            double tk = e.SecondaryK * (0.75 + 0.25 * env) * Math.Pow(e.Scatter, 0.05);
+            double env = Math.Min(1, t / rise) * (t > rise ? 1 - Maths.Pow((t - rise) / (ts - rise), 2) : 1);
+            double tk = e.SecondaryK * (0.75 + 0.25 * env) * Maths.Pow(e.Scatter, 0.05);
             double lf = e.FlashLengthM, grow = Math.Min(1, 0.35 + 0.65 * t / (0.5 * ts));
             double a = 0.8 * lf * grow, b = 0.5 * lf * grow;
-            fire = Ellipse(xm + 0.7 * lf * grow, 0.5 * 0.6 * Gravity * t * t, a, b, tk, 1 - Math.Exp(-b / 6), env, t / ts);
+            fire = Ellipse(xm + 0.7 * lf * grow, 0.5 * 0.6 * Gravity * t * t, a, b, tk, 1 - Maths.Exp(-b / 6), env, t / ts);
         }
     }
 

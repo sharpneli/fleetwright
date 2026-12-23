@@ -117,7 +117,7 @@ public sealed partial class CaptainLayer
         if (pick == 0)
             return;
         // covering what the side's aim is about is her duty (the Jervis Bay); else one draw a run, the same each think of it
-        double p = duty ? 1 : Math.Min(1, s.RearguardChance * Math.Exp(s.RearguardTemperGain * temper));
+        double p = duty ? 1 : Math.Min(1, s.RearguardChance * Maths.Exp(s.RearguardTemperGain * temper));
         if (ctx.World.Stream("rearguard").Derive((ulong)runMs).Derive((ulong)(uint)cover).NextDouble() < p)
             ctx.Issue(ctx.Orders.Rearguard(pick, cover));
     }

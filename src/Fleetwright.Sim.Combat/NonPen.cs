@@ -81,7 +81,7 @@ public static class NonPen
     public static double BeltSizeK(double impulse, double plateMm, SimSettings s)
     {
         double i = Math.Max(impulse, 0) / s.NonPenImpulseRef, m = BayKg(plateMm, s) / BayKg(s.BeltBayRefMm, s);
-        return Math.Min(s.NonPenSizeMax, Math.Pow(i * i / m, 0.25));
+        return Math.Min(s.NonPenSizeMax, Maths.Pow(i * i / m, 0.25));
     }
 
     /// <summary>The mass of a struck belt plate and its bay, kg: the plate's steel and the skin, backing and frames behind it
@@ -100,7 +100,7 @@ public static class NonPen
 
     /// <summary>The margin r from u = v/V_L at the plate: the plate a shell beats goes as v^1.4 (Thompson's, as the
     /// matchup's spall band has it), so r = u^−1.4; a shell with no u there (NaN) counts as a near thing.</summary>
-    public static double Margin(double u) => double.IsNaN(u) ? 1 : Math.Pow(Math.Max(u, 1e-3), -1.4);
+    public static double Margin(double u) => double.IsNaN(u) ? 1 : Maths.Pow(Math.Max(u, 1e-3), -1.4);
 
     /// <summary>Where a turret or barbette plate was struck: a barbette above the main deck (z over 0, the ship's frame) is
     /// exposed near the ring, at or under it it's the deck's; a turret's rear counts as its side.</summary>
@@ -192,7 +192,7 @@ public static class NonPen
             if ((u -= s.LeakRegimeShare[regime] * (regime >= 2 ? bad : 1)) < 0)
                 break;
         double lo = s.LeakRegimeM2[2 * regime], hi = s.LeakRegimeM2[2 * regime + 1];
-        return ((LeakRegime)(regime + 1), Math.Exp(Math.Log(lo) + (Math.Log(hi) - Math.Log(lo)) * rng.NextDouble()));
+        return ((LeakRegime)(regime + 1), Maths.Exp(Maths.Log(lo) + (Maths.Log(hi) - Maths.Log(lo)) * rng.NextDouble()));
     }
 
     /// <summary>A power rate by a ship's battle load (docs/battle/electrics.md EL6): the rate at each of
@@ -205,7 +205,7 @@ public static class NonPen
             return rates[0];
         for (int i = 1; i < at.Length; i++)
             if (kw <= at[i])
-                return rates[i - 1] + (rates[i] - rates[i - 1]) * Math.Log(kw / at[i - 1]) / Math.Log(at[i] / at[i - 1]);
+                return rates[i - 1] + (rates[i] - rates[i - 1]) * Maths.Log(kw / at[i - 1]) / Maths.Log(at[i] / at[i - 1]);
         return rates[^1];
     }
 
@@ -239,7 +239,7 @@ public static class NonPen
         for (; i + 3 < t.Length; i += 3)
             if ((x -= t[i]) < 0)
                 break;
-        return t[i + 2] <= 0 ? Battle : (long)(60_000 * Math.Exp(Math.Log(t[i + 1]) + (Math.Log(t[i + 2]) - Math.Log(t[i + 1])) * rng.NextDouble()));
+        return t[i + 2] <= 0 ? Battle : (long)(60_000 * Maths.Exp(Maths.Log(t[i + 1]) + (Maths.Log(t[i + 2]) - Maths.Log(t[i + 1])) * rng.NextDouble()));
     }
 
     /// <summary>The struck structure's crew stunned (damage/13 §3.4, a turret's or a conning tower's): with a chance
@@ -249,7 +249,7 @@ public static class NonPen
         rng.NextDouble() < chance * ShockK(impulse, s) ? StunMs(s, ref rng) : 0;
 
     /// <summary>The shock's scale by impulse (damage/13 §3.4): (I / I_ref)^0.7, at most <see cref="SimSettings.ShockSizeMax"/>.</summary>
-    public static double ShockK(double impulse, SimSettings s) => Math.Min(s.ShockSizeMax, Math.Pow(Math.Max(impulse, 0) / s.NonPenImpulseRef, 0.7));
+    public static double ShockK(double impulse, SimSettings s) => Math.Min(s.ShockSizeMax, Maths.Pow(Math.Max(impulse, 0) / s.NonPenImpulseRef, 0.7));
 
     /// <summary>A stun's length, ms: <see cref="SimSettings.StunS"/> seconds, or with <see cref="SimSettings.KeyManShare"/>
     /// a key man out <see cref="SimSettings.KeyManMin"/> minutes.</summary>
@@ -259,5 +259,5 @@ public static class NonPen
 
     /// <summary>Minutes drawn uniform in log space between two, as ms.</summary>
     static long LogMinutes(double[] range, ref RandomStream rng) =>
-        (long)(60_000 * Math.Exp(Math.Log(range[0]) + (Math.Log(range[1]) - Math.Log(range[0])) * rng.NextDouble()));
+        (long)(60_000 * Maths.Exp(Maths.Log(range[0]) + (Maths.Log(range[1]) - Maths.Log(range[0])) * rng.NextDouble()));
 }

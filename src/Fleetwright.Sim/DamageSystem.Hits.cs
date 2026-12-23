@@ -291,7 +291,7 @@ public sealed partial class DamageSystem
         if ((t.Bursts || t.Outcome == Outcome.BurstBeyond) && shell.Fragments is { } f)
         {
             var fb = f.Of(t.Outcome == Outcome.LowOrder);
-            pieces = fb.MottK > 0 ? fb.MottN0 * Math.Exp(-Math.Sqrt(0.05) / fb.MottK) : 0;
+            pieces = fb.MottK > 0 ? fb.MottN0 * Maths.Exp(-Math.Sqrt(0.05) / fb.MottK) : 0;
         }
         return new Struck(hit.Ms, at.Entity, at.ClassIndex, hit.Shooter, at.Position, at.Forward, hit.Point, hit.Direction,
             t.Outcome, t.Burst, burstAt, burstS, exitAt, exitDir, exitMs, shell.CalibreMm, w, shell.FillerRe, e.Blast.HoleM2, pieces, shell.Kind, shows);

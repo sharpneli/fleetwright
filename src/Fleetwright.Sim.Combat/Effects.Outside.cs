@@ -34,7 +34,7 @@ public static partial class Effects
         var b = new BurstSite
         {
             C = c, K = k, S = s, At = at, Dir = dir, V = v, Force = force, Share = 1,
-            Charge = ChargeAt(c, k, -1, at, Math.Cbrt(w), force, s),
+            Charge = ChargeAt(c, k, -1, at, Maths.Cbrt(w), force, s),
             Cell = -1, Part = -1, Frag = charge.Fragments?.Of(force < 1), Inside = false,
             Magazine = -1, Turret = -1, TurretSt = -1, ReadyMount = -1, ReadySt = -1, Via = MagazineVia.None,
         };
@@ -215,7 +215,7 @@ public static partial class Effects
                                         double dx = at.X - p.X, dy = at.Y - p.Y, dz = at.Z - p.Z, rr = Math.Sqrt(dx * dx + dy * dy + dz * dz);
                                         if (zb <= wl + s.NearMissBandM + 1e-6 && !(NearField.HoleM(b.Charge, sideMm, rr, s) > 0) && Poisson(l, ref r) is int n and > 0)
                                         {
-                                            double ob = double.RadiansToDegrees(Math.Acos(Math.Clamp(Math.Abs(dy) / Math.Max(rr, 1e-6), 0, 1)));
+                                            double ob = double.RadiansToDegrees(Maths.Acos(Math.Clamp(Math.Abs(dy) / Math.Max(rr, 1e-6), 0, 1)));
                                             double a = n * s.SplinterHoleK * frag.ThroughAreaM2(rr + drag, v, mild, ob);
                                             k.Hole(ci, a, at, n);
                                             res.BreachM2 += a;
@@ -273,7 +273,7 @@ public static partial class Effects
         foreach (int room in c.RoomsIn(cell))
         {
             int node = c.RoomNode(room);
-            if (r.NextDouble() < 1 - Math.Exp(-lambda * Vital(c, room, s)))
+            if (r.NextDouble() < 1 - Maths.Exp(-lambda * Vital(c, room, s)))
             {
                 Harm(ref res, k, node);
                 if (res.Part < 0)
@@ -289,7 +289,7 @@ public static partial class Effects
             var to = Nearest(comp.Bounds, p);
             double into = b.Share * frag.Hits(p, b.Dir, b.V, comp.Bounds, FaceMild(c, normal, deckMild, p, to) + PartMild(c, j, Armour(c, j)), normal,
                 WaterDragM(p, surface, to, s));
-            if (into > 1e-4 && r.NextDouble() < 1 - Math.Exp(-into * PartVital(c, j, s)))
+            if (into > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-into * PartVital(c, j, s)))
                 Harm(ref res, k, j);
         }
         int g = Casualties.Cell(c, cell);
@@ -340,7 +340,7 @@ public static partial class Effects
                     intoParts[i] += into;
             }
             double u = into > 1e-4 ? r.NextDouble() : 1;
-            bool pierced = u < 1 - Math.Exp(-into), struck = u < 1 - Math.Exp(-into * PartVital(c, i, s));
+            bool pierced = u < 1 - Maths.Exp(-into), struck = u < 1 - Maths.Exp(-into * PartVital(c, i, s));
             if (!(raw > 0 && !pierced))
             {
                 var state = d <= s.DestroyedShare * wreckHere ? PartState.Destroyed : d <= wreckHere ? PartState.Disabled : struck ? PartState.Damaged : PartState.Ok;
@@ -480,7 +480,7 @@ public static partial class Effects
     {
         if (lambda >= 30)
             return Math.Max(0, (int)Math.Round(lambda + Math.Sqrt(lambda) * r.NextGaussian()));
-        double l = Math.Exp(-lambda), prod = r.NextDouble();
+        double l = Maths.Exp(-lambda), prod = r.NextDouble();
         int n = 0;
         while (prod > l)
         {

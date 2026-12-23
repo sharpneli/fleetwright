@@ -393,7 +393,7 @@ public sealed partial class SmokeSystem : IWorldSystem
         double sum = 0, weight = 0;
         for (int i = 0; i < 3; i++)
         {
-            sum += WanderWeight[i] * Math.Sin(2 * Math.PI * t / (scaleS * WanderPeriod[i]) + wanderPhase[3 * k + i]);
+            sum += WanderWeight[i] * Maths.Sin(2 * Math.PI * t / (scaleS * WanderPeriod[i]) + wanderPhase[3 * k + i]);
             weight += WanderWeight[i];
         }
         return sum / weight;
@@ -416,7 +416,7 @@ public sealed partial class SmokeSystem : IWorldSystem
         var wind = Earth.Forward(pos, here.WindToDeg) * here.WindMs;
         var vShip = fwd * speed;
         var overDeck = wind - vShip;   // the wind over her decks: from ahead when she makes way into still air
-        double offBow = overDeck.LengthSquared > 1e-9 ? Math.Acos(Math.Clamp(Vec3d.Dot(-overDeck.Normalized(), fwd), -1, 1)) * 180 / Math.PI : 0;
+        double offBow = overDeck.LengthSquared > 1e-9 ? Maths.Acos(Math.Clamp(Vec3d.Dot(-overDeck.Normalized(), fwd), -1, 1)) * 180 / Math.PI : 0;
         FireSmoke(world, s, ship, pos, fwd, (wind - vShip).Length, t, step);
         if (c.Funnels.Length == 0)
             return true;
@@ -607,7 +607,7 @@ public sealed partial class SmokeSystem : IWorldSystem
             long end = Math.Min(t, w.FromMs + (long)(3 * fade));
             if (end > w.LastMs)
             {
-                double a = w.RateM2s * SmokeSources.WreckSmokeFadeS * (Math.Exp(-(w.LastMs - w.FromMs) / fade) - Math.Exp(-(end - w.FromMs) / fade));
+                double a = w.RateM2s * SmokeSources.WreckSmokeFadeS * (Maths.Exp(-(w.LastMs - w.FromMs) / fade) - Maths.Exp(-(end - w.FromMs) / fade));
                 double sk = Math.Sqrt(w.K), mid = (w.LastMs + end) / 2000.0;
                 int k = SourceOf(w.Entity, w.Side, SourceKind.Burst, t, out _);
                 Add(k, SmokeModel.Born(Unwind(w.At, (long)(mid * 1000)), mid, frame, w.DeckZ + 10, 18 * sk, 3 + 1.5 * sk, 10 * sk, 10 * sk, a, settings.SmokeLifeS,

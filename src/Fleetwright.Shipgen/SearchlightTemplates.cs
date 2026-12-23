@@ -113,14 +113,14 @@ public static class SearchlightTemplates
         if (s.CapitalCount is not (> 0 and var n))
             return 0;
         double a = L * B / CapitalM2;
-        return Math.Max(1, (int)Math.Round(n * (a < 1 ? a : Math.Pow(a, 0.25))));
+        return Math.Max(1, (int)Math.Round(n * (a < 1 ? a : Maths.Pow(a, 0.25))));
     }
 
     /// <summary>Her lights' mirror, m: the small mirror at a torpedo craft's waterplane and under, the capital one at a
     /// capital ship's and over, between by the logarithm of the waterplane.</summary>
     public static double MirrorM(SearchlightsInput s, double L, double B)
     {
-        double t = Math.Clamp(Math.Log(L * B / SmallM2) / Math.Log(CapitalM2 / SmallM2), 0.0, 1.0);
+        double t = Math.Clamp(Maths.Log(L * B / SmallM2) / Maths.Log(CapitalM2 / SmallM2), 0.0, 1.0);
         double small = s.SmallMirrorCm ?? s.MirrorCm ?? 61, big = s.MirrorCm ?? 61;
         return (small + t * (big - small)) / 100;
     }
@@ -131,11 +131,11 @@ public static class SearchlightTemplates
     public static double BeamCd(double mirrorM, double lampCdCm2) => lampCdCm2 * 1e4 * Math.PI * mirrorM * mirrorM / 4 * 0.9 * 0.85;
 
     /// <summary>One light's weight with its pedestal and platform, t: 1.2 for a 36-inch, as its mirror's area [EST].</summary>
-    public static double WeightT(double mirrorM) => 1.2 * Math.Pow(mirrorM / 0.91, 2);
+    public static double WeightT(double mirrorM) => 1.2 * Maths.Pow(mirrorM / 0.91, 2);
 
     /// <summary>The arc's draw, kW: 6.5 for a 36-inch plain arc (100 A at 65 V), as its mirror to the 1.5 and its crater's
     /// brightness to the 0.35 (a high-intensity arc about 150 A at 75 V) [EST].</summary>
-    public static double PowerKw(double mirrorM, double lampCdCm2) => 6.5 * Math.Pow(mirrorM / 0.91, 1.5) * Math.Pow(lampCdCm2 / 16000, 0.35);
+    public static double PowerKw(double mirrorM, double lampCdCm2) => 6.5 * Maths.Pow(mirrorM / 0.91, 1.5) * Maths.Pow(lampCdCm2 / 16000, 0.35);
 
     /// <summary>Men at one light: three at a 36-inch (the operator, his mate at the shutter, a man at the carbons), two at a
     /// small one [EST].</summary>

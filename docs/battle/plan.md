@@ -2280,8 +2280,9 @@ on one machine it's exact, but the .NET maths library may pick a different code 
 friends can differ in the last bit between machines. A replay or save shared between machines, or a server and its
 viewers, would need trig of our own. Keeping trig to frame building keeps that swap small. Measured 2026-12-23: with
 FMA off in Windows' library, 1% of sines and cosines, 3% of tangents and 0.1% of exponentials differ in the last bit
-(`log`, `pow`, `cbrt` none). FMA itself is safe where it's asked for by `Vector256.FusedMultiplyAdd`, the same bits in
-hardware or software (`Sim.Core/Wide.cs`, with a sine of our own); never the "estimate" ones.
+(`log`, `pow`, `cbrt` none). **Done 2026-12-23: the sim and the ship generator have maths of their own** (`Maths`,
+docs/battle/maths.md), and a test keeps the library's out. FMA itself is safe where it's asked for by
+`Math.FusedMultiplyAdd` or `Vector256.FusedMultiplyAdd`, the same bits in hardware or software; never the "estimate" ones.
 
 #### Shells: an analytic trajectory, tracked, not integrated
 

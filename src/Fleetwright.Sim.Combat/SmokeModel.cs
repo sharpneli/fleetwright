@@ -122,7 +122,7 @@ public struct AirFrame
             return;
         var up = at.Normalized();
         var k = Vec3d.Cross(up, Earth.Forward(at, windToDeg)).Normalized();
-        double c = Math.Cos(angle), s = Math.Sin(angle), t = 1 - c;
+        double c = Maths.Cos(angle), s = Maths.Sin(angle), t = 1 - c;
         // Rodrigues' rotation about k, applied to each column of M
         (m00, m10, m20) = Rotate(m00, m10, m20, k, c, s, t);
         (m01, m11, m21) = Rotate(m01, m11, m21, k, c, s, t);
@@ -208,7 +208,7 @@ public readonly record struct SmokeAir
     /// <summary>The sea's wind profile: the wind at a height over the 10 m wind (power <see cref="ProfilePower"/>, from 2 m
     /// to <see cref="ProfileTopM"/>; 1.45 at the top, about the log law's at a kilometre over the sea, z₀ 0.2 mm). The
     /// smoke's drift and the shells' wind (<see cref="BallisticResidual"/>) read it.</summary>
-    public static double Profile(double z) => Math.Pow(Math.Clamp(z, 2, ProfileTopM) / 10, ProfilePower);
+    public static double Profile(double z) => Maths.Pow(Math.Clamp(z, 2, ProfileTopM) / 10, ProfilePower);
 
     /// <summary>Smoke at a height drifts this much faster along the wind than the air's frame (which moves at the steering
     /// height's), m/s: negative below it, positive above (8 m/s at 10 m: -0.9 at 20 m, +0.8 at 100 m).</summary>
@@ -219,11 +219,11 @@ public readonly record struct SmokeAir
         double u = Math.Max(w.WindMs, CalmMs), us = Math.Sqrt(DragCoefficient) * u, airK = DefaultAirK;
         double ri = SmokeModel.G * 10 * w.AirOverSeaK / (airK * u * u);
         double zeta10 = Math.Clamp(ri >= 0 ? ri / Math.Max(1 - 5 * ri, 0.1) : ri, -2, 2);
-        double unstable = zeta10 < 0 ? Math.Cbrt(1 - 3 * zeta10) : 1;
+        double unstable = zeta10 < 0 ? Maths.Cbrt(1 - 3 * zeta10) : 1;
         return new SmokeAir
         {
             WindToDeg = (w.WindFromDeg + 180) % 360, WindMs = Math.Max(w.WindMs, 0),
-            DriftMs = Math.Max(w.WindMs, 0) * Math.Pow(SteeringM / 10, ProfilePower),
+            DriftMs = Math.Max(w.WindMs, 0) * Maths.Pow(SteeringM / 10, ProfilePower),
             AirK = airK, FrictionMs = us, InvObukhovM = zeta10 / 10,
             SigmaV = SigmaVPerUstar * us * unstable, LagrangianH = LagrangianHS,
         };
@@ -240,7 +240,7 @@ public readonly record struct SmokeAir
     public double SigmaW(double z)
     {
         double zeta = Zeta(z);
-        return SigmaWPerUstar * FrictionMs * (zeta < 0 ? Math.Cbrt(1 - 3 * zeta) : 1);
+        return SigmaWPerUstar * FrictionMs * (zeta < 0 ? Maths.Cbrt(1 - 3 * zeta) : 1);
     }
 
     /// <summary>The eddy diffusivity up at a height, K_z = κ u* z / φ_h, m²/s.</summary>
@@ -319,7 +319,7 @@ public static class SmokeModel
     /// eddies pass, so an observer sees through it in glimpses where the mean shuts it, and loses her for a moment where the
     /// mean is thin. Lognormal about 1 (the mean holds) at a spread of its logarithm, from a standard normal draw z: the
     /// path-integrated concentration's own spread, its eddies' time the caller's window.</summary>
-    public static double Flicker(double z, double sigmaLn) => sigmaLn > 0 ? Math.Exp(sigmaLn * z - 0.5 * sigmaLn * sigmaLn) : 1;
+    public static double Flicker(double z, double sigmaLn) => sigmaLn > 0 ? Maths.Exp(sigmaLn * z - 0.5 * sigmaLn * sigmaLn) : 1;
 
     // ------------------------------------------------------------------ erf
 
@@ -337,7 +337,7 @@ public static class SmokeModel
             return 1.1283791670955126 * x * (1 - x2 * (1.0 / 3 - x2 * (0.1 - x2 / 42)));
         }
         double t = 1 / (1 + 0.3275911 * ax);
-        double y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.Exp(-ax * ax);
+        double y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Maths.Exp(-ax * ax);
         return x < 0 ? -y : y;
     }
 
@@ -367,9 +367,9 @@ public static class SmokeModel
     {
         if (!(buoyancy > 0))
             return (0, 1);
-        double b4 = Math.Pow(buoyancy, 0.25), rise = MaxRiseM;
+        double b4 = Maths.Pow(buoyancy, 0.25), rise = MaxRiseM;
         if (stability > 0)
-            rise = Math.Min(rise, ThermalStopK * b4 / Math.Pow(stability, 0.25));
+            rise = Math.Min(rise, ThermalStopK * b4 / Maths.Pow(stability, 0.25));
         double s = rise / (ThermalRiseC * b4);
         return (rise, Math.Max(s * s, 0.1));
     }
@@ -382,11 +382,11 @@ public static class SmokeModel
         if (!(flux > 0))
             return (0, 1);
         double u = Math.Max(windMs, 1);
-        double rise = flux < 55 ? 21.425 * Math.Pow(flux, 0.75) / u : 38.71 * Math.Pow(flux, 0.6) / u;
+        double rise = flux < 55 ? 21.425 * Maths.Pow(flux, 0.75) / u : 38.71 * Maths.Pow(flux, 0.6) / u;
         if (stability > 0)
-            rise = Math.Min(rise, 2.6 * Math.Cbrt(flux / (u * stability)));
+            rise = Math.Min(rise, 2.6 * Maths.Cbrt(flux / (u * stability)));
         rise = Math.Min(rise, MaxRiseM);
-        double s = Math.Pow(rise * Math.Cbrt(u) / (1.6 * Math.Cbrt(flux)), 1.5);
+        double s = Maths.Pow(rise * Maths.Cbrt(u) / (1.6 * Maths.Cbrt(flux)), 1.5);
         return (rise, Math.Max(s, 0.1));
     }
 
@@ -397,7 +397,7 @@ public static class SmokeModel
 
     /// <summary>The share of its rise a puff has made at u = age / rise time: (u² / (1 + u²))^⅓, Briggs' u^⅔ at first,
     /// all of it later.</summary>
-    public static double RiseShare(double u) => u > 0 ? Math.Cbrt(u * u / (1 + u * u)) : 0;
+    public static double RiseShare(double u) => u > 0 ? Maths.Cbrt(u * u / (1 + u * u)) : 0;
 
     // ------------------------------------------------------------------ the spread
 
@@ -407,7 +407,7 @@ public static class SmokeModel
         if (!(t > 0) || !(sigma > 0) || !(lagrangianS > 0))
             return 0;
         double u = t / lagrangianS;
-        return u < 1e-4 ? sigma * sigma * t * t * (1 - u / 3) : 2 * sigma * sigma * lagrangianS * lagrangianS * (u - 1 + Math.Exp(-u));
+        return u < 1e-4 ? sigma * sigma * t * t * (1 - u / 3) : 2 * sigma * sigma * lagrangianS * lagrangianS * (u - 1 + Maths.Exp(-u));
     }
 
     /// <summary>A puff's state at <paramref name="now"/> (world time, s), carried by the air's frame.</summary>
@@ -418,7 +418,7 @@ public static class SmokeModel
         double b = risen * BuoyantSpread;
         double h2 = p.S0h2 + Taylor(age, air.SigmaV, air.LagrangianH) + b * b;
         double z2 = p.S0z2 + (p.SigmaW > 0 ? Taylor(age, p.SigmaW, p.LagrangianW) : Taylor(age, air.SigmaW(settled), air.LagrangianW(settled))) + b * b;
-        double a = p.LifeS > 0 ? p.A0 * Math.Exp(-age / p.LifeS) : p.A0;
+        double a = p.LifeS > 0 ? p.A0 * Maths.Exp(-age / p.LifeS) : p.A0;
         return new PuffState(Centre(p, now, frame, air), z, h2, z2, a, age, p.Along2, p.Along2 > 0 ? frame.ToWorld(p.Axis) : default);
     }
 
@@ -462,7 +462,7 @@ public static class SmokeModel
         age = Math.Max(now - p.Born, 0);
         double b = p.Rise * RiseShare(age / p.RiseS) * BuoyantSpread;
         sigmaH2 = p.S0h2 + Taylor(age, air.SigmaV, air.LagrangianH) + b * b;
-        area = p.LifeS > 0 ? p.A0 * Math.Exp(-age / p.LifeS) : p.A0;
+        area = p.LifeS > 0 ? p.A0 * Maths.Exp(-age / p.LifeS) : p.A0;
         centre = Centre(p, now, frame, air);
         along2 = p.Along2;
         axis = p.Along2 > 0 ? frame.ToWorld(p.Axis) : default;
@@ -529,7 +529,7 @@ public static class SmokeModel
     {
         var r = at.Normalized() * Earth.Radius - p.Centre;
         double r2 = r.LengthSquared, ra = p.Along2 > 0 ? Vec3d.Dot(r, p.Axis) : 0;
-        return Peak(p.Area, p.SigmaH2, p.Along2) * Math.Exp(-(r2 - Kappa(p) * ra * ra) / (2 * p.SigmaH2));
+        return Peak(p.Area, p.SigmaH2, p.Along2) * Maths.Exp(-(r2 - Kappa(p) * ra * ra) / (2 * p.SigmaH2));
     }
 
     /// <summary>The optical depth a puff puts on a sight line, the line's end at the line's own height: the whitened 3D
@@ -567,7 +567,7 @@ public static class SmokeModel
         double tStar = -b / a, v = Math.Sqrt(a);
         double a0 = v * (-s0 - tStar) / Math.Sqrt(2), a1 = v * (length - s0 - tStar) / Math.Sqrt(2);
         double frac = a0 < -CullSigma && a1 > CullSigma ? 1 : 0.5 * (Erf(a1) - Erf(a0));
-        return Math.Exp(-b2 / 2) / v * frac;
+        return Maths.Exp(-b2 / 2) / v * frac;
     }
 
     /// <summary>A puff on several lines from one eye at once, one to each height <paramref name="toM"/>[j] at the line's
@@ -635,7 +635,7 @@ public static class SmokeModel
                     continue;
                 double xs = kx * dk, a0 = (-sk - xs) * root, a1 = (len - sk - xs) * root;
                 double frac = a0 < -CullSigma && a1 > CullSigma ? 1 : 0.5 * (Erf(a1) - Erf(a0));
-                double plan = norm * Math.Exp(-0.5 * kq * dk * dk) * frac;
+                double plan = norm * Maths.Exp(-0.5 * kq * dk * dk) * frac;
                 if (!(plan > 0))
                     continue;
                 any = true;
@@ -647,7 +647,7 @@ public static class SmokeModel
                     {
                         double rise = toM[j] - fromM[i];
                         double h = fromM[i] + rise * u - bow + (rise * invL - slopeBow) * off, lo = h - p.Z, hi = h + p.Z;
-                        double v = (lo * lo < p.ReachZ2 ? Math.Exp(-lo * lo * p.HalfInvZ2) : 0) + (hi * hi < p.ReachZ2 ? Math.Exp(-hi * hi * p.HalfInvZ2) : 0);
+                        double v = (lo * lo < p.ReachZ2 ? Maths.Exp(-lo * lo * p.HalfInvZ2) : 0) + (hi * hi < p.ReachZ2 ? Maths.Exp(-hi * hi * p.HalfInvZ2) : 0);
                         tau[(i * ends + k) * bands + j] += plan * v;
                     }
             }
@@ -735,7 +735,7 @@ public static class SmokeModel
             S0h2 = (float)Math.Max(round - Taylor(age, air.SigmaV, air.LagrangianH) - b * b, 0),
             S0z2 = (float)Math.Max(z2 - Taylor(age, air.SigmaW(settled), air.LagrangianW(settled)) - b * b, 0),
             Along2 = (float)along, Axis = along > 0 ? frame.ToAir(axis) : default,
-            A0 = (float)(life > 0 ? a * Math.Exp(age / life) : a), LifeS = (float)life,
+            A0 = (float)(life > 0 ? a * Maths.Exp(age / life) : a), LifeS = (float)life,
             SigmaW = air.FrictionMs > 0 ? (float)air.SigmaW(settled) : 0, LagrangianW = air.FrictionMs > 0 ? (float)air.LagrangianW(settled) : 0,
             Tint = wp >= wq ? p.Tint : q.Tint,
         };
@@ -818,8 +818,8 @@ public sealed class SmokeEddies
         {
             // log-even over the range, each jittered by up to a third of a step
             double u = (i + r.NextDouble(-0.33, 0.33)) / (Modes - 1);
-            double lambda = shortM * Math.Pow(longM / shortM, Math.Clamp(u, 0, 1)), k = 2 * Math.PI / lambda, way = 2 * Math.PI * r.NextDouble();
-            var kd = east * Math.Cos(way) + north * Math.Sin(way);
+            double lambda = shortM * Maths.Pow(longM / shortM, Math.Clamp(u, 0, 1)), k = 2 * Math.PI / lambda, way = 2 * Math.PI * r.NextDouble();
+            var kd = east * Maths.Cos(way) + north * Maths.Sin(way);
             K[i] = kd * k;
             Dir[i] = Vec3d.Cross(Up, kd);
             Amp[i] = strain / k;
@@ -833,7 +833,7 @@ public sealed class SmokeEddies
     {
         Vec3d sum = default;
         for (int i = 0; i < Modes; i++)
-            sum += Dir[i] * (Amp[i] * Math.Cos(Vec3d.Dot(K[i], key) - Omega[i] * t + Phase[i]));
+            sum += Dir[i] * (Amp[i] * Maths.Cos(Vec3d.Dot(K[i], key) - Omega[i] * t + Phase[i]));
         return sum;
     }
 
@@ -842,7 +842,7 @@ public sealed class SmokeEddies
     {
         for (int i = 0; i < Modes; i++)
         {
-            var (sn, cs) = Math.SinCos(Vec3d.Dot(K[i], key) + Phase[i]);
+            var (sn, cs) = Maths.SinCos(Vec3d.Dot(K[i], key) + Phase[i]);
             (phases[2 * i], phases[2 * i + 1]) = ((float)cs, (float)sn);
         }
     }
@@ -858,7 +858,7 @@ public sealed class SmokeEddies
         if (t == turnT)
             return;
         for (int i = 0; i < Modes; i++)
-            (turnSin[i], turnCos[i]) = Math.SinCos(Omega[i] * t);
+            (turnSin[i], turnCos[i]) = Maths.SinCos(Omega[i] * t);
         turnT = t;
     }
 

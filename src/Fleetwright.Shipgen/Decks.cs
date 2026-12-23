@@ -174,7 +174,7 @@ public static class Arcs
         if (h >= s)
             return 0.0;
         // inboard edge at -h cos(th) + t0 sin(th) >= 0, th off the fore-and-aft line
-        double th = double.RadiansToDegrees(Math.Atan2(h, Math.Sqrt(s * s - h * h)));
+        double th = double.RadiansToDegrees(Maths.Atan2(h, Math.Sqrt(s * s - h * h)));
         return Math.Min(ArcCasemate, Math.Floor(90.0 - th));
     }
 

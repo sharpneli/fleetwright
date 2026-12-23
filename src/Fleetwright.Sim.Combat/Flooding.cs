@@ -344,7 +344,7 @@ public static class Flooding
                 {
                     joinWork[p] = Math.Min(joinWork[p] * s.FloodWorkStep, s.FloodWorkMax);
                     joinWorkAcc[p] = 0;
-                    joinWorkAt[p] = -Math.Log(1 - rng.NextDouble());
+                    joinWorkAt[p] = -Maths.Log(1 - rng.NextDouble());
                 }
             }
             if (joinClosureM2[p] > 0)
@@ -481,7 +481,7 @@ public static class Flooding
         {
             double u = (j + 0.5) * du, z = z0 + u * u, head = Math.Min(mu + sd * z, cap);
             if (head > 0)
-                sum += Math.Sqrt(head) * Math.Exp(-0.5 * z * z) * 2 * u;
+                sum += Math.Sqrt(head) * Maths.Exp(-0.5 * z * z) * 2 * u;
         }
         return sum * du / Math.Sqrt(2 * Math.PI);
     }
@@ -550,7 +550,7 @@ public static class Flooding
             else
                 lo = t;
         }
-        return Math.CopySign(Math.Atan(0.5 * (lo + hi)), moment == 0 ? 1 : moment);
+        return Math.CopySign(Maths.Atan(0.5 * (lo + hi)), moment == 0 ? 1 : moment);
     }
 
     /// <summary>The ship settled to its water (linear, from the full-load hydrostatics): the water aboard (t), the attitude,
@@ -587,7 +587,7 @@ public static class Flooding
             double l = Math.Max(b.X1 - b.X0, 0.1), breadth = cells[i].VolumeM3 / (l * Math.Max(b.Top - b.Base, 0.1));
             double pocket = Math.Min(1, Math.Min(fill, 1 - fill) / s.FreeSurfacePocket);
             double layer = pocket * cells[i].SeaPermeability * l * breadth * breadth * breadth / 12;
-            double pooled = v * breadth / 3 / Math.Tan(double.DegreesToRadians(Math.Max(Math.Abs(k.Attitude.HeelDeg), s.FreeSurfacePoolMinDeg)));
+            double pooled = v * breadth / 3 / Maths.Tan(double.DegreesToRadians(Math.Max(Math.Abs(k.Attitude.HeelDeg), s.FreeSurfacePoolMinDeg)));
             fs += Math.Min(layer, pooled);
         }
         k.WaterT = wt;
@@ -601,7 +601,7 @@ public static class Flooding
         double kg1 = (d * h.Kg + mz) / d1;
         k.GmM = h.GmT + h.Kg - kg1 - fs * FloodModel.SeaT / d1;
         double heel = Heel(k.GmM, h.ITM4 * FloodModel.SeaT / d1, my / d1), was = double.DegreesToRadians(k.Attitude.HeelDeg);
-        heel = was + (heel - was) * (1 - Math.Exp(-dt / Math.Max(s.HeelLagS, 1e-3)));   // the list comes on over a while
+        heel = was + (heel - was) * (1 - Maths.Exp(-dt / Math.Max(s.HeelLagS, 1e-3)));   // the list comes on over a while
         k.Attitude = new Attitude(sink, double.RadiansToDegrees(trim), double.RadiansToDegrees(heel));
         if (Math.Abs(k.Attitude.HeelDeg) >= s.CapsizeHeelDeg)
             return LossKind.Capsized;

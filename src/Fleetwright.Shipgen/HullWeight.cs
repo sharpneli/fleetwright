@@ -93,7 +93,7 @@ public static class HullWeight
     public static double AllowableStress(Construction c) => Math.Min(c.YieldMpa / SF, SigCap);
 
     /// <summary>The design's hogging moment, kN·m: what the plate model sizes the girder to, and the damage model's yardstick.</summary>
-    public static double DesignMomentKnM(double full, double L) => full * 9.81 * L / CM * Math.Pow(Math.Min(1.0, Long / L), 2);
+    public static double DesignMomentKnM(double full, double L) => full * 9.81 * L / CM * Maths.Pow(Math.Min(1.0, Long / L), 2);
 
     /// <summary>The steel's yield over its allowable stress.</summary>
     public static double SafetyFactor => SF;
@@ -132,7 +132,7 @@ public static class HullWeight
         double m = DesignMomentKnM(full, L);
         double G = girderDepth ?? D;
         double iReq = m / (sig * 1000) * (G / 2);
-        double iArm = armourDecks.Sum(a => ArmDeckWidth * Breadth(a.Z) * a.Mm / 1000 * Math.Pow(a.Z - NeutralAxis * G, 2));
+        double iArm = armourDecks.Sum(a => ArmDeckWidth * Breadth(a.Z) * a.Mm / 1000 * Maths.Pow(a.Z - NeutralAxis * G, 2));
         double zPerMm = G * (bDeck + G / 3) / 1000;
         double tStr = Math.Max(0.0, iReq - iArm) / (G / 2) / zPerMm;
         double wMin = c.Rho * KS * tMin * (aShell + aDeck + aInt * IntDeckT + aBhd * BhdT + aDb);
@@ -178,7 +178,7 @@ public static class HullWeight
             double share = d.W is double w && w > 0 ? Math.Min(1.0, w / B) : 1.0, sloped = d.Reach > 0 ? Math.Min(1.0, 2 * d.Reach / B) : 0.0;
             plates.Add((d.Mm * share * (1 - sloped), d.Z));
             if (sloped > 0)
-                plates.Add((d.SlopeMm * sloped / Math.Cos(double.DegreesToRadians(d.SlopeDeg)), (d.Z + d.FootZ) / 2));
+                plates.Add((d.SlopeMm * sloped / Maths.Cos(double.DegreesToRadians(d.SlopeDeg)), (d.Z + d.FootZ) / 2));
         }
         double depth = D;
         if (above != null)
@@ -203,7 +203,7 @@ public static class HullWeight
     {
         double plank = tun.PlateOwnMm;
         double shellT = ExtraPlateT(2 * ShellSide * D * L, PlatingOf(design).ShellMm, plank, ConstructionOf(design).Rho);
-        return new HullStructure(tun.HullK * Math.Pow(L * B * D, tun.HullExp) + shellT, shellT) { PlateOwnMm = plank };
+        return new HullStructure(tun.HullK * Maths.Pow(L * B * D, tun.HullExp) + shellT, shellT) { PlateOwnMm = plank };
     }
 
     /// <summary>Warnings on a solved hull's structure.</summary>
@@ -338,13 +338,13 @@ public static class Ordnance
     /// <summary>Ready-use ammunition at a gun mount at action stations: (rounds, tonnes).</summary>
     public static (long N, double T) ReadyUse(double calibreMm, double barrels, double? cap = null, double? shellKg = null)
     {
-        double n = barrels * Math.Max(1L, (long)Math.Round(ReadyK * Math.Pow(calibreMm, -ReadyP)));
+        double n = barrels * Math.Max(1L, (long)Math.Round(ReadyK * Maths.Pow(calibreMm, -ReadyP)));
         if (cap is double c)
             n = Math.Min(n, c);
-        return ((long)n, n * (shellKg ?? Batteries.ShellK * Math.Pow(calibreMm, 3)) / 1000.0 * Batteries.AmmoMult);
+        return ((long)n, n * (shellKg ?? Batteries.ShellK * Maths.Pow(calibreMm, 3)) / 1000.0 * Batteries.AmmoMult);
     }
 
-    public static double WarheadKg(double diameterMm = TorpedoMm) => WarheadK * Math.Pow(diameterMm, 3);
+    public static double WarheadKg(double diameterMm = TorpedoMm) => WarheadK * Maths.Pow(diameterMm, 3);
 
     public static double AmmoM3(TurretType t) => AmmoT(t) / TPerM3;
 

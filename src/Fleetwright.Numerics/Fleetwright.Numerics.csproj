@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Maths functions that give the same bits on every PC (docs/battle/maths.md). No references: the ship generator and the
+       sim's lowest layer both stand on it. -->
+  <PropertyGroup>
+    <RootNamespace>Fleetwright.Numerics</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

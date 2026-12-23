@@ -126,7 +126,7 @@ public sealed class ShellTest
         public (double Ux, double Uy, double Uz) Back()
         {
             double b = double.DegreesToRadians(BearingDeg), f = double.DegreesToRadians(FallDeg);
-            return (Math.Cos(b) * Math.Cos(f), Math.Sin(b) * Math.Cos(f), Math.Sin(f));
+            return (Maths.Cos(b) * Maths.Cos(f), Maths.Sin(b) * Maths.Cos(f), Maths.Sin(f));
         }
     }
 

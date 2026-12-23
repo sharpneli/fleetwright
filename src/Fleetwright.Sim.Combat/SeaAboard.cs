@@ -98,17 +98,17 @@ public static class SeaAboard
         if (!(sheets > 1e-9))
             return 0;
         double zp = OverSea(cls, a, x, y, z), d = Math.Max(x1 - x, 1);
-        double deck = v + wx.WindMs * SmokeAir.Profile(zp) * Math.Cos(double.DegreesToRadians(wx.WindFromDeg - headingDeg));
+        double deck = v + wx.WindMs * SmokeAir.Profile(zp) * Maths.Cos(double.DegreesToRadians(wx.WindFromDeg - headingDeg));
         if (deck <= 0.5)
             return 0;   // the wind over her deck from aft: the sheet falls back at her bow
         double tau = d / deck, rise = (Math.Max(zp - flare, 0) + 0.5 * Gravity * tau * tau) / tau;
         double need = (rise - s.SpraySpeedShare * v) / Math.Max(s.SprayJetGain, 1e-6);
-        return need <= 0 ? sheets : sheets * Math.Exp(-need * need / (2 * stemM2));
+        return need <= 0 ? sheets : sheets * Maths.Exp(-need * need / (2 * stemM2));
     }
 
     /// <summary>The share of the time a point wetted at a rate (a second) is out, each wetting clearing in its own time,
     /// s.</summary>
-    public static double Out(double rate, double clearS) => rate > 0 ? 1 - Math.Exp(-rate * clearS) : 0;
+    public static double Out(double rate, double clearS) => rate > 0 ? 1 - Maths.Exp(-rate * clearS) : 0;
 }
 
 /// <summary>A ship's sea (<see cref="SeaAboard"/>): the step's heading, speed and GM share it was last worked out at

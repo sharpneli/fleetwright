@@ -101,7 +101,7 @@ public struct FcTracker
                 var rel = c.CourseRate ? guess - ownVelocity : default;
                 if (!c.CourseRate)
                     sv = ownVelocity.Length + guess.Length;
-                double re = Vec3d.Dot(rel, e), rn = Vec3d.Dot(rel, n), b = r.BearingDeg * Math.PI / 180, sb = Math.Sin(b), cb = Math.Cos(b);
+                double re = Vec3d.Dot(rel, e), rn = Vec3d.Dot(rel, n), b = r.BearingDeg * Math.PI / 180, sb = Maths.Sin(b), cb = Maths.Cos(b);
                 (t.X[0], t.X[1], t.X[2], t.X[3]) = (r.RangeM, re * sb + rn * cb, b, (re * cb - rn * sb) / r.RangeM);
                 (t.P[0], t.P[1], t.P[2]) = (r.SigmaRangeM * r.SigmaRangeM, 0, sv * sv);
                 (t.P[3], t.P[4], t.P[5]) = (r.SigmaBearingRad * r.SigmaBearingRad, 0, sv * sv / (r.RangeM * r.RangeM));
@@ -119,7 +119,7 @@ public struct FcTracker
                 break;
             case TrackerKind.TurnRate:
             {
-                (t.X[2], t.X[3]) = (Math.Sqrt(ge * ge + gn * gn), Math.Atan2(ge, gn));
+                (t.X[2], t.X[3]) = (Math.Sqrt(ge * ge + gn * gn), Maths.Atan2(ge, gn));
                 t.SetPosition(5, r);
                 double sd = c.PriorDeg * Math.PI / 180, sk = c.PriorKn * Knot, w = Math.PI / 180;
                 (t.P[2 * 5 + 2], t.P[3 * 5 + 3], t.P[4 * 5 + 4]) = (sk * sk, sd * sd, w * w);
@@ -190,7 +190,7 @@ public struct FcTracker
     {
         if (x[0] <= 0)
             return;
-        double de = Vec3d.Dot(dv, Earth.East(ownPosition)), dn = Vec3d.Dot(dv, Earth.North(ownPosition)), sb = Math.Sin(x[2]), cb = Math.Cos(x[2]);
+        double de = Vec3d.Dot(dv, Earth.East(ownPosition)), dn = Vec3d.Dot(dv, Earth.North(ownPosition)), sb = Maths.Sin(x[2]), cb = Maths.Cos(x[2]);
         x[1] -= de * sb + dn * cb;
         x[3] -= (de * cb - dn * sb) / x[0];
     }
@@ -259,7 +259,7 @@ public struct FcTracker
                         break;
                     default:
                         CoordinatedTurn(x, dt);
-                        (ve, vn) = (x[2] * Math.Sin(x[3]), x[2] * Math.Cos(x[3]));
+                        (ve, vn) = (x[2] * Maths.Sin(x[3]), x[2] * Maths.Cos(x[3]));
                         break;
                 }
                 var e0 = Earth.East(Origin);
@@ -295,8 +295,8 @@ public struct FcTracker
             default:
             {
                 // the speed and heading's doubts through v·cos(ψ - θ), θ the direction's bearing
-                double th = Math.Atan2(Vec3d.Dot(along, Earth.East(Origin)), Vec3d.Dot(along, Earth.North(Origin)));
-                double a = X[3] - th, dv = Math.Cos(a), dpsi = -X[2] * Math.Sin(a);
+                double th = Maths.Atan2(Vec3d.Dot(along, Earth.East(Origin)), Vec3d.Dot(along, Earth.North(Origin)));
+                double a = X[3] - th, dv = Maths.Cos(a), dpsi = -X[2] * Maths.Sin(a);
                 return Math.Sqrt(Math.Max(dv * dv * P[2 * 5 + 2] + 2 * dv * dpsi * P[2 * 5 + 3] + dpsi * dpsi * P[3 * 5 + 3], 0));
             }
         }
@@ -361,7 +361,7 @@ public struct FcTracker
         Earth.Advance(ref p, ref f, range);
         var e = Earth.East(own);
         var n = Earth.North(own);
-        double sb = Math.Sin(b), cb = Math.Cos(b);
+        double sb = Maths.Sin(b), cb = Maths.Cos(b);
         position = p;
         velocity = ov + e * (rd * sb + range * bd * cb) + n * (rd * cb - range * bd * sb);
     }
@@ -403,12 +403,12 @@ public struct FcTracker
             x[i] = X[i];
         if (Kind == TrackerKind.Acceleration)
         {
-            double tau = c.AccelTauS, e = Math.Exp(-dt / tau), k1 = tau * tau * (e - 1 + dt / tau), k2 = tau * (1 - e);
+            double tau = c.AccelTauS, e = Maths.Exp(-dt / tau), k1 = tau * tau * (e - 1 + dt / tau), k2 = tau * (1 - e);
             for (int i = 0; i < 6; i++)
                 f[i * 6 + i] = 1;
             (f[0 * 6 + 2], f[0 * 6 + 4], f[1 * 6 + 3], f[1 * 6 + 5]) = (dt, k1, dt, k1);
             (f[2 * 6 + 4], f[3 * 6 + 5], f[4 * 6 + 4], f[5 * 6 + 5]) = (k2, k2, e, e);
-            double qa = c.AccelSigmaMs2 * c.AccelSigmaMs2 * (1 - Math.Exp(-2 * dt / tau)), qp = qa * dt * dt * dt * dt / 20 + c.Q * dt * dt * dt / 3;
+            double qa = c.AccelSigmaMs2 * c.AccelSigmaMs2 * (1 - Maths.Exp(-2 * dt / tau)), qp = qa * dt * dt * dt * dt / 20 + c.Q * dt * dt * dt / 3;
             (q[0], q[7], q[14], q[21], q[28], q[35]) = (qp, qp, qa * dt * dt / 3, qa * dt * dt / 3, qa, qa);
             Singer(x, dt, tau);
         }
@@ -509,7 +509,7 @@ public struct FcTracker
 
     static void Singer(Span<double> x, double dt, double tau)
     {
-        double e = Math.Exp(-dt / tau), k1 = tau * tau * (e - 1 + dt / tau), k2 = tau * (1 - e);
+        double e = Maths.Exp(-dt / tau), k1 = tau * tau * (e - 1 + dt / tau), k2 = tau * (1 - e);
         x[0] += x[2] * dt + x[4] * k1;
         x[1] += x[3] * dt + x[5] * k1;
         x[2] += x[4] * k2;
@@ -524,13 +524,13 @@ public struct FcTracker
         double v = x[2], psi = x[3], w = x[4];
         if (Math.Abs(w) < 1e-6)
         {
-            x[0] += v * Math.Sin(psi) * dt;
-            x[1] += v * Math.Cos(psi) * dt;
+            x[0] += v * Maths.Sin(psi) * dt;
+            x[1] += v * Maths.Cos(psi) * dt;
         }
         else
         {
-            x[0] += v / w * (Math.Cos(psi) - Math.Cos(psi + w * dt));
-            x[1] += v / w * (Math.Sin(psi + w * dt) - Math.Sin(psi));
+            x[0] += v / w * (Maths.Cos(psi) - Maths.Cos(psi + w * dt));
+            x[1] += v / w * (Maths.Sin(psi + w * dt) - Maths.Sin(psi));
         }
         x[3] = psi + w * dt;
     }

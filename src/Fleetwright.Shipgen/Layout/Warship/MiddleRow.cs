@@ -148,7 +148,7 @@ public sealed partial class Layout
             var (nfun, fw, fl) = PlanFunnels(lay, design, res, B, funTop, groups);
             var fplan = lay.Geo.FunnelPlan!;
             fw = Math.Min(fw, 0.3 * B);
-            double beamTan = Math.Tan(double.DegreesToRadians(90.0 - Arcs.ArcBeam));
+            double beamTan = Maths.Tan(double.DegreesToRadians(90.0 - Arcs.ArcBeam));
             double fMin = fl + (ntp != 0 && !tEdges ? 9.6 : 2.0);
 
             var seq = new List<string>();
@@ -272,7 +272,7 @@ public sealed partial class Layout
             y = g.Wy(w, y);
             if (half >= y - 0.2)
                 return w.RR + 0.5;
-            return Math.Max(0.5, Math.Sqrt(Math.Max(0.0, Math.Pow(w.Reach + 0.5, 2) - Math.Pow(y - half, 2))));
+            return Math.Max(0.5, Math.Sqrt(Math.Max(0.0, Maths.Pow(w.Reach + 0.5, 2) - Maths.Pow(y - half, 2))));
         }
 
         /// <summary>How far apart fore and aft an echelon pair stands, at y off the centreline.</summary>
@@ -282,11 +282,11 @@ public sealed partial class Layout
             y = g.Wy(w, y);
             if (reach - y > y - 0.3)
                 return w.RR + reach + 0.5;
-            double s = Math.Max(2 * reach + 1.0, Math.Sqrt(Math.Max(0.0, Math.Pow(2 * reach + 0.5, 2) - 4 * y * y)));
+            double s = Math.Max(2 * reach + 1.0, Math.Sqrt(Math.Max(0.0, Maths.Pow(2 * reach + 0.5, 2) - 4 * y * y)));
             if (w.Cross)
             {
                 double c = double.DegreesToRadians(Arcs.ArcCross);
-                s = Math.Max(s, (reach + 0.5 + 2 * y * Math.Sin(c)) / Math.Cos(c));
+                s = Math.Max(s, (reach + 0.5 + 2 * y * Maths.Sin(c)) / Maths.Cos(c));
             }
             return s;
         }
@@ -309,7 +309,7 @@ public sealed partial class Layout
                 double beyond = (flush ? e.RR + 1.0 : e.R + e.Gap) + (step < 0 ? lb + 1.5 : (la != 0 ? la + 1.5 : 1.0));
                 double yw = g.Wy(w, y);
                 double need = e.Reach > yw - 0.3 || w.Cross ? w.RR + e.Reach + 0.5
-                    : Math.Sqrt(Math.Max(0.0, Math.Pow(w.Reach + e.Reach + 0.5, 2) - yw * yw));
+                    : Math.Sqrt(Math.Max(0.0, Maths.Pow(w.Reach + e.Reach + 0.5, 2) - yw * yw));
                 gp = Math.Max(gp, need - beyond);
             }
             if (w.Cross)

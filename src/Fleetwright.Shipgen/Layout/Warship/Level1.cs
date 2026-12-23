@@ -118,7 +118,7 @@ public sealed partial class Layout
             var keep = onRoof.Select(fp => fp.BBox).ToList();
             // a notch never cuts from under what stands on the roof, its 45-degree shoulders included
             var roofPts = onRoof.SelectMany(fp => fp.Kind == 'c'
-                ? Enumerable.Range(0, 32).Select(k => new Pt(fp.X + fp.R * Math.Cos(k * Math.PI / 16), fp.Y + fp.R * Math.Sin(k * Math.PI / 16)))
+                ? Enumerable.Range(0, 32).Select(k => new Pt(fp.X + fp.R * Maths.Cos(k * Math.PI / 16), fp.Y + fp.R * Maths.Sin(k * Math.PI / 16)))
                 : fp.Points()).ToList();
             var mine = yields.Where(nt => nt.N1 > x0_ && nt.N0 < x1_).Select(nt => (nt.N0, nt.N1, H: roofPts.Select(p =>
                 Math.Abs(p.Y) + FpMargin - Math.Max(0.0, Math.Max(nt.N0 - p.X, p.X - nt.N1))).Append(nt.H).Max())).ToList();

@@ -29,8 +29,8 @@ public static class Sun
         double d = t.DaysSinceJ2000;
         double lam = EclipticLongitude(d);
         double eps = Obliquity(d);
-        double ra = Math.Atan2(Math.Cos(eps) * Math.Sin(lam), Math.Cos(lam)) / Deg;
-        double dec = Math.Asin(Math.Sin(eps) * Math.Sin(lam)) / Deg;
+        double ra = Maths.Atan2(Maths.Cos(eps) * Maths.Sin(lam), Maths.Cos(lam)) / Deg;
+        double dec = Maths.Asin(Maths.Sin(eps) * Maths.Sin(lam)) / Deg;
         double lon = Mod360(ra - SiderealTimeDeg(d));
         return (dec, lon > 180 ? lon - 360 : lon);
     }
@@ -40,7 +40,7 @@ public static class Sun
     {
         double g = Mod360(357.529 + 0.98560028 * d) * Deg;          // mean anomaly
         double q = Mod360(280.459 + 0.98564736 * d);                // mean longitude (aberration folded in)
-        return (q + 1.915 * Math.Sin(g) + 0.020 * Math.Sin(2 * g)) * Deg;
+        return (q + 1.915 * Maths.Sin(g) + 0.020 * Maths.Sin(2 * g)) * Deg;
     }
 
     /// <summary>The obliquity of the ecliptic, radians, d days after J2000.0.</summary>

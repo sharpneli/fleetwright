@@ -90,7 +90,7 @@ public sealed partial class Layout
                 if (m.Id == on || (m.Top ?? double.PositiveInfinity) <= z)
                     continue;
                 double my = m.Y ?? 0.0;
-                if (Math.Pow(x - m.X, 2) + Math.Pow(y - my, 2) < Math.Pow(m.R + r + 0.3, 2))
+                if (Maths.Pow(x - m.X, 2) + Maths.Pow(y - my, 2) < Maths.Pow(m.R + r + 0.3, 2))
                     return false;
                 if (m.Tripod && x > m.X - 5.5 - r && x < m.X + 0.5 + r && Math.Abs(y - my) < 4.0 + r)   // its legs run aft
                     return false;

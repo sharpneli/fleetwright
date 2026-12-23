@@ -25,7 +25,7 @@ public static class Ammunition
     public static double DefaultMuzzleVelocity(double calibreLength) => Math.Clamp(280 + 11 * calibreLength, 380, 1000);
 
     /// <summary>A lighter shell from the same gun goes faster by the masses' fourth root: (m_heavy/m)^0.25.</summary>
-    public static double MuzzleVelocity(double heavyMs, double heavyKg, double kg) => heavyMs * Math.Pow(heavyKg / kg, 0.25);
+    public static double MuzzleVelocity(double heavyMs, double heavyKg, double kg) => heavyMs * Maths.Pow(heavyKg / kg, 0.25);
 
     public static List<string> Validate(Design design)
     {

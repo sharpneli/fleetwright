@@ -51,7 +51,7 @@ public readonly record struct MuzzleFlash
 
     /// <summary>The fireball's length λ_f, m: with the secondary flash burning at <paramref name="scale"/> of its
     /// afterburn (a shot's own scatter), or without it (0).</summary>
-    public double FlashLengthM(double scale) => Math.Cbrt((BlastJ + scale * AfterburnJ) / P0);
+    public double FlashLengthM(double scale) => Maths.Cbrt((BlastJ + scale * AfterburnJ) / P0);
 
     /// <summary>The expected fireball length (the research's ladder: the afterburn weighted by its chance).</summary>
     public double ExpectedFlashLengthM => FlashLengthM(SecondaryP);
@@ -95,21 +95,21 @@ public readonly record struct MuzzleFlash
         double pm = 0.25 * 0.6 * (0.45 * m1 * q) / Math.Max(bore, 1e-12);
         double xm = d * Math.Sqrt(1.8 * pm / P0);
         // the secondary flash's propensity
-        double logit = p.Flash0 + 0.6 * Math.Log10(Math.Max(d, 1e-6) / 0.02) - Math.Log10(Math.Max(calibreLength, 1e-6) / 50) - charge.Salt / 0.006
+        double logit = p.Flash0 + 0.6 * Maths.Log10(Math.Max(d, 1e-6) / 0.02) - Maths.Log10(Math.Max(calibreLength, 1e-6) / 50) - charge.Salt / 0.006
             + charge.Device switch { MuzzleDevice.Hider => -1.5, MuzzleDevice.Brake => 0.3, _ => 0 };
-        double chance = 1 / (1 + Math.Exp(-2 * logit));
+        double chance = 1 / (1 + Maths.Exp(-2 * logit));
         // the smoke: the particles take up water; the water fog condenses in damp, cold air. The black-powder igniter's
         // residue (0.56 of it) at black powder's own extinction, the coarser salts (muzzle-flash research §5.1), the rest
         // (the propellant's solids, the salt, the liner's) at the propellant's
         double rh = Math.Clamp(humidity, 0, 1);
         double solids = (p.Solids + charge.Salt + 0.8 * charge.Liner) * p.ExtinctionM2g + 0.56 * charge.Igniter * Propellants.BlackPowder.ExtinctionM2g;
-        double smoke = m * 1000 * solids * (1 + 2 * Math.Pow(rh, 4));
+        double smoke = m * 1000 * solids * (1 + 2 * Maths.Pow(rh, 4));
         double damp = Math.Clamp((rh - 0.5) / 0.5, 0, 1);
         double condensed = Math.Min(0.15 * damp * damp * (1 + Math.Max(0, (10 - airC) / 20)), 0.4);
         return new MuzzleFlash
         {
             BoreM = d, CalibreLength = calibreLength, Guns = (int)n, ChargeKg = m, BlastJ = blast, AfterburnJ = m * p.AfterburnMJkg * 1e6,
-            BlastLengthM = Math.Cbrt(blast / P0), MachDiskM = xm, EmptyS = calibreLength * d / 300 + 2e-4, SecondaryP = chance,
+            BlastLengthM = Maths.Cbrt(blast / P0), MachDiskM = xm, EmptyS = calibreLength * d / 300 + 2e-4, SecondaryP = chance,
             SecondaryK = p.SecondaryK, SmokeM2 = smoke, FogM2 = m * 1000 * p.Water * condensed * 0.5, FogS = 2 / Math.Max(1 - rh, 0.03),
             TintR = p.TintR, TintG = p.TintG, TintB = p.TintB,
         };

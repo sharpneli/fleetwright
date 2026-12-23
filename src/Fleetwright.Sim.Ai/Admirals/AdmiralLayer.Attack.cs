@@ -150,7 +150,7 @@ public sealed partial class AdmiralLayer
         // where the boats are on the target: how far round his bow, and the run their torpedoes would need to meet him
         var rel = guide.Position - t.Position;
         double r = rel.Length;
-        double offBow = r > 1 ? Math.Acos(Math.Clamp(Vec3d.Dot(rel, t.Forward) / r, -1, 1)) * 180 / Math.PI : 0;
+        double offBow = r > 1 ? Maths.Acos(Math.Clamp(Vec3d.Dot(rel, t.Forward) / r, -1, 1)) * 180 / Math.PI : 0;
         var (q, v, _) = pic!.EstimateAt(pic.IndexOf(a.AttackTarget), now, s);
         double run = TorpedoAim.Intercept(guide.Position, q, v, speed, out _, out double meet) ? meet : double.PositiveInfinity;
         double gain = s.AttackGainShare * range;
@@ -297,7 +297,7 @@ public sealed partial class AdmiralLayer
             double outward = Earth.Bearing(c, at);
             return Math.Abs(Wrap180(outward + 60 - straight)) < Math.Abs(Wrap180(outward - 60 - straight)) ? outward + 60 : outward - 60;
         }
-        double half = Math.Asin(safeM / dist) * 180 / Math.PI;
+        double half = Maths.Asin(safeM / dist) * 180 / Math.PI;
         double left = toward - half, right = toward + half;
         return Math.Abs(Wrap180(left - straight)) <= Math.Abs(Wrap180(right - straight)) ? (left + 360) % 360 : right % 360;
     }

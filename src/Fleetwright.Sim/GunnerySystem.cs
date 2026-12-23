@@ -1325,7 +1325,7 @@ public sealed class GunnerySystem : IWorldSystem
             if (fc.RollMs < when)
             {
                 var rr = stream.Derive((ulong)f).Derive((ulong)fc.Generation).Derive(0x5E1u).Derive((ulong)fc.Salvos);
-                double on = 2 / Math.PI * Math.Asin(Math.Min(1, fc.Fit.Mount.LayMil * crew.Lay * FireControl.Mil / fc.Roll.AmplitudeRad));
+                double on = 2 / Math.PI * Maths.Asin(Math.Min(1, fc.Fit.Mount.LayMil * crew.Lay * FireControl.Mil / fc.Roll.AmplitudeRad));
                 fc.RollMs = rr.NextDouble() < on ? when : when + (long)(rr.NextDouble() * fc.Roll.PeriodS * 1000);
             }
             when = Math.Max(when, fc.RollMs);
@@ -1546,7 +1546,7 @@ public sealed class GunnerySystem : IWorldSystem
     bool Plausible(ref Fc fc, in FcReading r, Vec3d p)
     {
         double predicted = Earth.Distance(r.From, p);
-        double sigma = Math.Sqrt(Math.Pow(fc.Tracker.PositionSigma(Earth.Forward(p, Earth.Bearing(r.From, p))), 2) + r.SigmaRangeM * r.SigmaRangeM);
+        double sigma = Math.Sqrt(Maths.Pow(fc.Tracker.PositionSigma(Earth.Forward(p, Earth.Bearing(r.From, p))), 2) + r.SigmaRangeM * r.SigmaRangeM);
         bool odd = Math.Abs(r.RangeM - predicted) > settings.ReadingGateSigmas * sigma;
         if (odd && !fc.SetAside)
         {
@@ -1624,7 +1624,7 @@ public sealed class GunnerySystem : IWorldSystem
         var tc = target.Handling.Class;
         double side = Math.Max(tc.Hull.DeckTop(0) - tc.Vertical.Waterline, 1);
         double fall = table.Fall(e, h0).FallDeg;
-        danger = side / Math.Tan(double.DegreesToRadians(Math.Max(fall, 0.05)));
+        danger = side / Maths.Tan(double.DegreesToRadians(Math.Max(fall, 0.05)));
         (sigma, bias) = PresentRangeError(fc, f, crew, present);
         double resid = fc.BallR * present;
         double own = settings.SpotOpticK * settings.GunneryCombat * present * present / Math.Max(h0, 1);
@@ -1696,8 +1696,8 @@ public sealed class GunnerySystem : IWorldSystem
         }
         if (dt <= 0)
             return;
-        double heading = tc > 0 ? Mod(fc.OwnHatHeadingDeg + Wrap(ship.HeadingDeg - fc.OwnHatHeadingDeg) * (1 - Math.Exp(-dt / tc))) : ship.HeadingDeg;
-        double speed = ts > 0 ? fc.OwnHatSpeed + (ship.Speed - fc.OwnHatSpeed) * (1 - Math.Exp(-dt / ts)) : ship.Speed;
+        double heading = tc > 0 ? Mod(fc.OwnHatHeadingDeg + Wrap(ship.HeadingDeg - fc.OwnHatHeadingDeg) * (1 - Maths.Exp(-dt / tc))) : ship.HeadingDeg;
+        double speed = ts > 0 ? fc.OwnHatSpeed + (ship.Speed - fc.OwnHatSpeed) * (1 - Maths.Exp(-dt / ts)) : ship.Speed;
         // on along the course it has her on over the second (the mean of the one it had and has now), at the mean speed
         var p = fc.OwnHatP;
         var fw = Earth.Forward(p, fc.OwnHatHeadingDeg + 0.5 * Wrap(heading - fc.OwnHatHeadingDeg));
@@ -1720,7 +1720,7 @@ public sealed class GunnerySystem : IWorldSystem
         {
             var r = stream.Derive((ulong)f).Derive((ulong)fc.Generation).Derive(0x5F1u).Derive((ulong)now);
             double a = 2 * Math.PI * r.NextDouble();
-            (fc.SvDriftE, fc.SvDriftN) = (Math.Cos(a), Math.Sin(a));
+            (fc.SvDriftE, fc.SvDriftN) = (Maths.Cos(a), Maths.Sin(a));
         }
         fc.SvCut = cut;
         if (cut)
@@ -1730,7 +1730,7 @@ public sealed class GunnerySystem : IWorldSystem
         }
         else
         {
-            double k = Math.Exp(-dt / settings.StableVerticalErectS);
+            double k = Maths.Exp(-dt / settings.StableVerticalErectS);
             (fc.SvTiltE, fc.SvTiltN) = (fc.SvTiltE * k, fc.SvTiltN * k);
         }
     }
@@ -1887,7 +1887,7 @@ public sealed class GunnerySystem : IWorldSystem
             int laid = 0;
             for (int j = 0; j < mounts.Length && j < MaxLayers; j++)
                 if (firing[j] && !double.IsNaN(lms[j]))
-                    (sum, laid) = (sum + Math.Pow(SightModel.HazeFactor(lms[j], settings.AimHazePower, settings), 2), laid + 1);
+                    (sum, laid) = (sum + Maths.Pow(SightModel.HazeFactor(lms[j], settings.AimHazePower, settings), 2), laid + 1);
             if (laid > 0)
                 haze = Math.Sqrt(sum / laid);
         }
@@ -1916,11 +1916,11 @@ public sealed class GunnerySystem : IWorldSystem
             // trunnions; the own rung's, as her motion's
             var tilt = Earth.East(ship.Position) * fc.SvTiltE + Earth.North(ship.Position) * fc.SvTiltN;
             dr += errs.Own * Vec3d.Dot(tilt, u) * perRad;
-            dl += errs.Own * Vec3d.Dot(tilt, w) * Math.Tan(double.DegreesToRadians(e0)) * range;
+            dl += errs.Own * Vec3d.Dot(tilt, w) * Maths.Tan(double.DegreesToRadians(e0)) * range;
         }
         var (sr, sd) = FireControl.Dispersion(table, row.PatternPct, range + dr, e0, h0, settings, flight.PerMvPct, perRad);
         if (!mount.DirectorFiring)
-            (sr, sd) = (Math.Sqrt(sr * sr + Math.Pow(layRad * perRad, 2)), Math.Sqrt(sd * sd + Math.Pow(layRad * range, 2)));
+            (sr, sd) = (Math.Sqrt(sr * sr + Maths.Pow(layRad * perRad, 2)), Math.Sqrt(sd * sd + Maths.Pow(layRad * range, 2)));
         if (fc.Roll.AmplitudeRad > 0 || fc.Pitch.AmplitudeRad > 0 || cond.Attitude.HeelDeg != 0 || ship.YawRate != 0)
         {
             // the roll (BL1b; research §4.1, §4.3): the layer's timing lag at her roll rate as his sight comes on (the gear's lag
@@ -1928,7 +1928,7 @@ public sealed class GunnerySystem : IWorldSystem
             // the trunnions' tilt toward the bow and stern, which a list tilts too; his sights correct a share of the tilt. A
             // director's layer's slip is the salvo's, each gun's layer's his own (dispersion); a list is every gun's.
             var rr = stream.Derive((ulong)f).Derive((ulong)fc.Generation).Derive(0x5A2u).Derive((ulong)fc.Salvos);
-            double rel = double.DegreesToRadians(fc.OrderBearingDeg), tanE = Math.Tan(double.DegreesToRadians(e0)), keep = 1 - mount.CrossLevel;
+            double rel = double.DegreesToRadians(fc.OrderBearingDeg), tanE = Maths.Tan(double.DegreesToRadians(e0)), keep = 1 - mount.CrossLevel;
             double tau = errs.Laying * stress * (fc.OnRoll ? mount.RollTauS * crew.RollTiming : mount.StableVertical ? mount.RollTauS : settings.ContinuousAimTauS);
             double omega = fc.Roll.RateAtLevel(ref rr), slip = tau * omega * rr.NextGaussian();
             // and her pitch (BL1h): the same lag at its rate, into elevation toward the bow and stern, cross-level abeam
@@ -1937,20 +1937,20 @@ public sealed class GunnerySystem : IWorldSystem
             // own yaw, a degree or two, left out)
             double yslip = tau * ship.YawRate * rr.NextGaussian();
             // fired anywhere in the roll (following it), the roll's own tilt at that instant; on the roll, at its level
-            double at = fc.OnRoll ? 0 : errs.Laying * fc.Roll.AmplitudeRad * Math.Sin(2 * Math.PI * rr.NextDouble());
-            double heel = double.DegreesToRadians(cond.Attitude.HeelDeg) * Math.Cos(rel);
+            double at = fc.OnRoll ? 0 : errs.Laying * fc.Roll.AmplitudeRad * Maths.Sin(2 * Math.PI * rr.NextDouble());
+            double heel = double.DegreesToRadians(cond.Attitude.HeelDeg) * Maths.Cos(rel);
             if (mount.DirectorFiring)
             {
-                dr += (slip * Math.Sin(rel) + pslip * Math.Cos(rel)) * perRad;
-                dl += keep * Math.Atan(Math.Sin(heel + (at + slip) * Math.Cos(rel) - pslip * Math.Sin(rel)) * tanE) * range + yslip * range;
+                dr += (slip * Maths.Sin(rel) + pslip * Maths.Cos(rel)) * perRad;
+                dl += keep * Maths.Atan(Maths.Sin(heel + (at + slip) * Maths.Cos(rel) - pslip * Maths.Sin(rel)) * tanE) * range + yslip * range;
             }
             else
             {
                 double each = tau * fc.Roll.RateSigmaRadS, peach = tau * fc.Pitch.RateSigmaRadS;
-                double el = Math.Sqrt(Math.Pow(each * Math.Sin(rel), 2) + Math.Pow(peach * Math.Cos(rel), 2));
-                double xl = keep * Math.Sqrt(Math.Pow(each * Math.Cos(rel), 2) + Math.Pow(peach * Math.Sin(rel), 2)) * tanE;
-                (sr, sd) = (Math.Sqrt(sr * sr + Math.Pow(el * perRad, 2)), Math.Sqrt(sd * sd + Math.Pow(xl * range, 2) + Math.Pow(tau * ship.YawRate * range, 2)));
-                dl += keep * Math.Atan(Math.Sin(heel + at * Math.Cos(rel)) * tanE) * range;
+                double el = Math.Sqrt(Maths.Pow(each * Maths.Sin(rel), 2) + Maths.Pow(peach * Maths.Cos(rel), 2));
+                double xl = keep * Math.Sqrt(Maths.Pow(each * Maths.Cos(rel), 2) + Maths.Pow(peach * Maths.Sin(rel), 2)) * tanE;
+                (sr, sd) = (Math.Sqrt(sr * sr + Maths.Pow(el * perRad, 2)), Math.Sqrt(sd * sd + Maths.Pow(xl * range, 2) + Maths.Pow(tau * ship.YawRate * range, 2)));
+                dl += keep * Maths.Atan(Maths.Sin(heel + at * Maths.Cos(rel)) * tanE) * range;
             }
         }
         var centre = p + u * dr + w * dl;
@@ -2497,7 +2497,7 @@ public sealed class GunnerySystem : IWorldSystem
         var u = Earth.Forward(ship.Position, Earth.Bearing(ship.Position, tgt.Position));
         double ca = Math.Abs(Vec3d.Dot(tgt.Forward, u)), sa = Math.Sqrt(Math.Max(1 - ca * ca, 0));
         double depth = tm.LengthM * ca + tm.BeamM * sa, width = tm.LengthM * sa + tm.BeamM * ca;
-        double danger = Matchup.DangerHeightM(tgt.Handling.Class, settings) / Math.Tan(double.DegreesToRadians(Math.Max(fall, 0.1)));
+        double danger = Matchup.DangerHeightM(tgt.Handling.Class, settings) / Maths.Tan(double.DegreesToRadians(Math.Max(fall, 0.1)));
         return (Matchup.ShellChance(danger, depth, width, Math.Sqrt(rSteady + kick * kick), Math.Sqrt(lSteady + kick * kick)),
             Matchup.ShellChance(danger, depth, width, Math.Sqrt(rSteady), Math.Sqrt(lSteady)),
             Matchup.ShellChance(danger, depth, width, Math.Sqrt(rCould), Math.Sqrt(lSteady)));
@@ -2509,7 +2509,7 @@ public sealed class GunnerySystem : IWorldSystem
     {
         double full = settings.FireWorthHoldShare * settings.FireWorthFloorPct / 100, close = settings.FireCloseInPct / 100;
         double t = Math.Clamp((1 - roundsLeft) / Math.Max(1 - settings.FireConserveRounds, 1e-9), 0, 1);
-        return full * Math.Pow(Math.Max(close / full, 1), t);
+        return full * Maths.Pow(Math.Max(close / full, 1), t);
     }
 
     /// <summary>The share of a battery's mounts' rounds still in them (their stowage's).</summary>

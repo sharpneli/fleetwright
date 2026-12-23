@@ -56,9 +56,9 @@ public static class SpecialFunctions
         double y = x + LanczosGMinusHalf;
         double z = x > LanczosGMinusHalf ? y - x - LanczosGMinusHalf : y - LanczosGMinusHalf - x;
         z = z * LanczosG / y;
-        double r = LanczosSum(x) / Math.Exp(y);
+        double r = LanczosSum(x) / Maths.Exp(y);
         r += z * r;
-        return r * Math.Pow(y, x - 0.5);
+        return r * Maths.Pow(y, x - 0.5);
     }
 }
 

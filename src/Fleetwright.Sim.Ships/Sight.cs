@@ -235,7 +235,7 @@ public static class Sight
         for (int s = 0; s < Sectors; s++)
         {
             double a = (s + 0.5) * SectorDeg * Math.PI / 180;
-            double dx = Math.Cos(a), dy = Math.Sin(a);   // +x bow, +y starboard: clockwise from ahead
+            double dx = Maths.Cos(a), dy = Maths.Sin(a);   // +x bow, +y starboard: clockwise from ahead
             for (int i = 0; i < comps.Length && (blind & (1UL << s)) == 0; i++)
             {
                 var o = comps[i];

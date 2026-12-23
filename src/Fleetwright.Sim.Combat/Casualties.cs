@@ -107,12 +107,12 @@ public static class Casualties
         k.RiskC[g] += Log1m(pc);
     }
 
-    static double Log1m(double p) => p >= 1 ? -60 : Math.Log(1 - p);
+    static double Log1m(double p) => p >= 1 ? -60 : Maths.Log(1 - p);
 
     /// <summary>A man's chance of being struck at least once (q 1) or killed (q the kill per piece) by λ pieces expected on
     /// an exposed man, a share cover of the men exposed and the rest taking shielded of it.</summary>
     static double Struck(double lambda, double q, double cover, double shielded) =>
-        cover * (1 - Math.Exp(-q * lambda)) + (1 - cover) * (1 - Math.Exp(-q * shielded * lambda));
+        cover * (1 - Maths.Exp(-q * lambda)) + (1 - cover) * (1 - Maths.Exp(-q * shielded * lambda));
 
     /// <summary>A group's grid point i (of Grid²) and the half-width of its patch, m.</summary>
     static P3 Point(in Box b, int i, out double halfM)
@@ -149,12 +149,12 @@ public static class Casualties
         if (mildMm > 0)
         {
             double cosOb = normal == default ? 1 : Math.Abs((mx * normal.X + my * normal.Y + mz * normal.Z) / rc);
-            double sec = 1 / Math.Max(cosOb, Math.Cos(double.DegreesToRadians(80)));
-            e = Math.Pow(mildMm / 25.4 * Math.Pow(sec, Fragments.ThorG / Fragments.ThorA), Fragments.ThorA);
+            double sec = 1 / Math.Max(cosOb, Maths.Cos(double.DegreesToRadians(80)));
+            e = Maths.Pow(mildMm / 25.4 * Maths.Pow(sec, Fragments.ThorG / Fragments.ThorA), Fragments.ThorA);
         }
         var n = b.Stopping(rc + dragM, v, e, s.ManStopJ);
         double sa = s.CasualtyS * share * s.ManAreaM2, all = n.Side + n.Ogive + n.Tail;
-        double rk = openW > 0 ? s.OpenKillK * Math.Cbrt(openW) : 0, rh = openW > 0 ? s.OpenHurtK * Math.Cbrt(openW) : 0;
+        double rk = openW > 0 ? s.OpenKillK * Maths.Cbrt(openW) : 0, rh = openW > 0 ? s.OpenHurtK * Maths.Cbrt(openW) : 0;
         double near = Math.Max(Effects.BoxDistance(box, at), 0.4);
         if (near >= rh && !(sa * all / (near * near) >= 1e-5))
             return (0, 0);
@@ -196,13 +196,13 @@ public static class Casualties
         ? (LogNormal(feltMPa, s.BlastKillMPa, s.BlastKillSigma), LogNormal(feltMPa, s.BlastHurtMPa, s.BlastHurtSigma))
         : (0, 0);
 
-    static double LogNormal(double x, double median, double sigma) => 0.5 * (1 + Erf(Math.Log(x / median) / (sigma * Math.Sqrt(2))));
+    static double LogNormal(double x, double median, double sigma) => 0.5 * (1 + Erf(Maths.Log(x / median) / (sigma * Math.Sqrt(2))));
 
     /// <summary>The error function (Abramowitz and Stegun 7.1.26, to 1.5e-7).</summary>
     static double Erf(double x)
     {
         double t = 1 / (1 + 0.3275911 * Math.Abs(x));
-        double y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.Exp(-x * x);
+        double y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Maths.Exp(-x * x);
         return x < 0 ? -y : y;
     }
 
@@ -270,7 +270,7 @@ public static class Casualties
     public static (double Killed, double Casualty) CloudRisk(in Box box, double cover, in SpallCloud cloud, SimSettings s)
     {
         double pk = 0, pc = 0;
-        double big = double.DegreesToRadians(Combat.Spall.BigConeDeg), bigOmega = 2 * Math.PI * (1 - Math.Cos(big));
+        double big = double.DegreesToRadians(Combat.Spall.BigConeDeg), bigOmega = 2 * Math.PI * (1 - Maths.Cos(big));
         for (int i = 0; i < Grid * Grid; i++)
         {
             var pt = Point(box, i, out _);
@@ -331,7 +331,7 @@ public static class Casualties
         for (int i = 0; i < k.TouchedN; i++)
         {
             int g = k.Touched[i];
-            double pk = 1 - Math.Exp(k.RiskK[g]), pc = Math.Max(pk, 1 - Math.Exp(k.RiskC[g]));
+            double pk = 1 - Maths.Exp(k.RiskK[g]), pc = Math.Max(pk, 1 - Maths.Exp(k.RiskC[g]));
             int n = Men(c, k, g);
             if (n > 0)
             {

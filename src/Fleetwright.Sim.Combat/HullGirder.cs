@@ -111,17 +111,17 @@ public sealed class HullGirder
 
     static HullGirder()
     {
-        double sig = (Math.Cosh(ModeBL) - Math.Cos(ModeBL)) / (Math.Sinh(ModeBL) - Math.Sin(ModeBL)), sq = 0;
+        double sig = (Maths.Cosh(ModeBL) - Maths.Cos(ModeBL)) / (Maths.Sinh(ModeBL) - Maths.Sin(ModeBL)), sq = 0;
         for (int i = 0; i < ModeN; i++)
         {
             double a = ModeBL * i / (ModeN - 1);
-            Mode[i] = Math.Cosh(a) + Math.Cos(a) - sig * (Math.Sinh(a) + Math.Sin(a));
+            Mode[i] = Maths.Cosh(a) + Maths.Cos(a) - sig * (Maths.Sinh(a) + Maths.Sin(a));
             sq += Mode[i] * Mode[i];
         }
         double norm = Math.Sqrt(sq / ModeN), mid = ModeBL / 2;
         for (int i = 0; i < ModeN; i++)
             Mode[i] /= norm;
-        ModeCurvMid = Math.Abs(Math.Cosh(mid) - Math.Cos(mid) - sig * (Math.Sinh(mid) - Math.Sin(mid))) / norm;
+        ModeCurvMid = Math.Abs(Maths.Cosh(mid) - Maths.Cos(mid) - sig * (Maths.Sinh(mid) - Maths.Sin(mid))) / norm;
     }
 
     /// <summary>A bubble's drive on her two-node mode over one cycle, by the hull's frequency times the bubble's period f₂·T, every
@@ -151,15 +151,15 @@ public sealed class HullGirder
         double depth = water.At(at.X, at.Y) - at.Z;
         if (!(wKg > 0) || !(OmegaRad > 0) || !(depth > 0))
             return 0;
-        double z = depth + s.BubbleHeadM, size = Math.Cbrt(wKg);
-        double rMax = s.BubbleRadiusK * size / Math.Cbrt(z), t = s.BubblePeriodK * size / Math.Pow(z, 5.0 / 6);
+        double z = depth + s.BubbleHeadM, size = Maths.Cbrt(wKg);
+        double rMax = s.BubbleRadiusK * size / Maths.Cbrt(z), t = s.BubblePeriodK * size / Maths.Pow(z, 5.0 / 6);
         double lo = s.BubbleGamma[0], hi = s.BubbleGamma[1], share = Math.Clamp((gapM / rMax - lo) / Math.Max(hi - lo, 1e-9), 0, 1);
         if (!(share > 0))
             return 0;
         double infl = Influence(at, depth, water) * s.BubbleWallK;
         if (rMax >= depth)
             return share * Cycle(rMax, t, CycleVented, infl);
-        double first = Cycle(rMax, t, CycleFull, infl), k = Math.Cbrt(s.BubbleSecondShare), second = Cycle(rMax * k, t * k, CycleFull, infl);
+        double first = Cycle(rMax, t, CycleFull, infl), k = Maths.Cbrt(s.BubbleSecondShare), second = Cycle(rMax * k, t * k, CycleFull, infl);
         return share * Math.Sqrt(first * first + second * second);
     }
 
@@ -400,7 +400,7 @@ public sealed class HullGirder
             double u = station[sec];
             // a free beam: no shear at its ends, so the moment rises from them as x²: sin², not 07's rough sin, which would have
             // the tip of her carrying a third of her moment
-            double bend = Math.Sin(Math.PI * u) * Math.Sin(Math.PI * u);
+            double bend = Maths.Sin(Math.PI * u) * Maths.Sin(Math.PI * u);
             double moment = Math.Abs(still * bend + flood[sec]) + (waves * Math.Clamp(sea, 0, 1.5) + whip) * bend;
             double capacity = YieldPa * z[sec] / DesignNm;
             double load = capacity > 0 ? moment / capacity : double.PositiveInfinity;
@@ -432,7 +432,7 @@ public sealed class HullGirder
         // her gas's drive is a level, read each time her gas lands (what drives her within her period now: docs/battle/workers.md
         // ET3), not an impulse to add again; a bubble's is one
         double gas = Whip(energyMass, s.GirderWhipK);
-        k.WhipSq = Math.Max(k.WhipSq * Math.Exp(-Math.Max(now - k.WhipMs, 0) / (1000 * PeriodS)) + bubble * bubble, gas * gas);
+        k.WhipSq = Math.Max(k.WhipSq * Maths.Exp(-Math.Max(now - k.WhipMs, 0) / (1000 * PeriodS)) + bubble * bubble, gas * gas);
         k.WhipMs = now;
         var r = Read(k, sea, Math.Sqrt(k.WhipSq), s);
         if (r.Broken && double.IsNaN(k.BreakX))

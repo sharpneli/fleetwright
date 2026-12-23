@@ -33,19 +33,19 @@ public readonly record struct Attitude(double SinkageM, double TrimDeg, double H
         double most = PieceMostDeg - (PieceMostDeg - PieceLeastDeg) * piece / length;
         double fb = Math.Max(c.Vertical.Freeboard, 1), top = c.Solids.Bounds.Top - c.Vertical.Waterline + 3;
         // her pose at the break about the break: the same trim, the sinkage the break's (bow down is positive trim)
-        double t0 = settled.TrimDeg, st0 = Math.Sin(double.DegreesToRadians(t0)), ct0 = Math.Cos(double.DegreesToRadians(t0));
+        double t0 = settled.TrimDeg, st0 = Maths.Sin(double.DegreesToRadians(t0)), ct0 = Maths.Cos(double.DegreesToRadians(t0));
         double dx = breakX - c.Hydrostatics.Lcf, s0 = settled.SinkageM + dx * st0;
         // the far end's deck over the sea then: afloat, it stands up (the V, its broken end down); under, it goes down by it
         double far = bow ? piece : -piece, farDeck = -far * st0 + fb * ct0 - s0;
         double v = bow ? -1 : 1, target = v * most * Math.Clamp(farDeck / fb, -1, 1);
         if (target * t0 > 0 && Math.Abs(t0) > Math.Abs(target))
             target = t0;   // already steeper that way: it doesn't come back
-        double up = 1 - Math.Pow(1 - Math.Min(p / 0.35, 1), 2);
+        double up = 1 - Maths.Pow(1 - Math.Min(p / 0.35, 1), 2);
         double deg = t0 + (target - t0) * up;
         // the break: her deck there a couple of metres under; then the rest, down to her highest point under at the end
-        double first = 1 - Math.Pow(1 - Math.Min(p / 0.1, 1), 2), extra = Math.Max(fb + 2 - s0, 0);
-        double rise = Math.Max(-far * Math.Sin(double.DegreesToRadians(target)), 0);
-        double sink = s0 + first * extra + Math.Pow(p, 1.5) * Math.Max(rise + top - s0 - extra, 0);
+        double first = 1 - Maths.Pow(1 - Math.Min(p / 0.1, 1), 2), extra = Math.Max(fb + 2 - s0, 0);
+        double rise = Math.Max(-far * Maths.Sin(double.DegreesToRadians(target)), 0);
+        double sink = s0 + first * extra + Maths.Pow(p, 1.5) * Math.Max(rise + top - s0 - extra, 0);
         return new Attitude(sink, deg, settled.HeelDeg, dx);
     }
 
@@ -59,21 +59,21 @@ public readonly record struct Attitude(double SinkageM, double TrimDeg, double H
         if (loss == LossKind.None)
             return settled;
         double p = Math.Clamp((ms - lossMs) / (double)Math.Max(goneMs - lossMs, 1), 0, 1);
-        double top = c.Solids.Bounds.Top - c.Vertical.Waterline + 3, ease = Math.Pow(p, 1.5);
+        double top = c.Solids.Bounds.Top - c.Vertical.Waterline + 3, ease = Maths.Pow(p, 1.5);
         switch (loss)
         {
             case LossKind.Foundered:
                 const double Trim = 0.3;   // the slope it ends at
                 double along = settled.TrimDeg > 0 ? 1 : -1;
                 return new Attitude(settled.SinkageM + ease * (top + Trim * c.Length / 2),
-                    settled.TrimDeg + along * double.RadiansToDegrees(Math.Atan(Trim * p)), settled.HeelDeg);
+                    settled.TrimDeg + along * double.RadiansToDegrees(Maths.Atan(Trim * p)), settled.HeelDeg);
             case LossKind.Capsized:
                 const double Heel = 0.9;
                 double side = settled.HeelDeg >= 0 ? 1 : -1;
                 return new Attitude(settled.SinkageM + ease * (top + Heel * c.Beam / 2), settled.TrimDeg,
-                    settled.HeelDeg + side * double.RadiansToDegrees(Math.Atan(Heel * p)));
+                    settled.HeelDeg + side * double.RadiansToDegrees(Maths.Atan(Heel * p)));
             default:
-                return settled with { SinkageM = settled.SinkageM + Math.Pow(p, 0.7) * top };
+                return settled with { SinkageM = settled.SinkageM + Maths.Pow(p, 0.7) * top };
         }
     }
 }
@@ -107,7 +107,7 @@ public static class HitQuery
     public static P3 Flight(double aspectDeg, double fallDeg)
     {
         double b = double.DegreesToRadians(aspectDeg), f = double.DegreesToRadians(fallDeg);
-        return new P3(-Math.Cos(b) * Math.Cos(f), -Math.Sin(b) * Math.Cos(f), -Math.Sin(f));
+        return new P3(-Maths.Cos(b) * Maths.Cos(f), -Maths.Sin(b) * Maths.Cos(f), -Maths.Sin(f));
     }
 
     /// <summary>The world segment w0 to w1 through the ship: false (and an empty path) when it doesn't come within the
@@ -181,7 +181,7 @@ public static class HitQuery
     static void Trig(in Attitude a, out double ct, out double st, out double cp, out double sp)
     {
         double t = double.DegreesToRadians(a.TrimDeg), p = double.DegreesToRadians(a.HeelDeg);
-        (ct, st, cp, sp) = (Math.Cos(t), Math.Sin(t), Math.Cos(p), Math.Sin(p));
+        (ct, st, cp, sp) = (Maths.Cos(t), Maths.Sin(t), Maths.Cos(p), Maths.Sin(p));
     }
 
     // ------------------------------------------------------------------ a miss

@@ -207,7 +207,7 @@ public sealed class ShipSolids
     /// <summary>A point in a turret's own frame (pivot at 0, barrels along +x) at a bearing.</summary>
     public static (double X, double Y) ToTurret(in Solid s, double x, double y, double bearingDeg)
     {
-        double a = double.DegreesToRadians(bearingDeg), cs = Math.Cos(a), sn = Math.Sin(a), dx = x - s.Cx, dy = y - s.Cy;
+        double a = double.DegreesToRadians(bearingDeg), cs = Maths.Cos(a), sn = Maths.Sin(a), dx = x - s.Cx, dy = y - s.Cy;
         return (dx * cs + dy * sn, -dx * sn + dy * cs);
     }
 

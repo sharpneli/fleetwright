@@ -240,7 +240,7 @@ public static class Powerplant
         double wSpec = t.WeightKgPerKw * stressMult * (elec ? 1.3 : 1.0);
         double sfc = t.SfcGPerKwh * (1 + 0.08 * s) * (elec ? 1.06 : 1.0);
         return new RatedPlant(kw, shafts, perShaft, shafts * perShaft, mw / (shafts * perShaft), kw * wSpec / 1000.0, sfc,
-            t.DensityTPerM3 * (0.85 + 0.15 * s), kw * (1 - 0.15 * s), 1 + 0.15 * (1 - s), (long)Math.Round(t.CrewK * Math.Pow(mw * stressMult, 0.75)),
+            t.DensityTPerM3 * (0.85 + 0.15 * s), kw * (1 - 0.15 * s), 1 + 0.15 * (1 - s), (long)Math.Round(t.CrewK * Maths.Pow(mw * stressMult, 0.75)),
             perShaft > p.UnitsPerShaft);
     }
 
@@ -250,7 +250,7 @@ public static class Powerplant
         if (f >= 1.0)
             return pts[^1] + over * (f - 1.0) / 0.1;
         if (f <= CurveLoads[0])
-            return pts[0] * Math.Pow(CurveLoads[0] / Math.Max(f, 0.02), 0.25);
+            return pts[0] * Maths.Pow(CurveLoads[0] / Math.Max(f, 0.02), 0.25);
         for (int i = 0; i < pts.Length - 1; i++)
         {
             double f0 = CurveLoads[i], m0 = pts[i], f1 = CurveLoads[i + 1], m1 = pts[i + 1];
@@ -288,7 +288,7 @@ public static class Powerplant
         // past that more of them, counted as a fraction (the plant's whole units halve in size when a shaft takes a
         // second one, and its rooms shouldn't jump with them)
         double mwSpace = r.Kw / 1000.0 / (r.Shafts * Math.Max(p.UnitsPerShaft, r.Kw / 1000.0 / r.Shafts / t.UnitMaxMw));
-        double k = Math.Pow(mwSpace / u.Mw, 1.0 / 3);
+        double k = Maths.Pow(mwSpace / u.Mw, 1.0 / 3);
         double hU = u.HeightM * k, wU = u.WidthM * k, lU = u.LengthM * k;
         double hEff = Math.Max(1.0, Math.Max(hU, Math.Min(hAvail, hU + 2.5)));
         double pitch = wU + 0.8;

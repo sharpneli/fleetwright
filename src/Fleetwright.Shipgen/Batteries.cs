@@ -10,7 +10,7 @@ public static class Batteries
     public const double GunK = 1.9e-6, MountK = 2.2, TurretTAvg = 0.65, ShellK = 1.83e-5, AmmoMult = 1.6;
 
     /// <summary>A shell's mass for a mount, kg: its battery's loadout's mean, else the curve by calibre.</summary>
-    public static double ShellKg(TurretType t) => t.ShellKg ?? ShellK * Math.Pow(t.CalibreMm, 3);
+    public static double ShellKg(TurretType t) => t.ShellKg ?? ShellK * Maths.Pow(t.CalibreMm, 3);
     static readonly (double Cal, double Rounds)[] Rounds = [(127, 350), (152, 200), (203, 100)];
     const double MountFixedT = 4.0, TorpMountT = 5.0, TorpTubeT = 3.0, TorpFixedTubeT = 1.0;
     /// <summary>A 533 mm torpedo, tonnes.</summary>
@@ -18,7 +18,7 @@ public static class Batteries
     public static readonly IReadOnlyDictionary<string, double> AaT =
         new Dictionary<string, double>(StringComparer.Ordinal) { ["quad40"] = 15.0, ["twin40"] = 7.0, ["single20"] = 1.0 };
 
-    public static double GunTubeT(double calMm, double calLen) => GunK * Math.Pow(calMm, 3) * (calLen / 50.0);
+    public static double GunTubeT(double calMm, double calLen) => GunK * Maths.Pow(calMm, 3) * (calLen / 50.0);
 
     /// <summary>Rounds carried per gun: one curve, log-log between the points, flat beyond the ends.</summary>
     public static double RoundsPerGun(double calMm)
@@ -30,7 +30,7 @@ public static class Batteries
             var (c0, r0) = Rounds[i];
             var (c1, r1) = Rounds[i + 1];
             if (calMm <= c1)
-                return r0 * Math.Pow(r1 / r0, Math.Log(calMm / c0) / Math.Log(c1 / c0));
+                return r0 * Maths.Pow(r1 / r0, Maths.Log(calMm / c0) / Maths.Log(c1 / c0));
         }
         return Rounds[^1].Rounds;
     }
@@ -47,7 +47,7 @@ public static class Batteries
     {
         double cal = t.CalibreMm, cl = t.CalibreLength!.Value, n = t.Barrels, r = t.R;
         double guns = n * GunTubeT(cal, cl);
-        double mech = MountK * guns + MountFixedT * Math.Min(1.0, Math.Pow(cal / 76.0, 3));
+        double mech = MountK * guns + MountFixedT * Math.Min(1.0, Maths.Pow(cal / 76.0, 3));
         double th = 0.42 * r;
         double area = t.Shape == "open" ? Math.PI * 0.9 * r * th : 2 * Math.PI * 0.9 * r * th + 0.85 * Math.PI * r * r;
         double tAvg = TurretTAvg * armourMm / 1000.0;
@@ -150,9 +150,9 @@ public static class Stability
             double area = aHull + windage.AreaM2;
             double z = area != 0 ? (aHull * (T + fb / 2) + windage.AreaM2 * (D + windage.ZM)) / area : T;
             double arm = area * (z - T / 2) / (9.81 * disp * 1000.0);
-            double edge = double.RadiansToDegrees(Math.Atan2(fb, B / 2));
-            double heel = gm > 0 ? double.RadiansToDegrees(Math.Atan(WindPaK * Math.Pow(WindRefMs, 2) * arm / gm)) : 90.0;
-            double pEdge = gm > 0 && arm > 0 ? Math.Tan(double.DegreesToRadians(edge)) * gm / arm : 0.0;
+            double edge = double.RadiansToDegrees(Maths.Atan2(fb, B / 2));
+            double heel = gm > 0 ? double.RadiansToDegrees(Maths.Atan(WindPaK * Maths.Pow(WindRefMs, 2) * arm / gm)) : 90.0;
+            double pEdge = gm > 0 && arm > 0 ? Maths.Tan(double.DegreesToRadians(edge)) * gm / arm : 0.0;
             var r = new WindHeel(cond, heel, edge, Math.Sqrt(pEdge / WindPaK) / 0.5144, area);
             if (result is null || heel > result.HeelDeg)
                 result = r;
@@ -191,7 +191,7 @@ public static class Stability
             double kg = m / wt;
             double kb = 0.53 * T_;
             double cw = Geometry.Cwp(cb);
-            double it = 0.0372 * Math.Pow(2 * cw + 1, 3) * L * Math.Pow(B, 3) / 12;
+            double it = 0.0372 * Maths.Pow(2 * cw + 1, 3) * L * Maths.Pow(B, 3) / 12;
             double bm = it / (dispCase / Weight.Seawater);
             return kb + bm - kg;
         }
@@ -203,7 +203,7 @@ public static class Stability
         res.Lcg = res.Weights.Select(w => w.W * w.X).Sum() / res.Full;
         res.Lcb = tun.LcbFrac * L;
         double cw2 = Geometry.Cwp(cb);
-        double bml = 0.0743 * Math.Pow(cw2, 2) * Math.Pow(L, 2) / (cb * res.Draught);
+        double bml = 0.0743 * Maths.Pow(cw2, 2) * Maths.Pow(L, 2) / (cb * res.Draught);
         res.TrimM = (res.Lcg - res.Lcb) * L / bml;
     }
 

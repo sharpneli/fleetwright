@@ -306,7 +306,7 @@ public static class Terminal
                 // it skids off along the plate's face, its fuze started as on a plate that held; the path bends at once,
                 // so nothing behind the plate is crossed
                 (res.Glance, res.PlateMs, res.PlateU) = (i, v, v / vl);
-                double skid = v * Math.Sin(double.DegreesToRadians(ob));
+                double skid = v * Maths.Sin(double.DegreesToRadians(ob));
                 burstT = Slowed(burstT, x.T, v, skid);
                 if (!started && StartsOn(shell, mat.SteelMm(x.Mm), ob, hard, x.T, ref impulse, ref impulseT, s))
                 {
@@ -372,7 +372,7 @@ public static class Terminal
             bool inPlate = !shatter && !near && InPlate(shell, v, vl, ref r);
             // whole and through, it turns toward the plate's normal, the turn costing it a little more (P5); the path
             // bends once the plates at this point are crossed
-            double df = Turn(v, vl, ob), vOut = Residual(v, vl) * Math.Cos(double.DegreesToRadians(df));
+            double df = Turn(v, vl, ob), vOut = Residual(v, vl) * Maths.Cos(double.DegreesToRadians(df));
             burstT = Slowed(burstT, x.T, v, vOut);
             v = vOut;
             if (!shatter && !near && !inPlate && df >= s.NormaliseMinDeg)
@@ -439,7 +439,7 @@ public static class Terminal
             Start(ref res, ref r, shell, s, x.T, v, i, 0, ref burstT, ref force);
             trace?.Fuzed(x.T, i, Cause(x));
         }
-        double across = steelMm / 1000 / Math.Max(Math.Cos(double.DegreesToRadians(ob)), 0.1);
+        double across = steelMm / 1000 / Math.Max(Maths.Cos(double.DegreesToRadians(ob)), 0.1);
         if (double.IsNaN(burstT) || burstT > x.T + across)
             return false;
         res.Plate = i;
@@ -453,7 +453,7 @@ public static class Terminal
     /// <summary>The thickest plate (mm, by its material's quality) a nose fuze's shell punches before it bursts, so it
     /// bursts just inside it: <see cref="SimSettings.HePenCalibres"/> of its calibre, times √cos of the obliquity.</summary>
     public static double NosePunchMm(double calibreMm, double obliquityDeg, SimSettings s) =>
-        s.HePenCalibres * calibreMm * Math.Sqrt(Math.Max(Math.Cos(double.DegreesToRadians(obliquityDeg)), 1e-3));
+        s.HePenCalibres * calibreMm * Math.Sqrt(Math.Max(Maths.Cos(double.DegreesToRadians(obliquityDeg)), 1e-3));
 
     /// <summary>A nose fuze on the first solid thing it meets, the crossing at T: blind, the shell goes on through a plate it
     /// punches (a dud, walked on inert by the caller) or lies against one it doesn't; else the filler (<see cref="Initiate"/>)
@@ -596,7 +596,7 @@ public static class Terminal
         double a = 6 * (o * o + 2000) / d, b = 34600 - 2.7 * o * o;
         double c = Math.Max(v, 0) / Fps * Cos(obliquityDeg) * Math.Sqrt(w) / (0.024056 * d);
         double p = b / a, q = c / a;
-        double u = 2 * Math.Sqrt(p / 3) * Math.Sinh(Math.Asinh(1.5 * q / p * Math.Sqrt(3 / p)) / 3);
+        double u = 2 * Math.Sqrt(p / 3) * Maths.Sinh(Maths.Asinh(1.5 * q / p * Math.Sqrt(3 / p)) / 3);
         return u * u * In;
     }
 
@@ -617,11 +617,11 @@ public static class Terminal
         if (!(vl > 0) || v <= vl)
             return 0;
         double vr = v / vl, k1 = vr * vr + vr * Math.Sqrt(vr * vr - 1), o = double.DegreesToRadians(obliquityDeg);
-        double k2 = Math.Sin(o) * Math.Cos(o) / k1;
+        double k2 = Maths.Sin(o) * Maths.Cos(o) / k1;
         if (!(k2 > 1e-12))
             return 0;
         double k3 = Math.Max(1 - 4 * k2 * k2, 0);
-        return double.RadiansToDegrees(Math.Atan((1 - Math.Sqrt(k3)) / (2 * k2)));
+        return double.RadiansToDegrees(Maths.Atan((1 - Math.Sqrt(k3)) / (2 * k2)));
     }
 
     /// <summary>Whether a whole shell at v glances off a plate (P5): from <see cref="SimSettings.RicochetFromDeg"/> (the
@@ -662,8 +662,8 @@ public static class Terminal
         double tl = Math.Sqrt(tx * tx + ty * ty + tz * tz);
         if (!(tl > 1e-9))
             return d;
-        double ob = Math.Atan2(tl, dn), to = Math.Max(ob - double.DegreesToRadians(df), 0);
-        double cn = Math.Cos(to), ct = Math.Sin(to) / tl;
+        double ob = Maths.Atan2(tl, dn), to = Math.Max(ob - double.DegreesToRadians(df), 0);
+        double cn = Maths.Cos(to), ct = Maths.Sin(to) / tl;
         return new P3(cn * n.X + ct * tx, cn * n.Y + ct * ty, cn * n.Z + ct * tz);
     }
 
@@ -677,11 +677,11 @@ public static class Terminal
         if (!(tl > 1e-9))
             return new P3(-d.X, -d.Y, -d.Z);
         double a = double.DegreesToRadians(liftDeg), back = dn > 0 ? -1 : 1;
-        double ct = Math.Cos(a) / tl, cn = back * Math.Sin(a);
+        double ct = Maths.Cos(a) / tl, cn = back * Maths.Sin(a);
         return new P3(ct * tx + cn * n.X, ct * ty + cn * n.Y, ct * tz + cn * n.Z);
     }
 
-    static double Cos(double obliquityDeg) => Math.Max(Math.Cos(double.DegreesToRadians(obliquityDeg)), 1e-6);
+    static double Cos(double obliquityDeg) => Math.Max(Maths.Cos(double.DegreesToRadians(obliquityDeg)), 1e-6);
 
     /// <summary>The plate that starts a base fuze, mm (armor/00 §6.2): its start_cal calibres at normal, less at obliquity
     /// on Okun's curve, (1 + cos 2Ob)/2 + 0.4537·sin^5.7019 Ob, flat past 61°, stretched so that from 61° it's the fuze's
@@ -695,7 +695,7 @@ public static class Terminal
         static double Okun(double ob)
         {
             double r = double.DegreesToRadians(Math.Min(ob, 61));
-            return (1 + Math.Cos(2 * r)) / 2 + 0.4537 * Math.Pow(Math.Sin(r), 5.7019);
+            return (1 + Maths.Cos(2 * r)) / 2 + 0.4537 * Maths.Pow(Maths.Sin(r), 5.7019);
         }
     }
 
@@ -767,7 +767,7 @@ public static class Terminal
         if (double.IsNaN(n.X))
             return 0;
         double c = Math.Abs(d.X * n.X + d.Y * n.Y + d.Z * n.Z);
-        return double.RadiansToDegrees(Math.Acos(Math.Min(c, 1)));
+        return double.RadiansToDegrees(Maths.Acos(Math.Min(c, 1)));
     }
 
     static FuzeCause Cause(in Crossing x) => x.Plate.IsContents() ? FuzeCause.Contents : FuzeCause.Plate;
@@ -837,7 +837,7 @@ public static class Terminal
             var (ta, tb) = Band(path.At(t0).Z, path.At(t1).Z, t0, t1, k.ZLo, k.ZHi);
             if (!(tb > ta))
                 continue;
-            double ts = ta - Math.Log(1 - r.NextDouble()) * k.LambdaM;
+            double ts = ta - Maths.Log(1 - r.NextDouble()) * k.LambdaM;
             if (ts < tb - HitPath.SameM && ts < best)
                 (best, row) = (ts, j);
         }

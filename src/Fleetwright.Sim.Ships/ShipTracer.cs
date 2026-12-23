@@ -201,7 +201,7 @@ public static class ShipTracer
                 var na = n;
                 if (sp.InclineDeg > 0)
                 {
-                    double nz = n.Z - Math.Abs(n.Y) * Math.Tan(double.DegreesToRadians(sp.InclineDeg)), l = Math.Sqrt(n.X * n.X + n.Y * n.Y + nz * nz);
+                    double nz = n.Z - Math.Abs(n.Y) * Maths.Tan(double.DegreesToRadians(sp.InclineDeg)), l = Math.Sqrt(n.X * n.X + n.Y * n.Y + nz * nz);
                     na = new P3(n.X / l, n.Y / l, nz / l);
                 }
                 if (forwardIn && sp.BackingMm > 0)
@@ -462,7 +462,7 @@ public static class ShipTracer
                 case ShipSolids.Shape.Turret:
                 {
                     ref readonly var m = ref c.Mounts[sol.Mount];
-                    double a = double.DegreesToRadians(path.partBearing[k]), cs = Math.Cos(a), sn = Math.Sin(a);
+                    double a = double.DegreesToRadians(path.partBearing[k]), cs = Maths.Cos(a), sn = Maths.Sin(a);
                     var (lx, ly) = ShipSolids.ToTurret(sol, x, y, path.partBearing[k]);
                     var (nx, ny) = top || bottom ? (0.0, 0.0) : EdgeNormal(c.Points(sol.Outline), lx, ly);
                     n = top ? new P3(0, 0, 1) : bottom ? new P3(0, 0, -1) : new P3(nx * cs - ny * sn, nx * sn + ny * cs, 0);

@@ -447,7 +447,7 @@ public sealed partial class Layout
     {
         var (cx, cy, R, a0, a1) = sec;
         double d = double.Hypot(px - cx, py - cy);
-        double a = double.RadiansToDegrees(Math.Atan2(py - cy, px - cx));
+        double a = double.RadiansToDegrees(Maths.Atan2(py - cy, px - cx));
         bool inside = a1 - a0 >= 360 || Geometry.Normalize360(a - a0) <= a1 - a0;
         if (inside)
             return Math.Max(0.0, d - R);
@@ -455,7 +455,7 @@ public sealed partial class Layout
         bool first = true;
         foreach (var b in new[] { a0, a1 })
         {
-            double ex = cx + R * Math.Cos(double.DegreesToRadians(b)), ey = cy + R * Math.Sin(double.DegreesToRadians(b));
+            double ex = cx + R * Maths.Cos(double.DegreesToRadians(b)), ey = cy + R * Maths.Sin(double.DegreesToRadians(b));
             double v = SegDist(px, py, cx, cy, ex, ey);
             if (first || v < best)
                 best = v;

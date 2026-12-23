@@ -76,7 +76,7 @@ public static class ShipMotion
 
         // the rate of turn: T·dr/dt + r = K·δ, exactly over the step for the rudder now
         double target = h.SteadyRate(s.rudder[i], u0);
-        double r1 = target + (r0 - target) * Math.Exp(-dt / h.T(u0, set));
+        double r1 = target + (r0 - target) * Maths.Exp(-dt / h.T(u0, set));
 
         // speed: thrust from the power, resistance from the curve (more of it in a turn), implicit in the resistance
         // so a light fast boat is stable at any step
@@ -177,7 +177,7 @@ public static class ShipMotion
                 arrive = Math.Abs(arrive - 360 * Math.Round(arrive / 360)) * Deg;
                 // the arc tangent to both legs starts R tan(change / 2) before the waypoint; past 90° that runs off to
                 // miles (11 R for a reversal), where the ship's advance in the turn is only about R: so no more than R
-                double wheelOver = h.RadiusFor(s.courseRudder[i]) * Math.Tan(Math.Min(arrive, 90 * Deg) / 2);
+                double wheelOver = h.RadiusFor(s.courseRudder[i]) * Maths.Tan(Math.Min(arrive, 90 * Deg) / 2);
                 if (dist <= Math.Max(wheelOver, set.ArrivalRadiusM))
                 {
                     s.routeNext[i] = (k + 1) % n;

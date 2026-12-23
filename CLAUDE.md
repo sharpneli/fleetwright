@@ -373,6 +373,8 @@ src/
     RenderTarget.cs           #   colour (+MSAA resolve) and depth a view draws into: the main target or offscreen
     GpuShader.cs              #   SPIR-V loading from a device alone
     GpuUpload.cs              #   static buffer uploads, and DynamicGpuBuffer (refilled within a frame)
+  Fleetwright.Numerics/       # Maths: sines, exponentials, powers with the same bits on every PC (docs/battle/maths.md); the sim and
+                              #   Shipgen use it, never Math.Sin and its kin (a test checks). No references.
   Fleetwright.Shipgen/        # ship design library (ported, see below). No package references.
     Model/                    #   the typed data: Design (the input), Ship (the output), the JSON context and JsonFile,
                               #   Kinds (the closed sets as enums: rooms, components, extents; the sim shares them)
@@ -492,7 +494,7 @@ research/                     # research notes, see below
 
 Namespaces follow the project names: `Fleetwright`, `Fleetwright.Gpu`, `Fleetwright.Shipgen`, ...
 
-The sim's layers are projects, so the compiler keeps their direction: `Fleetwright.Sim.Core` references nothing,
+The sim's layers are projects, so the compiler keeps their direction: `Fleetwright.Sim.Core` references only `Fleetwright.Numerics`,
 `Fleetwright.Sim.Ships` references Core and `Fleetwright.Shipgen` (the only sim layer that does), the world
 (`Fleetwright.Sim`) references Core and `Fleetwright.Sim.Combat` (ships at sea, step 2.2), which references Core
 and Ships. Ships steaming steady go on the rails clock tier (step 2.5); off rails the asked speed picks the tier,

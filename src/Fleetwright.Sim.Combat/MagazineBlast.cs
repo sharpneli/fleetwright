@@ -105,16 +105,16 @@ public sealed class MagazineBlast
     /// life, s. The two laws of its life meet near 14 s, so the switch at 30 t is continuous.</summary>
     public static (double D, double S) Fireball(double massKg)
     {
-        double c = Math.Cbrt(Math.Max(massKg, 0));
-        return (5.8 * c, massKg < 30_000 ? 0.45 * c : 2.6 * Math.Pow(massKg, 1.0 / 6));
+        double c = Maths.Cbrt(Math.Max(massKg, 0));
+        return (5.8 * c, massKg < 30_000 ? 0.45 * c : 2.6 * Maths.Pow(massKg, 1.0 / 6));
     }
 
     /// <summary>The blast's length λ, m, for <paramref name="massKg"/> burned, half its energy in the blast.</summary>
-    public static double BlastLength(double massKg) => Math.Cbrt(0.5 * HeatJkg * Math.Max(massKg, 0) / P0);
+    public static double BlastLength(double massKg) => Maths.Cbrt(0.5 * HeatJkg * Math.Max(massKg, 0) / P0);
 
     /// <summary>Heskestad's flame height, m, of a fire of <paramref name="kw"/> kW over an opening <paramref name="d"/> m
     /// across (the barbette's column, research §2.1).</summary>
-    public static double Heskestad(double kw, double d) => Math.Max(0.235 * Math.Pow(Math.Max(kw, 0), 0.4) - 1.02 * d, 0);
+    public static double Heskestad(double kw, double d) => Math.Max(0.235 * Maths.Pow(Math.Max(kw, 0), 0.4) - 1.02 * d, 0);
 
     /// <summary>The magazine's pressure, bar absolute, <paramref name="t"/> s after the hit: rising while the burn races
     /// the vents, peaking as the boundaries fail, then venting down (the stand-in for the venting race's).</summary>
@@ -122,8 +122,8 @@ public sealed class MagazineBlast
     {
         double a = t - HitLeadS;
         if (a < MainS)
-            return 1 + (PeakBar - 1) * Math.Pow(Math.Max(a, 0) / MainS, 2);
-        return 1 + (PeakBar - 1) * Math.Exp(-(a - MainS) / VentTauS);
+            return 1 + (PeakBar - 1) * Maths.Pow(Math.Max(a, 0) / MainS, 2);
+        return 1 + (PeakBar - 1) * Maths.Exp(-(a - MainS) / VentTauS);
     }
 
     /// <summary>An opening's flame, m, <paramref name="t"/> s after the hit: 45 d √(P/p₀), capped, growing in over its
@@ -162,7 +162,7 @@ public sealed class MagazineBlast
         double flat = 1 - 0.3 * SmoothStep(0.5 * life, 2 * life, t);
         // its foot near the wreck: the centre 0.7 of its radius over the deck, lifting on one smooth curve
         double zc = deckZ + 0.7 * r + d * LiftD * SmoothStep(0.15 * life, 2 * life, t);
-        double heat = t <= life ? 1 - 0.55 * Math.Pow(t / life, 1.2) : 0.45 * Math.Exp(-(t - life) / (0.3 * life));
+        double heat = t <= life ? 1 - 0.55 * Maths.Pow(t / life, 1.2) : 0.45 * Maths.Exp(-(t - life) / (0.3 * life));
         double skin = Math.Min(t / life, 1);
         double tau = 8 * Math.Sqrt(rEnd / r);
         return new Body(zc, r, r * flat, heat, skin, tau);
@@ -232,7 +232,7 @@ public sealed class MagazineBlast
         (FireballM, FireballS) = Fireball(MassKg);
         BlastLengthM = BlastLength(MassKg);
         K = Math.Max(0.25, FireballM / ReferenceD);
-        Debris = (int)Math.Round(8 + 70 * (1 - Math.Exp(-MassKg / 15_000)));
+        Debris = (int)Math.Round(8 + 70 * (1 - Maths.Exp(-MassKg / 15_000)));
 
         (X0, X1) = (r.X0, r.X1);
         double xc = (X0 + X1) / 2;

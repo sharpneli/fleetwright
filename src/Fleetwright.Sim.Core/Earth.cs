@@ -14,8 +14,8 @@ public static class Earth
     /// <summary>The unit vector up (away from the centre) at a latitude and longitude.</summary>
     public static Vec3d Up(double latDeg, double lonDeg)
     {
-        double lat = latDeg * Deg, lon = lonDeg * Deg, c = Math.Cos(lat);
-        return new Vec3d(c * Math.Cos(lon), c * Math.Sin(lon), Math.Sin(lat));
+        double lat = latDeg * Deg, lon = lonDeg * Deg, c = Maths.Cos(lat);
+        return new Vec3d(c * Maths.Cos(lon), c * Maths.Sin(lon), Maths.Sin(lat));
     }
 
     /// <summary>The point at a latitude and longitude, at a height over sea level.</summary>
@@ -26,21 +26,21 @@ public static class Earth
     public static (double Lat, double Lon) LatLon(Vec3d p)
     {
         double h = Math.Sqrt(p.X * p.X + p.Y * p.Y);
-        double lat = Math.Atan2(p.Z, h) / Deg;
-        double lon = h > 0 ? Math.Atan2(p.Y, p.X) / Deg : 0;
+        double lat = Maths.Atan2(p.Z, h) / Deg;
+        double lon = h > 0 ? Maths.Atan2(p.Y, p.X) / Deg : 0;
         return (lat, lon == -180 ? 180 : lon);
     }
 
     /// <summary>The angle between two directions from the centre, radians. atan2 of the cross and dot products, not
     /// acos of the dot: acos loses precision at small angles, and combat ranges are small angles.</summary>
-    public static double Angle(Vec3d a, Vec3d b) => Math.Atan2(Vec3d.Cross(a, b).Length, Vec3d.Dot(a, b));
+    public static double Angle(Vec3d a, Vec3d b) => Maths.Atan2(Vec3d.Cross(a, b).Length, Vec3d.Dot(a, b));
 
     /// <summary>How much air a light from an elevation (its sine) comes through, in units of the air overhead: Kasten and
     /// Young (1989), 1 overhead (the fit's 0.9997 rounded up), 38 at the horizon; the sun's and the moon's extinction.</summary>
     public static double AirMass(double sinElevation)
     {
-        double s = Math.Clamp(sinElevation, 0, 1), h = Math.Asin(s) / Deg;
-        return Math.Max(1 / (s + 0.50572 * Math.Pow(h + 6.07995, -1.6364)), 1);
+        double s = Math.Clamp(sinElevation, 0, 1), h = Maths.Asin(s) / Deg;
+        return Math.Max(1 / (s + 0.50572 * Maths.Pow(h + 6.07995, -1.6364)), 1);
     }
 
     /// <summary>The great-circle distance at sea level between the points under a and b, metres.</summary>
@@ -62,13 +62,13 @@ public static class Earth
     public static Vec3d Forward(Vec3d p, double headingDeg)
     {
         double h = headingDeg * Deg;
-        return North(p) * Math.Cos(h) + East(p) * Math.Sin(h);
+        return North(p) * Maths.Cos(h) + East(p) * Maths.Sin(h);
     }
 
     /// <summary>The heading of a tangent vector at a point, degrees clockwise from north, in [0, 360).</summary>
     public static double Heading(Vec3d p, Vec3d forward)
     {
-        double h = Math.Atan2(Vec3d.Dot(forward, East(p)), Vec3d.Dot(forward, North(p))) / Deg;
+        double h = Maths.Atan2(Vec3d.Dot(forward, East(p)), Vec3d.Dot(forward, North(p))) / Deg;
         return h < 0 ? h + 360 : h;
     }
 
@@ -79,7 +79,7 @@ public static class Earth
     {
         double r = position.Length;
         var up = position / r;
-        double t = distance / r, c = Math.Cos(t), s = Math.Sin(t);
+        double t = distance / r, c = Maths.Cos(t), s = Maths.Sin(t);
         var up2 = (up * c + forward * s).Normalized();
         var f2 = forward * c - up * s;
         position = up2 * r;
@@ -92,7 +92,7 @@ public static class Earth
     {
         var up = position.Normalized();
         var starboard = Vec3d.Cross(forward, up);
-        return (forward * Math.Cos(angle) + starboard * Math.Sin(angle)).Normalized();
+        return (forward * Maths.Cos(angle) + starboard * Maths.Sin(angle)).Normalized();
     }
 
     /// <summary>Moves a point along the arc a ship makes holding a speed and a rate of turn: half the turn, the
@@ -120,8 +120,8 @@ public static class Earth
             Advance(ref position, ref forward, distance);
             return;
         }
-        double x = Math.Sin(turn) / curvature, y = (1 - Math.Cos(turn)) / curvature;   // ahead, to starboard
-        double chord = Math.Sqrt(x * x + y * y), bearing = Math.Atan2(y, x);
+        double x = Maths.Sin(turn) / curvature, y = (1 - Maths.Cos(turn)) / curvature;   // ahead, to starboard
+        double chord = Math.Sqrt(x * x + y * y), bearing = Maths.Atan2(y, x);
         var d = Turn(position, forward, bearing);
         Advance(ref position, ref d, chord);
         forward = Turn(position, d, turn - bearing);
@@ -138,7 +138,7 @@ public static class Earth
 
     /// <summary>Whether a point is nearer a pole than a latitude, degrees (<see cref="SimSettings.PolarCapDeg"/>): where a
     /// compass course can't be held, so the helm and the rails steer straight on.</summary>
-    public static bool InPolarCap(Vec3d p, double capLatDeg) => Math.Abs(p.Z) > p.Length * Math.Sin(capLatDeg * Math.PI / 180);
+    public static bool InPolarCap(Vec3d p, double capLatDeg) => Math.Abs(p.Z) > p.Length * Maths.Sin(capLatDeg * Math.PI / 180);
 
     /// <summary>The point and forward vector a distance along a rhumb line (a constant compass course, which is what a
     /// helmsman holding a course steers) from a start: closed form through the Mercator latitude. Not for starts
@@ -147,13 +147,13 @@ public static class Earth
     {
         var (lat0d, lon0d) = LatLon(start);
         double lat0 = lat0d * Deg, th = courseDeg * Deg, t = distance / Radius;
-        double lat = lat0 + t * Math.Cos(th);
+        double lat = lat0 + t * Maths.Cos(th);
         double dlat = lat - lat0;
-        double dpsi = Math.Log(Math.Tan(Math.PI / 4 + lat / 2) / Math.Tan(Math.PI / 4 + lat0 / 2));
-        double q = Math.Abs(dpsi) > 1e-12 ? dlat / dpsi : Math.Cos(lat0);
-        double lon = lon0d * Deg + t * Math.Sin(th) / q;
-        double c = Math.Cos(lat);
-        var up = new Vec3d(c * Math.Cos(lon), c * Math.Sin(lon), Math.Sin(lat));
+        double dpsi = Maths.Log(Maths.Tan(Math.PI / 4 + lat / 2) / Maths.Tan(Math.PI / 4 + lat0 / 2));
+        double q = Math.Abs(dpsi) > 1e-12 ? dlat / dpsi : Maths.Cos(lat0);
+        double lon = lon0d * Deg + t * Maths.Sin(th) / q;
+        double c = Maths.Cos(lat);
+        var up = new Vec3d(c * Maths.Cos(lon), c * Maths.Sin(lon), Maths.Sin(lat));
         position = up * start.Length;
         forward = Forward(position, courseDeg);
     }

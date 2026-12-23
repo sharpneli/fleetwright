@@ -19,7 +19,7 @@ public readonly record struct NightSky(double SkyCdM2, double MoonBearingDeg, do
     {
         double sky = SkyCdM2;
         if (Arch > 0 && Glow > 0 && TwilightCdM2 > 0)
-            sky += TwilightCdM2 * (NightLight.ArchShare(Math.Cos((bearingDeg - SunBearingDeg) * Math.PI / 180), Arch, Glow) - 1);
+            sky += TwilightCdM2 * (NightLight.ArchShare(Maths.Cos((bearingDeg - SunBearingDeg) * Math.PI / 180), Arch, Glow) - 1);
         if (MoonPathCdM2 > 0 && MoonArcDeg > 0)
         {
             double off = Math.Abs(Math.IEEERemainder(bearingDeg - MoonBearingDeg, 360));
@@ -80,10 +80,10 @@ public static class NightLight
     /// <summary>The twilight's light on a bearing over its mean all round, at the cosine of the angle from the sun's
     /// bearing: (1 + g e^(k (cos Δ − 1))) / (1 + g e^(−k) I₀(k)).</summary>
     public static double ArchShare(double cosDelta, double k, double glow) =>
-        (1 + glow * Math.Exp(k * (cosDelta - 1))) / ArchMean(k, glow);
+        (1 + glow * Maths.Exp(k * (cosDelta - 1))) / ArchMean(k, glow);
 
     /// <summary>The twilight's light all round over its floor: 1 + g e^(−k) I₀(k).</summary>
-    public static double ArchMean(double k, double glow) => 1 + glow * Math.Exp(-k) * BesselI0(k);
+    public static double ArchMean(double k, double glow) => 1 + glow * Maths.Exp(-k) * BesselI0(k);
 
     /// <summary>The sun's and its sky's light on a level surface at an elevation (degrees), clear air, lux: twilight's
     /// smooth fall through the civil, nautical and astronomical bands into the dark.</summary>
@@ -93,14 +93,14 @@ public static class NightLight
         if (deg <= Daylight[0].Deg)
         {
             var (a, b) = (Daylight[0], Daylight[1]);
-            return Math.Pow(10, Math.Log10(a.Lux) + (deg - a.Deg) * (Math.Log10(b.Lux) - Math.Log10(a.Lux)) / (b.Deg - a.Deg));
+            return Maths.Pow(10, Maths.Log10(a.Lux) + (deg - a.Deg) * (Maths.Log10(b.Lux) - Maths.Log10(a.Lux)) / (b.Deg - a.Deg));
         }
         for (int i = 1; i < Daylight.Length; i++)
             if (deg <= Daylight[i].Deg)
             {
                 var (a, b) = (Daylight[i - 1], Daylight[i]);
                 double f = (deg - a.Deg) / (b.Deg - a.Deg);
-                return Math.Pow(10, Math.Log10(a.Lux) + f * (Math.Log10(b.Lux) - Math.Log10(a.Lux)));
+                return Maths.Pow(10, Maths.Log10(a.Lux) + f * (Maths.Log10(b.Lux) - Maths.Log10(a.Lux)));
             }
         return Daylight[^1].Lux;
     }
@@ -109,7 +109,7 @@ public static class NightLight
     /// its elevation), the moon's light (<see cref="Moon.Light(Vec3d, WorldTime)"/>, on a surface facing it) at
     /// <paramref name="moonSin"/>, and the stars.</summary>
     public static double Lux(double sunSin, double moonLight, double moonSin) =>
-        SunLux(Math.Asin(Math.Clamp(sunSin, -1, 1)) * 180 / Math.PI) + FullMoonLux * Math.Max(moonLight, 0) * Math.Max(moonSin, 0) + StarLux;
+        SunLux(Maths.Asin(Math.Clamp(sunSin, -1, 1)) * 180 / Math.PI) + FullMoonLux * Math.Max(moonLight, 0) * Math.Max(moonSin, 0) + StarLux;
 
     /// <summary>The share of the sky's light that comes through a cloud cover (0 clear to 1 overcast): an overcast passes
     /// <see cref="SimSettings.NightOvercastShare"/> of it.</summary>
@@ -137,7 +137,7 @@ public static class NightLight
         double twilight = s.NightTwilightFloor * SunLux(sunEl) * through / Math.PI * ArchMean(k, glow);
         double sky = twilight + (s.NightStarHorizon * StarLux * through + moonLevel * ((1 - c) * s.NightMoonSkyShare + c * s.NightOvercastShare)) / Math.PI;
         double path = (1 - c) * s.NightMoonPathShare * moon / Math.PI;
-        double climb = Math.Clamp(1 - sinMoon / Math.Sin(s.SightSilhouetteMoonHighDeg * Math.PI / 180), 0, 1);
+        double climb = Math.Clamp(1 - sinMoon / Maths.Sin(s.SightSilhouetteMoonHighDeg * Math.PI / 180), 0, 1);
         double silhouette = path > 0 ? climb * path / (path + sky) : 0;
         double arc = s.SightSilhouetteArcDeg;
         double lux = (SunLux(sunEl) + StarLux) * through + moonLevel * ((1 - c) + c * s.NightOvercastShare);

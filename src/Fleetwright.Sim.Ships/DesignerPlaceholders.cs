@@ -13,7 +13,7 @@ public static class DesignerPlaceholders
         TacticalDiameterM = m.TacticalDiameterM > 0 ? m.TacticalDiameterM : TacticalDiameter(m),
         RudderRateDegS = m.RudderRateDegS > 0 ? m.RudderRateDegS : Math.Clamp(2.3 * 100 / m.LengthM, 2.3, 10),
         HardOverDeg = m.HardOverDeg > 0 ? m.HardOverDeg : 35,
-        PowerRampS = m.PowerRampS > 0 ? m.PowerRampS : 1.93 * Math.Pow(m.FullDisplacementT, 0.47),
+        PowerRampS = m.PowerRampS > 0 ? m.PowerRampS : 1.93 * Maths.Pow(m.FullDisplacementT, 0.47),
         PowerCutS = m.PowerCutS > 0 ? m.PowerCutS : 15,
         RollDamping = m.RollDamping > 0 ? m.RollDamping : BilgeKeelDamping,
     };
@@ -91,18 +91,18 @@ public static class DesignerPlaceholders
     public static (double ReloadS, double TrainDegS, double ElevateDegS, double MaxElevationDeg) Gun(double calibreMm, double calibreLength,
         TurretShape shape, in GunTechRow g, TurretDrive? drive = null)
     {
-        double reload = Math.Min(7 * Math.Pow(calibreMm / 102, 1.5), 36) * g.ReloadShare;
+        double reload = Math.Min(7 * Maths.Pow(calibreMm / 102, 1.5), 36) * g.ReloadShare;
         double slow = calibreLength < 30 ? g.HeavySlowUnder30Cal : calibreLength < 40 ? g.HeavySlowUnder40Cal : g.HeavySlow;
         reload *= 1 + (slow - 1) * Math.Clamp((calibreMm - 150) / 150, 0, 1);
         bool dp = shape == TurretShape.Dp;
-        double train = Math.Clamp(2 * Math.Pow(381 / calibreMm, 1.5) * g.TrainShare * (dp ? g.DpTrainShare : 1), 0.5, 60);
+        double train = Math.Clamp(2 * Maths.Pow(381 / calibreMm, 1.5) * g.TrainShare * (dp ? g.DpTrainShare : 1), 0.5, 60);
         double maxElev = dp ? g.DpMaxElevationDeg : g.MaxElevationDeg;
         double elevate = 2 * train;
         if (drive is { } d and not TurretDrive.Hand && !dp)
         {
             var (k, power, ratio) = DriveRates(d);
             // the period's gain, to the Second War's: past it the guns' own (the Cold War's automatic mounts) aren't the drive's
-            train = Math.Clamp(2 * Math.Pow(381 / calibreMm, 1.5) * k * Math.Pow(Math.Min(g.TrainShare, 1.5), power), 0.5, 60);
+            train = Math.Clamp(2 * Maths.Pow(381 / calibreMm, 1.5) * k * Maths.Pow(Math.Min(g.TrainShare, 1.5), power), 0.5, 60);
             elevate = ratio * train;
         }
         return (Math.Max(reload, 0.5), train, Math.Clamp(elevate, 2, 20), maxElev);
@@ -176,7 +176,7 @@ public static class DesignerPlaceholders
     /// lighter (8" 2.0, 5"/38 1.7), the Cold War's 1.5. The designer should give it from the gun and its mount (wear,
     /// delay coils, mixed rifling).</summary>
     public static double Pattern(double calibreMm, in GunTechRow g) =>
-        calibreMm >= 280 ? Math.Clamp(g.PatternPct * Math.Pow(305 / calibreMm, g.PatternExp), 1.5, 3.5) : g.PatternLightPct;
+        calibreMm >= 280 ? Math.Clamp(g.PatternPct * Maths.Pow(305 / calibreMm, g.PatternExp), 1.5, 3.5) : g.PatternLightPct;
 
     // ------------------------------------------------------------------ the torpedoes (docs/battle/fighting.md 4.6)
 
@@ -200,9 +200,9 @@ public static class DesignerPlaceholders
     /// The designer should give the torpedo by type and year: its settings, warhead and explosive.</summary>
     public static TorpedoRow Torpedo(double calibreMm, double warheadKg, in TorpedoTechRow t)
     {
-        double d = calibreMm > 0 ? calibreMm / 533 : 1, range = d * d * d, speed = Math.Pow(d, 0.3);
+        double d = calibreMm > 0 ? calibreMm / 533 : 1, range = d * d * d, speed = Maths.Pow(d, 0.3);
         double cal = calibreMm > 0 ? calibreMm : 533;
-        double warhead = warheadKg > 0 ? warheadKg : 2e-6 * Math.Pow(cal, 3), charge = warhead * t.ChargeShare;
+        double warhead = warheadKg > 0 ? warheadKg : 2e-6 * Maths.Pow(cal, 3), charge = warhead * t.ChargeShare;
         // the warhead: the filler in the bore its wall leaves, the case round it (the body's 0.85 of the case, the nose 0.1, the end 0.05)
         var f = t.Filler;
         double filler = f.Re > 0 ? charge / f.Re : charge, outer = cal / 1000, bore = Math.Max(outer - 2 * t.CaseMm / 1000, 0.01);
@@ -247,7 +247,7 @@ public static class DesignerPlaceholders
     /// full to nothing) want the plant's kind and its boilers.</summary>
     static double TacticalDiameter(MotionFacts m)
     {
-        double tdOverL = 0.341 * Math.Pow(m.LengthM / m.BeamM, 1.3) * (m.Rudders >= 2 ? 0.77 : 1);
+        double tdOverL = 0.341 * Maths.Pow(m.LengthM / m.BeamM, 1.3) * (m.Rudders >= 2 ? 0.77 : 1);
         return Math.Clamp(tdOverL, m.LengthM < 60 ? 4 : 2.5, 8) * m.LengthM;
     }
 }

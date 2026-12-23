@@ -6,4 +6,8 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Fleetwright.Numerics\Fleetwright.Numerics.csproj" />
+  </ItemGroup>
+
 </Project>

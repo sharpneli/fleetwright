@@ -37,7 +37,7 @@ public static class WaterSkip
             return (0, across);
         // u = tan fall + slope: normal about tan fall, weighted by u where u > 0. Rejection: a normal kept by u over a
         // bound (six sigmas past the mean's), the last positive one taken if none is
-        double m = Math.Tan(double.DegreesToRadians(Math.Clamp(fallDeg, 0, 89))), top = m + 6 * rmsAlong, last = double.NaN;
+        double m = Maths.Tan(double.DegreesToRadians(Math.Clamp(fallDeg, 0, 89))), top = m + 6 * rmsAlong, last = double.NaN;
         for (int i = 0; i < 64; i++)
         {
             double u = m + rmsAlong * r.NextGaussian();
@@ -58,14 +58,14 @@ public static class WaterSkip
     /// <summary>The share of its speed a shell keeps off a graze it met the face at meetDeg: exp(−(θ/θv)^p) [16 R2, EST: the
     /// .50 M2's fit, 7.37° and 2.258, its angle scaled toward a shell's lower density].</summary>
     public static double Kept(double meetDeg, SimSettings s) =>
-        Math.Exp(-Math.Pow(Math.Max(meetDeg, 0) / s.WaterRicochetKeptDeg, s.WaterRicochetKeptPower));
+        Maths.Exp(-Maths.Pow(Math.Max(meetDeg, 0) / s.WaterRicochetKeptDeg, s.WaterRicochetKeptPower));
 
     /// <summary>The angle it leaves the face at, degrees: lognormal about a median of base + share × the angle it met it
     /// at, capped [16 R3, EST: pointed bodies leave steeper than they met it, the spread wide].</summary>
     public static double ExitDeg(double meetDeg, SimSettings s, ref RandomStream r)
     {
         double median = s.WaterRicochetExitDeg + s.WaterRicochetExitShare * Math.Max(meetDeg, 0);
-        return Math.Min(median * Math.Exp(s.WaterRicochetExitSigma * r.NextGaussian()), s.WaterRicochetExitMaxDeg);
+        return Math.Min(median * Maths.Exp(s.WaterRicochetExitSigma * r.NextGaussian()), s.WaterRicochetExitMaxDeg);
     }
 
     /// <summary>The turn across its line, degrees, positive to the right: its rifling's hand (+1 right, −1 left) times the
@@ -85,7 +85,7 @@ public static class WaterSkip
     /// <see cref="SimSettings.WaterGrazeNoseMs"/> (the RN's 1921 minima for reliable functioning on water: the 4" at 2,100-2,400
     /// yd, under 2°, ~16-17 m/s; 16 §3.1). Flatter, it skips unburst.</summary>
     public static bool NoseFires(double v, double meetDeg, SimSettings s) =>
-        v * Math.Sin(double.DegreesToRadians(Math.Max(meetDeg, 0))) >= s.WaterGrazeNoseMs;
+        v * Maths.Sin(double.DegreesToRadians(Math.Max(meetDeg, 0))) >= s.WaterGrazeNoseMs;
 
     /// <summary>The graze's deceleration along the shell, g: half its section wetted at <see cref="SimSettings.WaterGrazeCd"/>,
     /// ½·½ρv²·Cd·A/m (16 §3.2, W5: a 12" at 500 m/s ~370 g, a 4" ~1,100 g).</summary>
@@ -104,7 +104,7 @@ public static class WaterSkip
         if (shell.Fuze != Fuze.Base || !WaterRun.FuzeStarts(shell, s))
             return 0;
         double need = s.WaterGrazeFuzeG * Math.Max(shell.FuzeStartCal, 0) / 0.07;
-        return need > 0 ? -double.ExpM1(-GrazeG(shell, v, s) / need) : 1;
+        return need > 0 ? -Maths.ExpM1(-GrazeG(shell, v, s) / need) : 1;
     }
 
     /// <summary>A base fuze on a graze (the shell's draws): started (<see cref="BaseStarts"/>), not blind and the filler not a

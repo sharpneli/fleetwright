@@ -50,13 +50,13 @@ public static class WaterRun
     }
 
     /// <summary>Its speed after runM under the water, having met it at v.</summary>
-    public static double Speed(double v, double runM, double decayM) => runM > 0 ? v * Math.Exp(-runM / decayM) : v;
+    public static double Speed(double v, double runM, double decayM) => runM > 0 ? v * Maths.Exp(-runM / decayM) : v;
 
     /// <summary>The seconds it takes to run runM under the water, having met it at v (dx/dt = v·e^(−x/L)).</summary>
-    public static double TimeS(double v, double runM, double decayM) => decayM * double.ExpM1(runM / decayM) / Math.Max(v, 1e-9);
+    public static double TimeS(double v, double runM, double decayM) => decayM * Maths.ExpM1(runM / decayM) / Math.Max(v, 1e-9);
 
     /// <summary>How far it gets in t seconds under the water, having met it at v: L·ln(1 + v·t/L).</summary>
-    public static double RunInM(double v, double t, double decayM) => decayM * Math.Log(1 + Math.Max(v, 0) * Math.Max(t, 0) / decayM);
+    public static double RunInM(double v, double t, double decayM) => decayM * Maths.Log(1 + Math.Max(v, 0) * Math.Max(t, 0) / decayM);
 
     /// <summary>Whether its fuze starts on the water (a base fuze, when <see cref="SimSettings.FuzeStartsOnWater"/>):
     /// its delay runs from there, so it bursts <see cref="FuzeRunM"/> on. A nose fuze fires on the water itself.</summary>

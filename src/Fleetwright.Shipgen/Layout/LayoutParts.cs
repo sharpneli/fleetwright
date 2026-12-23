@@ -357,7 +357,7 @@ public sealed partial class Layout
     public static void MastWeight(Layout lay, Mast m, double top, string name, double bse = 0.0)
     {
         double h = top - bse;
-        lay.Weights.Add(new Weight(name, "superstructure", MastPlan.Legs(m.Kind) * MastTK * Math.Pow(h, 2), m.X, ZRel.Deck(bse + h / 2)));
+        lay.Weights.Add(new Weight(name, "superstructure", MastPlan.Legs(m.Kind) * MastTK * Maths.Pow(h, 2), m.X, ZRel.Deck(bse + h / 2)));
     }
 
     static readonly double[] AaRoofPen = [0.05, 0.05, 0.0, 0.0, 0.03];
@@ -573,7 +573,7 @@ public sealed partial class Layout
         long n = Math.Max(0, k - TowerTaperFrom);
         if (n == 0)
             return (1.0, 1.0);
-        return (Math.Max(TowerMinW, Math.Pow(1 - TowerTaperW, n)), Math.Max(TowerMinL, Math.Pow(1 - TowerTaperL, n)));
+        return (Math.Max(TowerMinW, Maths.Pow(1 - TowerTaperW, n)), Math.Max(TowerMinL, Maths.Pow(1 - TowerTaperL, n)));
     }
 
     /// <summary>The lowest level the navigating bridge can stand at (2 at least) to see over a turret roof this high.</summary>

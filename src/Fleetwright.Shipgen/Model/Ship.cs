@@ -308,7 +308,7 @@ public static class HullFormExtensions
         var pts = new List<(double X, double W)>();
         for (int k = 0; k <= n; k++)
         {
-            double x = -length / 2 + length * (1 - Math.Cos(Math.PI * k / n)) / 2, w = f.MaxHalfWidth(x);
+            double x = -length / 2 + length * (1 - Maths.Cos(Math.PI * k / n)) / 2, w = f.MaxHalfWidth(x);
             if (w > 0.01)
                 pts.Add((x, w));
         }

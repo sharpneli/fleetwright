@@ -11,7 +11,7 @@ public readonly record struct SeaState(double WindMs, double WindFromDeg, double
 
     /// <summary>A fetch for a wind (research/vfx/ocean-surface-research.md §2.2): 150 km tracks the WMO's probable
     /// heights up to a gale, and storms have blown longer and further, so it grows past that to 1,000 km.</summary>
-    public static double FetchFor(double windMs) => Math.Clamp(150_000 * Math.Pow(Math.Max(windMs, 0.1) / 20.7, 4), 150_000, 1_000_000);
+    public static double FetchFor(double windMs) => Math.Clamp(150_000 * Maths.Pow(Math.Max(windMs, 0.1) / 20.7, 4), 150_000, 1_000_000);
 }
 
 /// <summary>What one cascade's initial spectrum holds: its height variance and mean-square slopes along x and y (m², and
@@ -61,7 +61,7 @@ public sealed class SeaSpectrum
         double u = Math.Max(s.WindMs, 0), f = Math.Max(s.FetchM, 1000);
         double uu = Math.Max(u, 0.3);
         double x = G * f / (uu * uu);
-        double wp = 22 * Math.Pow(G * G / (uu * f), 1 / 3.0), alpha = 0.076 * Math.Pow(x, -0.22);
+        double wp = 22 * Maths.Pow(G * G / (uu * f), 1 / 3.0), alpha = 0.076 * Maths.Pow(x, -0.22);
         double wpPM = 0.855 * G / uu;
         if (wp < wpPM)
         {
@@ -70,14 +70,14 @@ public sealed class SeaSpectrum
         PeakW = wp;
         Gamma = 1 + 2.3 * Math.Clamp((wp / wpPM - 1) / 0.5, 0, 1);
         Alpha = Math.Max(alpha, 0.0081);
-        SpreadPeak = Math.Min(11.5 * Math.Pow(wp * uu / G, -2.5), 40);
+        SpreadPeak = Math.Min(11.5 * Maths.Pow(wp * uu / G, -2.5), 40);
         WindAngle = TravelAngle(s.WindFromDeg);
         SwellAngle = TravelAngle(s.SwellFromDeg);
         swellW = 2 * Math.PI / Math.Max(s.SwellTpS, 1);
         double area = 0;
         for (double w = 0.05; w < 6; w += 0.001)
             area += Jonswap(w, swellW, 5) * 0.001;
-        swellA = s.SwellHsM > 0 && area > 0 ? Math.Pow(s.SwellHsM / 4, 2) / area : 0;
+        swellA = s.SwellHsM > 0 && area > 0 ? Maths.Pow(s.SwellHsM / 4, 2) / area : 0;
         double m0 = 0;
         if (u > 0.3)
             for (double w = 0.02; w < 12; w += 0.0005)
@@ -89,11 +89,11 @@ public sealed class SeaSpectrum
     static double TravelAngle(double fromDeg)
     {
         double to = (fromDeg + 180) * Math.PI / 180;   // compass: x = sin, y = cos
-        return Math.Atan2(Math.Cos(to), Math.Sin(to));
+        return Maths.Atan2(Maths.Cos(to), Maths.Sin(to));
     }
 
     /// <summary>The significant wave height the spectrum stands for, metres (wind sea and swell).</summary>
-    public double HsTarget => 4 * Math.Sqrt(WindSeaM0 + Math.Pow(Math.Max(State.SwellHsM, 0) / 4, 2));
+    public double HsTarget => 4 * Math.Sqrt(WindSeaM0 + Maths.Pow(Math.Max(State.SwellHsM, 0) / 4, 2));
 
     /// <summary>Cox and Munk's (1954) clean-surface mean-square slope for the wind, along x and y (upwind 0.00316 U,
     /// crosswind 0.003 + 0.00192 U, turned into the frame): the slopes the eye sees, resolved or not.</summary>
@@ -102,7 +102,7 @@ public sealed class SeaSpectrum
         get
         {
             double u = Math.Max(State.WindMs, 0), up = 0.00316 * u, cross = 0.003 + 0.00192 * u;
-            double c = Math.Cos(WindAngle), s = Math.Sin(WindAngle);
+            double c = Maths.Cos(WindAngle), s = Maths.Sin(WindAngle);
             return (up * c * c + cross * s * s, up * s * s + cross * c * c);
         }
     }
@@ -113,7 +113,7 @@ public sealed class SeaSpectrum
         double v = 0;
         if (State.WindMs > 0.3)
         {
-            double s = w < PeakW ? SpreadPeak * Math.Pow(w / PeakW, 5) : SpreadPeak * Math.Pow(w / PeakW, -2.5);
+            double s = w < PeakW ? SpreadPeak * Maths.Pow(w / PeakW, 5) : SpreadPeak * Maths.Pow(w / PeakW, -2.5);
             v += Alpha * G * G * Jonswap(w, PeakW, Gamma) * Spread(Math.Max(s, 0.5), theta - WindAngle);
         }
         if (swellA > 0)
@@ -125,15 +125,15 @@ public sealed class SeaSpectrum
     static double Jonswap(double w, double wp, double gamma)
     {
         double sig = w <= wp ? 0.07 : 0.09;
-        double r = Math.Exp(-(w - wp) * (w - wp) / (2 * sig * sig * wp * wp));
-        return Math.Pow(w, -5) * Math.Exp(-1.25 * Math.Pow(wp / w, 4)) * Math.Pow(gamma, r);
+        double r = Maths.Exp(-(w - wp) * (w - wp) / (2 * sig * sig * wp * wp));
+        return Maths.Pow(w, -5) * Maths.Exp(-1.25 * Maths.Pow(wp / w, 4)) * Maths.Pow(gamma, r);
     }
 
     /// <summary>Longuet-Higgins' cos^2s(θ/2), normalised over the circle.</summary>
     static double Spread(double s, double theta)
     {
-        double ln = (2 * s - 1) * Math.Log(2) + 2 * LogGamma(s + 1) - LogGamma(2 * s + 1) - Math.Log(Math.PI);
-        return Math.Exp(ln) * Math.Pow(Math.Abs(Math.Cos(theta / 2)), 2 * s);
+        double ln = (2 * s - 1) * Maths.Log(2) + 2 * LogGamma(s + 1) - LogGamma(2 * s + 1) - Maths.Log(Math.PI);
+        return Maths.Exp(ln) * Maths.Pow(Math.Abs(Maths.Cos(theta / 2)), 2 * s);
     }
 
     static readonly double[] Lanczos = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
@@ -144,13 +144,13 @@ public sealed class SeaSpectrum
     {
         var c = Lanczos;
         if (z < 0.5)
-            return Math.Log(Math.PI / Math.Sin(Math.PI * z)) - LogGamma(1 - z);
+            return Maths.Log(Math.PI / Maths.Sin(Math.PI * z)) - LogGamma(1 - z);
         z -= 1;
         double x = c[0];
         for (int i = 1; i < 9; i++)
             x += c[i] / (z + i);
         double t = z + 7.5;
-        return 0.5 * Math.Log(2 * Math.PI) + (z + 0.5) * Math.Log(t) - t + Math.Log(x);
+        return 0.5 * Maths.Log(2 * Math.PI) + (z + 0.5) * Maths.Log(t) - t + Maths.Log(x);
     }
 
     /// <summary>Fills <paramref name="rgba"/> (n² texels of 4 floats, row m along y, column along x) with cascade
@@ -169,8 +169,8 @@ public sealed class SeaSpectrum
         for (int m = 0; m < n; m++)
             for (int j = 0; j < n; j++)
             {
-                double u1 = Math.Max(rnd.NextDouble(), 1e-9), u2 = rnd.NextDouble(), r = Math.Sqrt(-2 * Math.Log(u1));
-                double g1 = r * Math.Cos(2 * Math.PI * u2), g2 = r * Math.Sin(2 * Math.PI * u2);
+                double u1 = Math.Max(rnd.NextDouble(), 1e-9), u2 = rnd.NextDouble(), r = Math.Sqrt(-2 * Maths.Log(u1));
+                double g1 = r * Maths.Cos(2 * Math.PI * u2), g2 = r * Maths.Sin(2 * Math.PI * u2);
                 int i = (m * n + j) * 4;
                 rgba[i] = rgba[i + 1] = 0;
                 if (j == n / 2 || m == n / 2)
@@ -179,7 +179,7 @@ public sealed class SeaSpectrum
                 if (k == 0 || k < lo || k >= hi)
                     continue;
                 double w = Math.Sqrt(G * k), dwdk = G / (2 * w);
-                double p = S(w, Math.Atan2(ky, kx)) * dwdk / k * dk * dk;
+                double p = S(w, Maths.Atan2(ky, kx)) * dwdk / k * dk * dk;
                 if (!(p > 0))
                     continue;
                 double a = Math.Sqrt(p) * 0.5;

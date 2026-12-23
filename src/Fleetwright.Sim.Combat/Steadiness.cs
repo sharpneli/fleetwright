@@ -121,12 +121,12 @@ public static class Steadiness
         var half = s.DuressHalfLifeS;
         for (int ch = 0; ch < Sens; ch++)
             if (k.Duress[n * Channels + ch] != 0)
-                d += k.Duress[n * Channels + ch] * Math.Pow(2, -dt * fade / half[ch]);
+                d += k.Duress[n * Channels + ch] * Maths.Pow(2, -dt * fade / half[ch]);
         // flash or a fire in it: the level while it burns, fading after
         if (BattleStations.Burning(c, k, k.StationGroup[n]))
             d += s.DuressFire;
         else if (k.BurnMs[n] > 0)
-            d += s.DuressFire * Math.Pow(2, -Math.Max(now - k.BurnMs[n], 0) / 1000.0 * fade / half[Burn]);
+            d += s.DuressFire * Maths.Pow(2, -Math.Max(now - k.BurnMs[n], 0) / 1000.0 * fade / half[Burn]);
         return Math.Max(d, 0);
     }
 
@@ -140,8 +140,8 @@ public static class Steadiness
         var half = s.DuressHalfLifeS;
         for (int ch = 0; ch < Sens; ch++)
             if (k.Duress[n * Channels + ch] != 0)
-                k.Duress[n * Channels + ch] *= Math.Pow(2, -dt * fade / half[ch]);
-        k.Duress[n * Channels + Sens] *= Math.Pow(2, -dt / s.SensitiseBackS);
+                k.Duress[n * Channels + ch] *= Maths.Pow(2, -dt * fade / half[ch]);
+        k.Duress[n * Channels + Sens] *= Maths.Pow(2, -dt / s.SensitiseBackS);
     }
 
     static void Add(ShipCondition k, int n, int ch, double amount, long now, SimSettings s)
@@ -304,7 +304,7 @@ public static class Steadiness
             }
             int men = Casualties.Men(c, k, g);
             double most = (k.StationOpen[n] ? row.GoingOpen : row.GoingEnclosed) * (officer ? s.OfficerGoing : 1);
-            int going = nerve > 0 ? (int)Math.Round(men * most / (1 + Math.Exp(-(d - nerve) / (s.NerveWidth * nerve)))) : 0;
+            int going = nerve > 0 ? (int)Math.Round(men * most / (1 + Maths.Exp(-(d - nerve) / (s.NerveWidth * nerve)))) : 0;
             bool calm = d < s.NerveBackShare * nerve;
             if (!calm)
                 k.CalmMs[n] = 0;

@@ -29,7 +29,7 @@ public static class SplashColumn
 
     /// <summary>How long its shaft stays dense, s: through its rise, then thinning as it falls by e^−2(τ−1) (the
     /// drawing's), half its water gone at τ = 1 + ln 2 / 2.</summary>
-    public static double DenseS(double peakM) => RiseS(peakM) * (1 + Math.Log(2) / 2);
+    public static double DenseS(double peakM) => RiseS(peakM) * (1 + Maths.Log(2) / 2);
 
     /// <summary>How long it stands, s: up, and down by twice that and a second.</summary>
     public static double LifeS(double peakM) => 2 * RiseS(peakM) + 1;

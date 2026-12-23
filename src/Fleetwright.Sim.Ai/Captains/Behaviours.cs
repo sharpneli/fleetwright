@@ -51,7 +51,7 @@ public static class Behaviours
             share = Math.Min(share, (-u * ca + Math.Sqrt(u * u * ca * ca + cc * (most * most - u * u))) / cc);
         double va = u + share * ca, vx = share * cx;
 
-        double course = Earth.Heading(leader.Position, lf) + Math.Atan2(vx, va) * 180 / Math.PI;
+        double course = Earth.Heading(leader.Position, lf) + Maths.Atan2(vx, va) * 180 / Math.PI;
         double kn = Math.Clamp(Math.Sqrt(va * va + vx * vx) / Handling.MsPerKnot, 0, Flank(h));
         return (((course % 360) + 360) % 360, kn);
     }
@@ -195,7 +195,7 @@ public static class Behaviours
         double along = Vec3d.Dot(d, lf), across = Vec3d.Dot(d, starboard);
         double least = 0.3 * Math.Max(leader.SpeedMs * horizonS, h.LengthM);   // never aimed behind him
         double heading = Earth.Heading(leader.Position, lf);
-        double course = heading + Math.Atan2(across, Math.Max(along, least)) * 180 / Math.PI;
+        double course = heading + Maths.Atan2(across, Math.Max(along, least)) * 180 / Math.PI;
         double leaderKn = leader.SpeedMs / Handling.MsPerKnot;
         double kn = Math.Sqrt(Math.Max(along, 0) * Math.Max(along, 0) + across * across) / horizonS / Handling.MsPerKnot;
         kn = Math.Clamp(Math.Clamp(kn, leaderKn - s.FollowMaxSpeedDiffKn, leaderKn + s.FollowMaxSpeedDiffKn), 0, Flank(h));
@@ -230,7 +230,7 @@ public static class Behaviours
             // at the speed she makes (her trials' top she may not, fouled or loaded), half her top while working up to it
             double v = Math.Max(own.Speed, 0.5 * own.Handling.Class.Motion.MaxSpeedKn * Handling.MsPerKnot);
             double need = (opening + minCloseKn * Handling.MsPerKnot) / v;
-            off = need >= 1 ? 0 : Math.Min(off, double.RadiansToDegrees(Math.Acos(Math.Max(need, -1))));
+            off = need >= 1 ? 0 : Math.Min(off, double.RadiansToDegrees(Maths.Acos(Math.Max(need, -1))));
         }
         if (side == 0)
         {

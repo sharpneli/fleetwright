@@ -21,9 +21,9 @@ public static class SizeRank
     {
         if (referenceT <= 0 || t <= 0)
             return t > 0 ? Capital : 0;
-        double d = Math.Log(s.TypeDestroyerShare), c = Math.Log(s.TypeCruiserShare), k = Math.Log(s.TypeCapitalShare);
+        double d = Maths.Log(s.TypeDestroyerShare), c = Maths.Log(s.TypeCruiserShare), k = Maths.Log(s.TypeCapitalShare);
         double small = d - 0.5 * (c - d), destroyer = 0.5 * (d + c), cruiser = 0.5 * (c + k), capital = Math.Max(0, cruiser + 1e-9);
-        double x = Math.Log(t / referenceT);
+        double x = Maths.Log(t / referenceT);
         return x <= small ? 0
             : x <= destroyer ? (x - small) / (destroyer - small)
             : x <= cruiser ? 1 + 2 * (x - destroyer) / (cruiser - destroyer)

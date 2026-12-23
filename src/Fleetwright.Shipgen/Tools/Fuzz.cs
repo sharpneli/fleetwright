@@ -127,14 +127,14 @@ public static class Fuzz
             if (rng.NextDouble() < 1.0 / 3)
                 nv = rng.Next(2) == 0 ? lo : hi;
             else if (lo > 0 && hi / lo > 20)
-                nv = Math.Exp(Math.Log(lo) + (Math.Log(hi) - Math.Log(lo)) * rng.NextDouble());
+                nv = Maths.Exp(Maths.Log(lo) + (Maths.Log(hi) - Maths.Log(lo)) * rng.NextDouble());
             else
                 nv = lo + (hi - lo) * rng.NextDouble();
         }
         else if (rng.NextDouble() < 0.1)
             nv = 0;
         else
-            nv = Number(v) * Math.Exp(Math.Log(0.25) + (Math.Log(4) - Math.Log(0.25)) * rng.NextDouble());
+            nv = Number(v) * Maths.Exp(Maths.Log(0.25) + (Maths.Log(4) - Maths.Log(0.25)) * rng.NextDouble());
         JsonValue nvo = JsonFile.IsInteger(v, out _) ? JsonValue.Create((long)Math.Round(nv)) : JsonValue.Create(Math.Round(nv, 3));
         string was = v.ToJsonString();
         SetAt(d, path, nvo);

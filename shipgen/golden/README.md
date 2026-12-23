@@ -238,6 +238,10 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
   repainted and partly reshaped (turrets, funnels, blocks, awnings, turret bands). The hull and turret SVGs of its 21
   cases change (colorado, connecticut, des_moines, iowa, montana, pennsylvania and 15 fuzz cases); design records and
   sprite.json unchanged.
+- 2026-12-23, maths of our own (docs/battle/maths.md: `Maths` for the library's sines, exponentials and powers), on purpose:
+  the same bits on every PC. A last bit stops the sizing a round sooner or later: 40 designs, 28 SVGs and 8 sprite.json
+  rewritten, the displacement by 0.02% at most, `colorado` a bulkhead fewer; the rest within the goldens' tolerance.
+  mono-check 28 reversals, 21 lumps, as before. ShipDesign.Version 66.
 
 ## Layout
 

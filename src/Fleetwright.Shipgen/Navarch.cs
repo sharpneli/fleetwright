@@ -68,9 +68,9 @@ public static class Navarch
     public static double AdmiraltyC(double vKn, double L, double B, double cb, Tuning tun)
     {
         double fn = Math.Max(Froude(vKn, L), 0.08);
-        double c = tun.AdmiraltyA * Math.Pow(fn, -tun.AdmiraltyB);
-        c *= Math.Pow(L / B / 8.0, 0.25);
-        c *= Math.Pow(0.55 / cb, 0.5);
+        double c = tun.AdmiraltyA * Maths.Pow(fn, -tun.AdmiraltyB);
+        c *= Maths.Pow(L / B / 8.0, 0.25);
+        c *= Maths.Pow(0.55 / cb, 0.5);
         return c;
     }
 
@@ -78,19 +78,19 @@ public static class Navarch
     {
         if (tun.PlaningPower)
             return PlaningPower(disp, vKn, tun);
-        return Math.Pow(disp, 2.0 / 3) * Math.Pow(vKn, 3) / AdmiraltyC(vKn, L, B, cb, tun);
+        return Maths.Pow(disp, 2.0 / 3) * Maths.Pow(vKn, 3) / AdmiraltyC(vKn, L, B, cb, tun);
     }
 
     /// <summary>Fn∇ = V / sqrt(g ∇^(1/3)).</summary>
     public static double VolumetricFroude(double disp, double vKn) =>
-        vKn * 0.5144 / Math.Sqrt(9.81 * Math.Pow(disp / Weight.Seawater, 1.0 / 3));
+        vKn * 0.5144 / Math.Sqrt(9.81 * Maths.Pow(disp / Weight.Seawater, 1.0 / 3));
 
     /// <summary>PLACEHOLDER planing-hull power model.</summary>
     public static double PlaningPower(double disp, double vKn, Tuning tun)
     {
         double fnv = VolumetricFroude(disp, vKn);
         double hi = tun.PlaningRw, lo = tun.PlaningRwDisp;
-        double rw = fnv < 1 ? lo * Math.Pow(fnv, 2) : lo + (hi - lo) * Math.Min(1.0, fnv - 1);
+        double rw = fnv < 1 ? lo * Maths.Pow(fnv, 2) : lo + (hi - lo) * Math.Min(1.0, fnv - 1);
         double rKn = rw * disp * 9.81;
         return rKn * vKn * 0.5144 / tun.PlaningEta / 0.7457;
     }
@@ -244,7 +244,7 @@ public static class Navarch
     public static List<Weight> RoughPayload(Design design, double D)
     {
         var result = Batteries.RoughArmament(design, D);
-        result.Add(new Weight("Superstructure", "superstructure", 0.012 * Math.Pow(design.HullLength, 2), zRel: ZRel.Deck(4)));
+        result.Add(new Weight("Superstructure", "superstructure", 0.012 * Maths.Pow(design.HullLength, 2), zRel: ZRel.Deck(4)));
         return result;
     }
 }

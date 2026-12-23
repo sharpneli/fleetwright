@@ -1110,7 +1110,7 @@ public sealed class CommanderLayer(GroupSystem groups, ShipStore store, SeenCont
     public static double SearchChance(double quarryMps, double sinceS, double aheadS, double widthM, double searchMps, double visibilityM)
     {
         double r = visibilityM + quarryMps * (Math.Max(sinceS, 0) + aheadS);
-        return 1 - Math.Exp(-widthM * searchMps * aheadS / (Math.PI * r * r));
+        return 1 - Maths.Exp(-widthM * searchMps * aheadS / (Math.PI * r * r));
     }
 
     /// <summary>Retiring or gone home: every unit of his for home, unless it's going or there (a flotilla sent in to cover

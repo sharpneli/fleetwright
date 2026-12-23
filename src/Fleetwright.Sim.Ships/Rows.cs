@@ -918,7 +918,7 @@ public readonly record struct MaterialRow(double Q, double QScale, double FaceSh
         if (FaceHardened)
         {
             if (calibreMm > EightIn && QScale != 0)
-                q *= Math.Pow(calibreMm / EightIn, -QScale);
+                q *= Maths.Pow(calibreMm / EightIn, -QScale);
             if (tMm < Math.Max(FaceMinMm, 0.3 * calibreMm))
                 q *= 0.9;
         }

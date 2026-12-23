@@ -124,7 +124,7 @@ public static class CoarseMotion
                 var next = s.route[i * cap + (k + 1) % n];
                 double change = Earth.Bearing(wp, next) - Earth.Bearing(wp, wp + (wp - p));
                 change = Math.Abs(change - 360 * Math.Round(change / 360)) * Deg;
-                wheelOver = radius * Math.Tan(Math.Min(change, 90 * Deg) / 2);
+                wheelOver = radius * Maths.Tan(Math.Min(change, 90 * Deg) / 2);
                 if (d <= Math.Max(wheelOver, set.ArrivalRadiusM))
                 {
                     s.routeNext[i] = (k + 1) % n;
@@ -149,14 +149,14 @@ public static class CoarseMotion
             // the turn whose tangent runs through the waypoint, in the tangent plane at p (ahead x, to starboard y),
             // mirrored to starboard: on the circle round (0, R), heading ψ is at (R sin ψ, R (1 - cos ψ)), and the
             // waypoint lies on its tangent where (wy - R) cos ψ - wx sin ψ = -R
-            double side = Math.Sign(rel), wx = d * Math.Cos(rel), wy = d * Math.Abs(Math.Sin(rel));
+            double side = Math.Sign(rel), wx = d * Maths.Cos(rel), wy = d * Math.Abs(Maths.Sin(rel));
             double A = wy - radius, B = -wx, m = Math.Sqrt(A * A + B * B);
             if (m <= radius)
             {
                 dist = radius;   // inside the circle it turns on: on ahead until it can turn for it
                 return true;
             }
-            double alpha = Math.Atan2(B, A), beta = Math.Acos(-radius / m);
+            double alpha = Maths.Atan2(B, A), beta = Maths.Acos(-radius / m);
             double psi = Math.Min(Tangent(alpha + beta, wx, wy, radius), Tangent(alpha - beta, wx, wy, radius));
             if (!double.IsFinite(psi))
                 return true;
@@ -194,7 +194,7 @@ public static class CoarseMotion
     static double Tangent(double psi, double wx, double wy, double radius)
     {
         psi -= 2 * Math.PI * Math.Floor(psi / (2 * Math.PI));
-        return wx * Math.Cos(psi) + (wy - radius) * Math.Sin(psi) > 0 ? psi : double.PositiveInfinity;
+        return wx * Maths.Cos(psi) + (wy - radius) * Maths.Sin(psi) > 0 ? psi : double.PositiveInfinity;
     }
 
     /// <summary>Past the route's last waypoint: the helm holds the course it arrived on.</summary>

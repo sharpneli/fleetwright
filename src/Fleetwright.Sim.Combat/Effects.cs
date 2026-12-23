@@ -100,7 +100,7 @@ public static partial class Effects
     {
         var res = new EffectsResult { Part = -1, MagazineRoom = -1 };
         var shell = hit.Shell;
-        double calM = shell.CalibreMm / 1000, w = Math.Max(shell.FillerKg * shell.FillerRe, 0), size = Math.Cbrt(w);
+        double calM = shell.CalibreMm / 1000, w = Math.Max(shell.FillerKg * shell.FillerRe, 0), size = Maths.Cbrt(w);
         var xs = path.Crossings;
         var water = HitQuery.WaterOf(c, k.Attitude);
         Casualties.Begin(k, hit.Ms);
@@ -440,7 +440,7 @@ public static partial class Effects
             if (near >= 0)
             {
                 double m0 = s.FeedCasualtyMin[0], m1 = s.FeedCasualtyMin[1];
-                k.Down(c.RoomNode(near), now, (long)(60_000 * Math.Exp(Math.Log(m0) + (Math.Log(m1) - Math.Log(m0)) * r.NextDouble())), DownCause.Feed);
+                k.Down(c.RoomNode(near), now, (long)(60_000 * Maths.Exp(Maths.Log(m0) + (Maths.Log(m1) - Maths.Log(m0)) * r.NextDouble())), DownCause.Feed);
                 res.Feed = true;
             }
         }
@@ -474,7 +474,7 @@ public static partial class Effects
         if (n == 0 || !(tp.Warhead.FillerKg > 0))
             return res;
         var charge = tp.Warhead with { FillerKg = tp.Warhead.FillerKg * n, MassKg = tp.Warhead.MassKg * n };
-        double w = charge.FillerKg * charge.FillerRe, size = Math.Cbrt(w);
+        double w = charge.FillerKg * charge.FillerRe, size = Maths.Cbrt(w);
         int cell = row.StoreCell;
         Casualties.Begin(k, now);
         var b = new BurstSite
@@ -635,7 +635,7 @@ public static partial class Effects
         else if (b.Frag is not null)
         {
             double inside = b.Share * b.Frag.Hits(b.At, b.Dir, b.V, comps[part].Bounds, 0);
-            if (inside > 1e-4 && r.NextDouble() < 1 - Math.Exp(-inside * s.PartVital[Math.Min((int)comps[part].Kind, s.PartVital.Length - 1)]))
+            if (inside > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-inside * s.PartVital[Math.Min((int)comps[part].Kind, s.PartVital.Length - 1)]))
                 Count(ref res, k, part, k.Harm(part) ? k.State[part] : PartState.Ok);
         }
         if (c.MountOf(part) is int m and >= 0 && c.StationOfPart(m, part) is var st and >= 0)
@@ -667,7 +667,7 @@ public static partial class Effects
             double into = b.Share * (b.Frag?.Hits(b.At, b.Dir, b.V, comp.Bounds, b.Around + PartMild(c, i, raw), default,
                 inHull ? MediumDragM(c, k, b.Cell, b.At, Nearest(comp.Bounds, b.At), s) : 0) ?? 0);
             double u = into > 1e-4 ? r.NextDouble() : 1;
-            bool pierced = u < 1 - Math.Exp(-into), struck = u < 1 - Math.Exp(-into * s.PartVital[Math.Min((int)comp.Kind, s.PartVital.Length - 1)]);
+            bool pierced = u < 1 - Maths.Exp(-into), struck = u < 1 - Maths.Exp(-into * s.PartVital[Math.Min((int)comp.Kind, s.PartVital.Length - 1)]);
             if (raw > 0 && !pierced)
                 continue;
             var state = d <= s.DestroyedShare * b.WreckM ? PartState.Destroyed : d <= b.WreckM ? PartState.Disabled : struck ? PartState.Damaged : PartState.Ok;
@@ -732,7 +732,7 @@ public static partial class Effects
             // the coal, oil or water they go through in the burst's own space on the way (C3b)
             double drag = MediumDragM(c, k, b.Cell, b.At, Nearest(there, b.At), s);
             double into = b.Share * (b.Frag?.Hits(b.At, b.Dir, b.V, there, join, normal, drag) ?? 0);
-            if (!(into > 1e-4 && r.NextDouble() < 1 - Math.Exp(-into)))
+            if (!(into > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-into)))
                 continue;
             if (n.Join != JoinKind.Open)
                 k.CellOpened[b.Cell] = k.CellOpened[n.Cell] = true;
@@ -744,7 +744,7 @@ public static partial class Effects
                 if (j == b.Part || !Overlaps(comp.Bounds, there) || Overlaps(comp.Bounds, b.CellBox) || Distance(c, j, b.At) <= b.WreckM)
                     continue;
                 double hits = b.Share * (b.Frag?.Hits(b.At, b.Dir, b.V, comp.Bounds, join + PartMild(c, j, Armour(c, j)), normal, drag) ?? 0);
-                if (hits > 1e-4 && r.NextDouble() < 1 - Math.Exp(-hits * s.PartVital[Math.Min((int)comp.Kind, s.PartVital.Length - 1)]))
+                if (hits > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-hits * s.PartVital[Math.Min((int)comp.Kind, s.PartVital.Length - 1)]))
                     Count(ref res, k, j, k.Harm(j) ? k.State[j] : PartState.Ok);
             }
             foreach (int room in c.RoomsIn(n.Cell))
@@ -832,9 +832,9 @@ public static partial class Effects
         int kind = Math.Clamp((int)shell.Kind, 0, s.FireChance.Length - 1);
         double load = Math.Min(s.FireStartLoadCap, Fires.Load(c.FireSpaces[space], k) / s.FireStartLoadMJm2);
         double filler = shell.FillerFire > 0 ? shell.FillerFire / s.FireFillerRef : 1;
-        double lambda = -Math.Log(1 - s.FireChance[kind]) * filler * load * Math.Min(1.5, 0.5 + 0.5 * Math.Cbrt(w / 10)) *
+        double lambda = -Maths.Log(1 - s.FireChance[kind]) * filler * load * Math.Min(1.5, 0.5 + 0.5 * Maths.Cbrt(w / 10)) *
                         (outside ? s.FireOutsideShare : 1);
-        return r.NextDouble() < 1 - Math.Exp(-lambda) && Fires.Ignite(c, k, space, s.FireSeatMW[Math.Min(kind, s.FireSeatMW.Length - 1)], s);
+        return r.NextDouble() < 1 - Maths.Exp(-lambda) && Fires.Ignite(c, k, space, s.FireSeatMW[Math.Min(kind, s.FireSeatMW.Length - 1)], s);
     }
 
     /// <summary>The people a burst's pieces and gas reach (E6; damage/16 §4.1, §4.5): the men in the part or space it burst
@@ -908,7 +908,7 @@ public static partial class Effects
         ref readonly var comp = ref c.Components[part];
         var b = comp.Bounds;
         double dx = b.X1 - b.X0, dy = b.Y1 - b.Y0, dz = b.Top - b.Base;
-        double v = Math.Max(dx * dy * dz * s.PartAirShare, 1), face = Math.Pow(v, 2.0 / 3);
+        double v = Math.Max(dx * dy * dz * s.PartAirShare, 1), face = Maths.Pow(v, 2.0 / 3);
         int m = c.MountOf(part);
         double share = m >= 0 && c.Mounts[m].Component == part && !c.Enclosed(m) ? 1 : s.PartVentShare[Math.Min((int)comp.Kind, s.PartVentShare.Length - 1)];
         return net.Detonate(k, v, share * face + vent, 2 * (dx * dy + dx * dz + dy * dz), Armour(c, part) + PartMild(c, part, 0), fill, shell, s, ref r);
@@ -1017,7 +1017,7 @@ public static partial class Effects
                 res.Part = space;
             double fragility = PartFragility(c, space, s);
             double hits = Combat.Spall.Counted(cloud, fragility) * PartVital(c, space, s) + (cloud.BigJ >= fragility ? 1 : 0);
-            if (hits > 1e-4 && r.NextDouble() < 1 - Math.Exp(-hits))
+            if (hits > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-hits))
                 Harm(ref res, k, space);
             if (c.MountOf(space) is int m and >= 0 && c.StationOfPart(m, space) is var st and >= 0)
                 (open, openSt) = (m, st);
@@ -1033,7 +1033,7 @@ public static partial class Effects
                 if (!Overlaps(comp.Bounds, box))
                     continue;
                 double into = Combat.Spall.Hits(cloud, comp.Bounds, PartFragility(c, i, s)) * PartVital(c, i, s);
-                if (into > 1e-4 && r.NextDouble() < 1 - Math.Exp(-into))
+                if (into > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-into))
                     Harm(ref res, k, i);
                 // the big piece's mark: the nearest part near the axis
                 var b = comp.Bounds;
@@ -1051,7 +1051,7 @@ public static partial class Effects
                 if (res.Part < 0)
                     res.Part = node;
                 double into = counted * Vital(c, room, s) + (big < 0 && cloud.BigJ >= s.RoomFragilityJ ? Vital(c, room, s) : 0);
-                if (into > 1e-4 && r.NextDouble() < 1 - Math.Exp(-into))
+                if (into > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-into))
                     Harm(ref res, k, node);
                 if (rr.Kind is RoomKind.Handling or RoomKind.Passage && rr.Mount >= 0 && c.MountOf(rr.Mount) is int m and >= 0 && c.StationOfRoom(m, room) is var st and >= 0)
                     (open, openSt) = (m, st);   // a shield's handling room too: its train starts there (decision 4)
@@ -1074,7 +1074,7 @@ public static partial class Effects
                 foreach (int room in c.RoomsIn(nb.Cell))
                 {
                     double into = s.NeighbourShare * counted * Vital(c, room, s);
-                    if (into > 1e-4 && r.NextDouble() < 1 - Math.Exp(-into))
+                    if (into > 1e-4 && r.NextDouble() < 1 - Maths.Exp(-into))
                         Harm(ref res, k, c.RoomNode(room));
                     if (c.Rooms[room].Kind == RoomKind.Magazine && magazine < 0)
                         magazine = room;
@@ -1157,7 +1157,7 @@ public static partial class Effects
                 int behind = CellAt(xs, i, x.Kind == CrossingKind.HullIn);
                 if (behind >= 0)
                 {
-                    double a = Math.PI * Math.Pow(0.5 * widthMm / 1000, 2);
+                    double a = Math.PI * Maths.Pow(0.5 * widthMm / 1000, 2);
                     k.Hole(behind, a, x.Point);
                     res.BreachM2 += a;
                 }

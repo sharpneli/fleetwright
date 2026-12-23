@@ -447,7 +447,7 @@ public static class Armour
                 d.SlopeMm = 0;
                 continue;
             }
-            (d.FootZ, d.Reach) = (bot, (d.Z - bot) / Math.Tan(double.DegreesToRadians(d.SlopeDeg)));
+            (d.FootZ, d.Reach) = (bot, (d.Z - bot) / Maths.Tan(double.DegreesToRadians(d.SlopeDeg)));
             string name = $"Slopes ({Decks.DeckNameLower(d.Deck)}{(d.Extent is Extent.Fore or Extent.Aft ? $", {d.Extent.Name()}" : "")})";
             int same = inclined.Count(p => p.Id == name || p.Id.StartsWith(name + " ", StringComparison.Ordinal));
             inclined.Add(new InclinedPlate(same > 0 ? $"{name} {same + 1}" : name, "slope", d.X0, d.X1, bot, d.Z, 0.0, d.Reach, bot, d.SlopeMm,
@@ -474,7 +474,7 @@ public static class Armour
         bool inside = belt > 0 && a.BeltPosition == "internal";
         if (inside)
         {
-            double u1 = InternalBeltInsetM, u0 = u1 + (top - bot) * Math.Tan(double.DegreesToRadians(incline)), bb = a.BeltBottomMm ?? belt;
+            double u1 = InternalBeltInsetM, u0 = u1 + (top - bot) * Maths.Tan(double.DegreesToRadians(incline)), bb = a.BeltBottomMm ?? belt;
             var zones = strakes.Where(s => s.Kind == "zone").OrderBy(s => s.X0).ToList();
             var pieces = new List<(double X0, double X1)>();
             double x = bx0;
@@ -494,7 +494,7 @@ public static class Armour
             // belt can't pass under its edge
             double ibz = Geometry.DoubleBottom(D);
             if (bot - ibz > 0.1)
-                inclined.Add(new InclinedPlate("Lower belt", "belt", bx0, bx1, ibz, bot, u0 + (bot - ibz) * Math.Tan(double.DegreesToRadians(incline)), u0, top,
+                inclined.Add(new InclinedPlate("Lower belt", "belt", bx0, bx1, ibz, bot, u0 + (bot - ibz) * Maths.Tan(double.DegreesToRadians(incline)), u0, top,
                     bb, ArmourMaterial(design, "belt")) { BottomMm = Math.Min(bb, LowerBeltFootMm), TaperFrom = bot });
         }
         var endBhs = new List<ArmourBulkhead>();
@@ -741,7 +741,7 @@ public static class Armour
         // a belt mm thick (mb at its lower edge, tapering from the waterline down), len long: its weight and height. A
         // leaning belt is longer up its face (protection-plan.md H6): inside the shell by its lean alone, on the side by
         // that or the side's own slant, whichever is more
-        double lean = 1 / Math.Cos(double.DegreesToRadians(g.BeltInclineDeg));
+        double lean = 1 / Maths.Cos(double.DegreesToRadians(g.BeltInclineDeg));
         double Lean(double lo, double hi) => g.BeltInternal ? lean : Math.Max(lean, Slant(lo, hi));
         Weight BeltOf(string name, double len, double x, double mm, double mb, string? material)
         {
@@ -843,7 +843,7 @@ public static class Armour
             result.Add(new Weight(name, "armour", area * (1 - sloped) * d.Mm / 1000 * Rho(d.Material), xw, ZRel.Deck(d.Z - D)));
             if (sloped > 0)
                 result.Add(new Weight(name[..^1] + ", slopes)", "armour",
-                    area * sloped / Math.Cos(double.DegreesToRadians(d.SlopeDeg)) * d.SlopeMm / 1000 * Rho(d.Material), xw, Zf(d.Z, d.FootZ)));
+                    area * sloped / Maths.Cos(double.DegreesToRadians(d.SlopeDeg)) * d.SlopeMm / 1000 * Rho(d.Material), xw, Zf(d.Z, d.FootZ)));
         }
         return result;
     }

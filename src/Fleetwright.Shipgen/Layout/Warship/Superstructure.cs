@@ -75,13 +75,13 @@ public sealed partial class Layout
             }
             lay.ConningTower = new ConningTower(ctX, 0.0, ctR, 2 * LevelH);
             double mm = beltMm / 1000;
-            double area = 2 * Math.PI * ctR * 2 * LevelH + 0.5 * Math.PI * Math.Pow(ctR, 2);
+            double area = 2 * Math.PI * ctR * 2 * LevelH + 0.5 * Math.PI * Maths.Pow(ctR, 2);
             double rho = MaterialTemplates.Density(site.Design, Armour.ArmourMaterial(site.Design, "conning_tower"));
             lay.Weights.Add(new Weight("Conning tower", "armour", area * mm * rho, lay.ConningTower.X, ZRel.Deck(LevelH)));
         }
         for (long k = nb + 2; k <= nTower; k++)
         {
-            double f = Math.Min(0.12, 0.03 * (k - nb - 2)), tw = Math.Max(3.0, 0.5 * w2 * Math.Pow(0.9, k - nb - 2));
+            double f = Math.Min(0.12, 0.03 * (k - nb - 2)), tw = Math.Max(3.0, 0.5 * w2 * Maths.Pow(0.9, k - nb - 2));
             belowB = Stack($"Tower {k}", k, tx0 + (0.35 + f) * tl, Math.Max(tx0 + (0.35 + f) * tl + 3.0, tx1 - (0.2 + f) * tl), tw, belowB);
         }
         if (la != 0)

@@ -72,7 +72,7 @@ public static class SmokeSources
         double lf = gun.ExpectedFlashLengthM, el = elevationDeg * Math.PI / 180, jet = gun.MachDiskM + 2.5 * lf;
         double share = Math.Clamp(barrels / (double)Math.Max(gun.Guns, 1), 0, 1);
         var (rise, riseS) = GunRise(share * GunHeatJ(gun), air);
-        return new GunPuff(gun.SmokeM2 * share, jet * Math.Cos(el), jet * Math.Sin(el), 0.35 * lf, rise, riseS);
+        return new GunPuff(gun.SmokeM2 * share, jet * Maths.Cos(el), jet * Maths.Sin(el), 0.35 * lf, rise, riseS);
     }
 
     /// <summary>A magazine's smoke (magazine-explosions.md X6, the drawing's body and after-smoke, here in Z4): the
@@ -177,7 +177,7 @@ public static class SmokeSources
     {
         double len = Math.Max(c.Silhouette.LengthM, 1), beam = Math.Max(c.Motion.BeamM, 1);
         double hb = Sight.AreaAbove(c.Numbers(c.Silhouette.SideAreaM2), 0) / len;
-        double a = relativeOffBowDeg * Math.PI / 180, hw = Math.Abs(len * Math.Sin(a)) + Math.Abs(beam * Math.Cos(a));
+        double a = relativeOffBowDeg * Math.PI / 180, hw = Math.Abs(len * Maths.Sin(a)) + Math.Abs(beam * Maths.Cos(a));
         double lb = Math.Min(hb, hw), whole = hb + 0.5 * lb, none = hb + 1.5 * lb;
         double w = Math.Clamp((none - funnelTopM) / Math.Max(none - whole, 1e-6), 0, 1);
         return (w * 0.7 * hb, w * 0.35 * Math.Min(hw, 5 * hb));

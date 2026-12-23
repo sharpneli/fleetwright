@@ -1140,7 +1140,7 @@ public sealed partial class CaptainLayer
         threatFrom.Clear();
         threatFrom.AddContact(ctx.World, Judge.Matchups, own.Side, c);
         var s = ctx.Settings;
-        return 1 - Math.Exp(-Matchup.Threat(threatFrom.Entries, threatTo.Entries, rangeM, s.WantedThreatMin, 1, s) / s.WantedThreatOuts);
+        return 1 - Maths.Exp(-Matchup.Threat(threatFrom.Entries, threatTo.Entries, rangeM, s.WantedThreatMin, 1, s) / s.WantedThreatOuts);
     }
 
 

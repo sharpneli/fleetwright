@@ -56,7 +56,7 @@ public struct Cov4
         double a = Ee, b = En, c = Nn;
         double mid = (a + c) / 2, r = Math.Sqrt(Math.Max((a - c) * (a - c) / 4 + b * b, 0));
         double l1 = mid + r, l2 = Math.Max(mid - r, 0);
-        double angle = 0.5 * Math.Atan2(2 * b, a - c);   // from east, toward north
+        double angle = 0.5 * Maths.Atan2(2 * b, a - c);   // from east, toward north
         return (Math.Sqrt(l1), Math.Sqrt(l2), (90 - angle * 180 / Math.PI + 360) % 360);
     }
 }
@@ -112,7 +112,7 @@ public struct Track
         var z = observer;
         var f = Earth.Forward(z, bearingDeg);
         Earth.Advance(ref z, ref f, rangeM);
-        double b = bearingDeg * Math.PI / 180, ue = Math.Sin(b), un = Math.Cos(b);
+        double b = bearingDeg * Math.PI / 180, ue = Maths.Sin(b), un = Maths.Cos(b);
         double along = sigmaRangeM * sigmaRangeM, across = (sigmaBearingRad * rangeM) * (sigmaBearingRad * rangeM);
         return (z, along * ue * ue + across * un * un, (along - across) * ue * un, along * un * un + across * ue * ue);
     }

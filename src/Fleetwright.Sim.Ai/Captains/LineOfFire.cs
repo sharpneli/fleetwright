@@ -93,7 +93,7 @@ public sealed class LineOfFire
         var store = ctx.Ships;
         var relations = ctx.World.Relations;
         var torpedo = dir * speedMs;
-        double t0 = s.FireFoulNearM / speedMs, t1 = runM / speedMs, turn = Math.Sin(s.TorpedoFoulTurnDeg * Math.PI / 180);
+        double t0 = s.FireFoulNearM / speedMs, t1 = runM / speedMs, turn = Maths.Sin(s.TorpedoFoulTurnDeg * Math.PI / 180);
         int steps = (int)(runM / cell) + 1;
         foreach (byte side in sides)
         {

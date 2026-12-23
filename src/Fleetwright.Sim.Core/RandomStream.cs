@@ -55,7 +55,7 @@ public struct RandomStream
     public double NextGaussian()
     {
         double u = 1 - NextDouble(), v = NextDouble();
-        return Math.Sqrt(-2 * Math.Log(u)) * Math.Cos(2 * Math.PI * v);
+        return Math.Sqrt(-2 * Maths.Log(u)) * Maths.Cos(2 * Math.PI * v);
     }
 
     /// <summary>Uniform in [0, n), unbiased (Lemire's multiply and reject).</summary>

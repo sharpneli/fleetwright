@@ -555,7 +555,7 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
             return;
         }
         double off = t.OffBowDeg * Math.PI / 180;
-        Station(ctx, ref t, u, on, -t.DistanceM * Math.Cos(off), t.DistanceM * Math.Sin(off));
+        Station(ctx, ref t, u, on, -t.DistanceM * Maths.Cos(off), t.DistanceM * Maths.Sin(off));
     }
 
     /// <summary>Whether a scout meets an enemy in sight it's no match for (its matchup against them under doctrine's bar,
@@ -589,7 +589,7 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
         var threat = NearestHeld(ctx, them);
         double bearing = threat is { } q ? Earth.Bearing(them.Position, q) : Earth.Bearing(them.Position, guide.Position);
         double rel = (bearing - them.HeadingDeg) * Math.PI / 180;
-        Station(ctx, ref t, u, on, -t.DistanceM * Math.Cos(rel), t.DistanceM * Math.Sin(rel), 2 * ctx.Settings.ScreenMoveM);
+        Station(ctx, ref t, u, on, -t.DistanceM * Maths.Cos(rel), t.DistanceM * Maths.Sin(rel), 2 * ctx.Settings.ScreenMoveM);
     }
 
     /// <summary>A station on a ship, given when it's new, after a fight or a shadow, or moved past a margin.</summary>

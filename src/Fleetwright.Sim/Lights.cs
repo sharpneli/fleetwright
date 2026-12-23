@@ -123,19 +123,19 @@ public sealed class Lights
             if (!(c > 0))
                 continue;
             var r = at[i] - position;
-            double d2 = Math.Max(r.LengthSquared, 1), d = Math.Sqrt(d2), l = c * Math.Exp(-sigmaAir * d) / d2;
+            double d2 = Math.Max(r.LengthSquared, 1), d = Math.Sqrt(d2), l = c * Maths.Exp(-sigmaAir * d) / d2;
             lux += l;
             e += l * Vec3d.Dot(r, east) / d;
             n += l * Vec3d.Dot(r, north) / d;
         }
-        return (lux, lux > 0 ? Math.Atan2(e, n) * 180 / Math.PI : 0);
+        return (lux, lux > 0 ? Maths.Atan2(e, n) * 180 / Math.PI : 0);
     }
 
     /// <summary>The share of the light from a bearing on a ship that falls on her side toward an eye on another bearing
     /// (both from her): all of it with the light behind the eye, half side on, none from beyond her (a hull's many faces
     /// lit as a diffuse body's: (1 + cos Δ) / 2).</summary>
     public static double Facing(double lightFromDeg, double eyeFromDeg) =>
-        (1 + Math.Cos((eyeFromDeg - lightFromDeg) * Math.PI / 180)) / 2;
+        (1 + Maths.Cos((eyeFromDeg - lightFromDeg) * Math.PI / 180)) / 2;
 
     /// <summary>The veil over an eye's view of a target (Q4), cd/m²: the light of every beam she stands in scattered back
     /// down the eye's line where it runs inside the beam (<see cref="SearchlightModel.BackscatterCdM2"/>, the eye nearer
@@ -206,8 +206,8 @@ public sealed class Lights
                 continue;   // short of her: it lights her side, not what's behind her
             var off = f - u * along;
             off -= up * Vec3d.Dot(off, up);
-            double r2 = h * h + off.LengthSquared, e = cd[i] * h / (r2 * Math.Sqrt(r2)) * Math.Exp(-sigmaAir * Math.Sqrt(r2));
-            l += s.StarSeaReflectance * e / Math.PI * Math.Exp(-sigmaAir * along);
+            double r2 = h * h + off.LengthSquared, e = cd[i] * h / (r2 * Math.Sqrt(r2)) * Maths.Exp(-sigmaAir * Math.Sqrt(r2));
+            l += s.StarSeaReflectance * e / Math.PI * Maths.Exp(-sigmaAir * along);
         }
         return l;
     }

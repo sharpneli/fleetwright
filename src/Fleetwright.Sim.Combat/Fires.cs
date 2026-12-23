@@ -341,7 +341,7 @@ public static class Fires
                 continue;
             }
             if (k.MagazineLimit[m] <= 0)
-                k.MagazineLimit[m] = Math.Exp(s.FireMagazineSigma * r.NextGaussian());
+                k.MagazineLimit[m] = Maths.Exp(s.FireMagazineSigma * r.NextGaussian());
             k.MagazineHeat[m] += rate * dt;
             k.MagazineThreatS[m] += dt;
             if (k.MagazineHeat[m] >= k.MagazineLimit[m])
@@ -503,7 +503,7 @@ public static class Fires
         {
             if (water.Lpm <= 0)
                 return BurnEvent.Dry;
-            x.Q *= Math.Exp(-dt / s.FireControlS);
+            x.Q *= Maths.Exp(-dt / s.FireControlS);
             x.Mop += water.Lpm * dt / 60;
             if (x.Mop >= s.FireMopLm2 * x.InvolvedMax && charges <= 0)
                 ev = BurnEvent.Out;
@@ -511,7 +511,7 @@ public static class Fires
         else if (held >= 1)
         {
             // knocked down (Shadwell's fog attack: control in ~2 min)
-            x.Q *= Math.Exp(-dt / (s.FireKnockS * need / water.FogLpm));
+            x.Q *= Maths.Exp(-dt / (s.FireKnockS * need / water.FogLpm));
             if (x.Q < s.FireControlMW + s.FireControlMWm2 * x.Involved)
                 (x.Phase, x.Mop, x.PhaseS) = (BurnPhase.Control, 0, 0);
         }
@@ -734,7 +734,7 @@ public static class Fires
         ref readonly var doc = ref k.DamageControl;
         if (doc.Name is null || section < 0 || section >= k.MainCutMs.Length)
             return;
-        if (k.MainCutMs[section] == 0 && r.NextDouble() < doc.MainBreak * Math.Pow(s.FireMainRefT / Math.Max(f.DisplacementT, 1), s.FireMainExp))
+        if (k.MainCutMs[section] == 0 && r.NextDouble() < doc.MainBreak * Maths.Pow(s.FireMainRefT / Math.Max(f.DisplacementT, 1), s.FireMainExp))
             k.MainCutMs[section] = Math.Max(now, 1);
         for (int p = 0; p < k.PartyCount; p++)
         {
@@ -770,7 +770,7 @@ public static class Fires
         foreach (ref readonly var l in c.FireLinks(row.Links))
             if (l.Pool >= 0)
                 inside += k.JoinOpenM2[l.Pool];
-        return s.FireLeakAoh + k.Readiness.CellDoors * s.FireDoorAoh + Math.Pow(k.BreachM2[row.Index], 1.25) + Math.Pow(inside, 1.25);
+        return s.FireLeakAoh + k.Readiness.CellDoors * s.FireDoorAoh + Maths.Pow(k.BreachM2[row.Index], 1.25) + Maths.Pow(inside, 1.25);
     }
 
     /// <summary>The room a fire flashes over in: the space's use's typical room (a cabin, a messdeck), at most the space.</summary>
@@ -794,7 +794,7 @@ public static class Fires
         areaM2 * s.FireFuelMWm2 * Math.Clamp((q - s.FireFuelFloorMJm2) / s.FireFuelSpanMJm2, 0.01, 1);
 
     /// <summary>The chance of something that happens with a chance a minute, over dt seconds.</summary>
-    static double Chance(double perMin, double dt) => perMin <= 0 ? 0 : 1 - Math.Pow(1 - Math.Min(perMin, 0.999999), dt / 60);
+    static double Chance(double perMin, double dt) => perMin <= 0 ? 0 : 1 - Maths.Pow(1 - Math.Min(perMin, 0.999999), dt / 60);
 
     /// <summary>A cell flooded past <see cref="SimSettings.FireDrownShare"/>: no fire there.</summary>
     static bool Wet(FloodModel f, ShipCondition k, int space, SimSettings s)

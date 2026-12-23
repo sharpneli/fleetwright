@@ -110,7 +110,7 @@ public sealed class ElectricLoad
             Add("searchlight", 1, l.PowerKw, 1, Shedding.Searchlights, night: true);
         if (c.Auxiliaries == AuxiliaryDrive.Electric)
         {
-            double size = Math.Clamp(Math.Log(t0 / SteeringSmallT) / Math.Log(SteeringBigT / SteeringSmallT), 0, 1);
+            double size = Math.Clamp(Maths.Log(t0 / SteeringSmallT) / Maths.Log(SteeringBigT / SteeringSmallT), 0, 1);
             if (c.Rudders.Length > 0)
                 Add("steering", 1, SteeringKwSmall + (SteeringKwBig - SteeringKwSmall) * size, 0.4);
             Add("drainage and fire pumps", 1, c.Drainage.PumpsTph * 1000 / 3600 * 9.81 * PumpHeadM / PumpEfficiency / 1000, 0.5, Shedding.Pumps);

@@ -56,11 +56,11 @@ public static class Stores
     {
         ref readonly var row = ref c.Launchers[l];
         ref readonly var tp = ref c.Torpedoes[row.Torpedo];
-        bool lit = d <= s.ContactReachK * Math.Cbrt(Math.Max(w, 0));
+        bool lit = d <= s.ContactReachK * Maths.Cbrt(Math.Max(w, 0));
         if (!lit && frag is not null && share > 0)
         {
             double n = share * frag.Hits(at, dir, v, row.StoreBox, mildMm + tp.CaseMm, default, dragM, tp.HeldK);
-            lit = n > 1e-6 && r.NextDouble() < 1 - Math.Exp(-n);
+            lit = n > 1e-6 && r.NextDouble() < 1 - Maths.Exp(-n);
         }
         if (!lit)
             return 0;
@@ -127,7 +127,7 @@ public static class Stores
             if (!double.IsFinite(t))
                 continue;
             if (k.StoreLimit[l] <= 0)
-                k.StoreLimit[l] = Math.Exp(s.CookOffSigma * r.NextGaussian());
+                k.StoreLimit[l] = Maths.Exp(s.CookOffSigma * r.NextGaussian());
             k.StoreHeat[l] += dt / t;
             if (k.StoreHeat[l] < k.StoreLimit[l])
                 continue;
@@ -164,7 +164,7 @@ public static class Stores
         double tf = s.CookOffFireK[kind];
         if (tf <= tp.CookK)
             return double.PositiveInfinity;
-        double own = Math.Log((tf - 300) / (tf - tp.CookK)), tnt = Math.Log((tf - 300) / (tf - 561));
+        double own = Maths.Log((tf - 300) / (tf - tp.CookK)), tnt = Maths.Log((tf - 300) / (tf - 561));
         return s.CookOffMin[kind] * 60 * tp.CaseMm / 5 * own / tnt;
     }
 }

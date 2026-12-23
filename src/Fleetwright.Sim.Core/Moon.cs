@@ -24,11 +24,11 @@ public static class Moon
         double d = t.DaysSinceJ2000;
         Ecliptic(d, out double lam, out double beta, out double dist);
         double eps = Sun.Obliquity(d);
-        double cb = Math.Cos(beta), sb = Math.Sin(beta), cl = Math.Cos(lam), sl = Math.Sin(lam);
-        double ce = Math.Cos(eps), se = Math.Sin(eps);
+        double cb = Maths.Cos(beta), sb = Maths.Sin(beta), cl = Maths.Cos(lam), sl = Maths.Sin(lam);
+        double ce = Maths.Cos(eps), se = Maths.Sin(eps);
         // ecliptic to equatorial (of date), then turned by the sidereal time to Earth-fixed
         double x = cb * cl, y = ce * cb * sl - se * sb, z = se * cb * sl + ce * sb;
-        double g = Sun.SiderealTimeDeg(d) * Deg, cg = Math.Cos(g), sg = Math.Sin(g);
+        double g = Sun.SiderealTimeDeg(d) * Deg, cg = Maths.Cos(g), sg = Maths.Sin(g);
         return new Vec3d(x * cg + y * sg, y * cg - x * sg, z) * dist;
     }
 
@@ -51,9 +51,9 @@ public static class Moon
         double d = t.DaysSinceJ2000;
         Ecliptic(d, out double lam, out double beta, out double dist);
         double dl = lam - Sun.EclipticLongitude(d);
-        double psi = Math.Acos(Math.Clamp(Math.Cos(beta) * Math.Cos(dl), -1, 1));   // elongation from the sun
-        double i = Math.Atan2(AuM * Math.Sin(psi), dist - AuM * Math.Cos(psi));    // the sun-moon-Earth angle
-        return new MoonPhase(i / Deg, (1 + Math.Cos(i)) / 2, Math.Sin(dl) > 0);
+        double psi = Maths.Acos(Math.Clamp(Maths.Cos(beta) * Maths.Cos(dl), -1, 1));   // elongation from the sun
+        double i = Maths.Atan2(AuM * Maths.Sin(psi), dist - AuM * Maths.Cos(psi));    // the sun-moon-Earth angle
+        return new MoonPhase(i / Deg, (1 + Maths.Cos(i)) / 2, Maths.Sin(dl) > 0);
     }
 
     /// <summary>The moon's mean distance from the Earth's centre, m: <see cref="Light(double, double, double)"/> is
@@ -88,12 +88,12 @@ public static class Moon
     public static double PhaseLaw(double angleDeg)
     {
         double a = Math.Abs(angleDeg);
-        return Math.Pow(10, -0.4 * (0.026 * a + 4e-9 * a * a * a * a));
+        return Maths.Pow(10, -0.4 * (0.026 * a + 4e-9 * a * a * a * a));
     }
 
     /// <summary>The light left after the air at an elevation (its sine), relative to overhead: 0.2 magnitudes per air
     /// mass (<see cref="Earth.AirMass"/>), a clear night's visual extinction.</summary>
-    public static double Extinction(double sinElevation) => Math.Pow(10, -0.4 * 0.2 * (Earth.AirMass(sinElevation) - 1));
+    public static double Extinction(double sinElevation) => Maths.Pow(10, -0.4 * 0.2 * (Earth.AirMass(sinElevation) - 1));
 
     /// <summary>Geocentric ecliptic longitude and latitude (of date), radians, and distance, m, d days after J2000.0.</summary>
     static void Ecliptic(double d, out double lam, out double beta, out double dist)
@@ -107,11 +107,11 @@ public static class Moon
                 - 0.28 * Sin(318.3 + 6003.15 * T) - 0.17 * Sin(217.6 - 407332.21 * T)) * Deg;
         double hp = (0.9508 + 0.0518 * Cos(135.0 + 477198.87 * T) + 0.0095 * Cos(259.3 - 413335.36 * T)
                      + 0.0078 * Cos(235.7 + 890534.22 * T) + 0.0028 * Cos(269.9 + 954397.74 * T)) * Deg;
-        dist = EquatorialRadiusM / Math.Sin(hp);
+        dist = EquatorialRadiusM / Maths.Sin(hp);
     }
 
-    static double Sin(double deg) => Math.Sin(Sun.Mod360(deg) * Deg);
-    static double Cos(double deg) => Math.Cos(Sun.Mod360(deg) * Deg);
+    static double Sin(double deg) => Maths.Sin(Sun.Mod360(deg) * Deg);
+    static double Cos(double deg) => Maths.Cos(Sun.Mod360(deg) * Deg);
 }
 
 /// <summary>The moon's phase. <paramref name="AngleDeg"/>: the phase angle, sun-moon-Earth, degrees: 0 full, 180 new

@@ -541,7 +541,7 @@ public static class ShipClassCompiler
                 Add(points[k].X, points[k].Y);
             if (mount)
             {
-                double cs = Math.Cos(double.DegreesToRadians(x.RestDeg ?? 0)), sn = Math.Sin(double.DegreesToRadians(x.RestDeg ?? 0));
+                double cs = Maths.Cos(double.DegreesToRadians(x.RestDeg ?? 0)), sn = Maths.Sin(double.DegreesToRadians(x.RestDeg ?? 0));
                 foreach (var p in x.Local!.Body)
                     Add((x.X ?? 0) + p.X * cs - p.Y * sn, (x.Y ?? 0) + p.X * sn + p.Y * cs);
             }
@@ -1159,7 +1159,7 @@ public static class ShipClassCompiler
                 // its warheads at its tubes' muzzle ends (the tubes centred on the pivot), at rest; on the deck the mount stands on
                 var b = c.components[m.Component].Bounds;
                 double head = torpedoes[k].WarheadM, out_ = Math.Max(tt.BarrelLen / 2, head) - head / 2, rest = double.DegreesToRadians(m.RestDeg);
-                var axis = new P3(Math.Cos(rest), Math.Sin(rest), 0);
+                var axis = new P3(Maths.Cos(rest), Maths.Sin(rest), 0);
                 // the tubes' axis halfway up the mount (shipgen's height for a torpedo mount, half its radius)
                 var at = new P3(m.X + axis.X * out_, m.Y + axis.Y * out_, b.Base + Math.Clamp(tt.R / 4, 0.3, Math.Max(b.Top - b.Base, 0.3)));
                 launchers.Add(new LauncherRow

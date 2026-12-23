@@ -341,7 +341,7 @@ public static class Repairs
     {
         if (Math.Abs(speedMs) / Kn <= s.HullWorkKn)
             return;
-        double creep = 1 - Math.Pow(1 - s.HullWorkLoosen, dt / 600);
+        double creep = 1 - Maths.Pow(1 - s.HullWorkLoosen, dt / 600);
         int cells = k.HoleDoneM2.Length / ShipCondition.HoleClasses;
         for (int i = 0; i < cells; i++)
         {
@@ -447,7 +447,7 @@ public static class Repairs
 
     /// <summary>The heeling moment a list stands for, t·m (Δ·GM·tanφ, with her water in): what counterflooding must answer.</summary>
     static double Needed(ShipClass c, ShipCondition k, double heelDeg) =>
-        (c.Hydrostatics.DisplacementT + k.WaterT) * Math.Max(k.GmM, 0.1) * Math.Tan(double.DegreesToRadians(Math.Abs(heelDeg)));
+        (c.Hydrostatics.DisplacementT + k.WaterT) * Math.Max(k.GmM, 0.1) * Maths.Tan(double.DegreesToRadians(Math.Abs(heelDeg)));
 
     /// <summary>The tank to open: on a side (-1 port, +1 starboard) the one whose free room × lever comes nearest the moment
     /// needed (a longer lever among near equals), or at an end (-1 aft, +1 forward) the centreline one with the longest
@@ -468,7 +468,7 @@ public static class Repairs
                 var b = c.Cells[i].Box;
                 if (lever <= 0.5 || b.Y1 - b.Y0 > 0.25 * c.Beam)
                     continue;   // narrow wing tanks only: a wide one part full is free surface (the loll it would make)
-                score = -Math.Abs(Math.Log(room * lever / Math.Max(moment, 1))) + 0.01 * lever;
+                score = -Math.Abs(Maths.Log(room * lever / Math.Max(moment, 1))) + 0.01 * lever;
             }
             else
             {

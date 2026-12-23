@@ -106,8 +106,8 @@ public static class Leaks
             for (int i = 0; i < n[kind]; i++)
                 if (r.NextDouble() < p)
                 {
-                    double lo = Math.Log(s.ClosureMinCm2[kind]), hi = Math.Log(s.ClosureMaxCm2[kind]);
-                    fit += Math.Exp(lo + r.NextDouble() * (hi - lo)) * 1e-4;
+                    double lo = Maths.Log(s.ClosureMinCm2[kind]), hi = Maths.Log(s.ClosureMaxCm2[kind]);
+                    fit += Maths.Exp(lo + r.NextDouble() * (hi - lo)) * 1e-4;
                     if (kind == (int)Closure.DoorDogs)
                         k.JoinMarks[j] |= JoinMark.DoorJammed;
                 }
@@ -120,7 +120,7 @@ public static class Leaks
         if (seamM2 > 0 && k.JoinWork[j] == 0)
         {
             k.JoinWork[j] = 1;
-            k.JoinWorkAt[j] = -Math.Log(1 - r.NextDouble());
+            k.JoinWorkAt[j] = -Maths.Log(1 - r.NextDouble());
         }
         return fit;
     }

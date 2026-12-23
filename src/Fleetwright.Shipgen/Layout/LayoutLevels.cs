@@ -229,7 +229,7 @@ public sealed partial class Layout
                 {
                     if (Math.Abs(y - cy) < r)
                     {
-                        double h = Math.Sqrt(r * r - Math.Pow(y - cy, 2));
+                        double h = Math.Sqrt(r * r - Maths.Pow(y - cy, 2));
                         ivs.Add((cx - h, cx + h));
                     }
                 }

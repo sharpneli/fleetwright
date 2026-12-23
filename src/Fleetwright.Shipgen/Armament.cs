@@ -21,7 +21,7 @@ public static class Armament
     /// <summary>Axis-aligned box around a mount's barrels (as shown) trained to `bearing`.</summary>
     public static Footprint BarrelFootprint(TurretType t, double x, double y, double bearing)
     {
-        double c = Math.Cos(double.DegreesToRadians(bearing)), s = Math.Sin(double.DegreesToRadians(bearing));
+        double c = Maths.Cos(double.DegreesToRadians(bearing)), s = Maths.Sin(double.DegreesToRadians(bearing));
         // Geometry.Bounds of the barrels' points turned and moved, without the list
         bool first = true;
         double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
@@ -64,7 +64,7 @@ public static class Armament
     {
         double a = double.DegreesToRadians(bearing);
         double hl = t.BarrelLen / 2 + 0.2, hw = ((t.Barrels - 1) * t.Spacing + t.BarrelW) / 2 + 0.2;
-        double ex = Math.Abs(hl * Math.Cos(a)) + Math.Abs(hw * Math.Sin(a)), ey = Math.Abs(hl * Math.Sin(a)) + Math.Abs(hw * Math.Cos(a));
+        double ex = Math.Abs(hl * Maths.Cos(a)) + Math.Abs(hw * Maths.Sin(a)), ey = Math.Abs(hl * Maths.Sin(a)) + Math.Abs(hw * Maths.Cos(a));
         return Footprint.Rect(x - ex, y - ey, x + ex, y + ey);
     }
 

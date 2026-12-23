@@ -28,7 +28,7 @@ public sealed class Shore
     const double MaxQueryAngle = 0.15;          // ~950 km: the most a query searches round a point
     const double Chunk = 0.001;                 // ~6.4 km: the exact tests' piece of a track
     const double SagM = 1;                      // a rhumb line's chords stay this close to it
-    static readonly double FaceReach = Math.Acos(1 / Math.Sqrt(3)) + 1e-9;   // a face's corners from its centre
+    static readonly double FaceReach = Maths.Acos(1 / Math.Sqrt(3)) + 1e-9;   // a face's corners from its centre
 
     public Land Land { get; }
 
@@ -433,12 +433,12 @@ public sealed class Shore
         var a = from.Normalized();
         if (IsLand(a))
             return 0;
-        double r = clearanceM / Earth.Radius, sinC = Math.Abs(Math.Sin(courseDeg * Math.PI / 180));
+        double r = clearanceM / Earth.Radius, sinC = Math.Abs(Maths.Sin(courseDeg * Math.PI / 180));
         double s = 0;
         while (s <= lengthM)
         {
             Earth.Rhumb(a, courseDeg, s, out var x, out _);
-            if (Math.Abs(x.Z) > Math.Sin(89 * Math.PI / 180))
+            if (Math.Abs(x.Z) > Maths.Sin(89 * Math.PI / 180))
                 break;
             short v = cells[CellOf(x, out _, out _, out _)];
             if (v < 0)
@@ -475,7 +475,7 @@ public sealed class Shore
         double s = 0;
         while (s <= length)
         {
-            var x = a * Math.Cos(s) + t * Math.Sin(s);
+            var x = a * Maths.Cos(s) + t * Maths.Sin(s);
             short v = cells[CellOf(x, out _, out _, out _)];
             if (v < 0)
                 return s;   // only from a start on land: a step never crosses a coast
@@ -500,7 +500,7 @@ public sealed class Shore
     double ChunkContact(Vec3d a, Vec3d t, double s0, double s1, double r)
     {
         double mid = (s0 + s1) / 2, best = double.PositiveInfinity;
-        var walk = new SlotWalk(this, a * Math.Cos(mid) + t * Math.Sin(mid), (s1 - s0) / 2 + r);
+        var walk = new SlotWalk(this, a * Maths.Cos(mid) + t * Maths.Sin(mid), (s1 - s0) / 2 + r);
         var trackNormal = Vec3d.Cross(a, t);
         while (walk.MoveNext())
             for (int e = segStart[walk.Slot]; e < segStart[walk.Slot + 1]; e++)
@@ -533,11 +533,11 @@ public sealed class Shore
         if (!HalfTurn(a, t, Vec3d.Cross(n, A), mid, ref lo, ref hi) || !HalfTurn(a, t, Vec3d.Cross(B, n), mid, ref lo, ref hi))
             return best;
         // and within the band |x·n| <= sin r, about the zeros of x·n
-        double sr = Math.Sin(r);
+        double sr = Maths.Sin(r);
         var (m, phi) = Sinusoid(a, t, n);
         if (m <= sr)
             return Math.Min(best, lo);
-        double half = Math.Asin(sr / m), z = phi + Math.PI / 2;
+        double half = Maths.Asin(sr / m), z = phi + Math.PI / 2;
         z += Math.PI * Math.Round((mid - z) / Math.PI);
         for (int k = -1; k <= 1; k++)
         {
@@ -554,11 +554,11 @@ public sealed class Shore
     {
         double d = Vec3d.Dot(trackNormal, A);
         double m = Math.Sqrt(Math.Max(0, 1 - d * d));
-        double sh = Math.Sin(r / 2), gap = 2 * sh * sh - d * d / (1 + m);   // m - cos r
+        double sh = Maths.Sin(r / 2), gap = 2 * sh * sh - d * d / (1 + m);   // m - cos r
         if (gap < 0 || m == 0)
             return;
-        double half = 2 * Math.Asin(Math.Min(1, Math.Sqrt(gap / m / 2)));
-        double phi = Math.Atan2(Vec3d.Dot(t, A), Vec3d.Dot(a, A));
+        double half = 2 * Maths.Asin(Math.Min(1, Math.Sqrt(gap / m / 2)));
+        double phi = Maths.Atan2(Vec3d.Dot(t, A), Vec3d.Dot(a, A));
         phi += 2 * Math.PI * Math.Round((mid - phi) / (2 * Math.PI));
         double from = Math.Max(s0, phi - half), to = Math.Min(s1, phi + half);
         if (from <= to && from < best)
@@ -581,7 +581,7 @@ public sealed class Shore
     static (double M, double Phi) Sinusoid(Vec3d a, Vec3d t, Vec3d w)
     {
         double ca = Vec3d.Dot(a, w), ct = Vec3d.Dot(t, w);
-        return (Math.Sqrt(ca * ca + ct * ct), Math.Atan2(ct, ca));
+        return (Math.Sqrt(ca * ca + ct * ct), Maths.Atan2(ct, ca));
     }
 
     /// <summary>The angle from q to the arc A-B, and its nearest point; a cheap early out when it can't beat best.</summary>
@@ -594,13 +594,13 @@ public sealed class Shore
         {
             var n = nab / len;
             double s = Vec3d.Dot(q, n);
-            if (Math.Abs(s) >= Math.Sin(best))
+            if (Math.Abs(s) >= Maths.Sin(best))
                 return double.PositiveInfinity;   // the whole circle is no nearer
             var f = q - n * s;
             if (f.LengthSquared > 1e-30 && Land.OnArc(A, B, n, f))
             {
                 foot = f.Normalized();
-                return Math.Asin(Math.Abs(s));
+                return Maths.Asin(Math.Abs(s));
             }
         }
         double da = Earth.Angle(q, A), db = Earth.Angle(q, B);
@@ -625,7 +625,7 @@ public sealed class Shore
             this.shore = shore;
             this.q = q;
             this.theta = Math.Min(theta, MaxQueryAngle);
-            reach = Math.Cos(FaceReach + this.theta);
+            reach = Maths.Cos(FaceReach + this.theta);
             face = -1;
             j = j1 = k = end = 0;
         }
@@ -659,7 +659,7 @@ public sealed class Shore
                 if (d < reach)
                     continue;
                 var (x, y) = CubeSphere.Project(q, face);
-                double c = Math.Cos(Math.Acos(Math.Min(1, d)) + theta);
+                double c = Maths.Cos(Maths.Acos(Math.Min(1, d)) + theta);
                 double r = theta / (c * c) * 1.001 + 1e-12;
                 if (x + r < -1 || x - r > 1 || y + r < -1 || y - r > 1)
                     continue;

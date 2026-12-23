@@ -48,7 +48,7 @@ public static class Ballistics
     public static (double Rho, double A) Air(double z)
     {
         z = Math.Max(z, 0.0);
-        return (1.225 * Math.Exp(-z / 9000.0), 340.3 - 0.0041 * Math.Min(z, 11000.0));
+        return (1.225 * Maths.Exp(-z / 9000.0), 340.3 - 0.0041 * Math.Min(z, 11000.0));
     }
 
     /// <summary>A flight's state in its plane: position and velocity, and the Coriolis term's integrals (C, W, K).</summary>
@@ -58,7 +58,7 @@ public static class Ballistics
     }
 
     /// <summary>The drag constant k (a = -k ρ Cd v v⃗): ½ A i / m.</summary>
-    public static double DragK(in BallisticKey key) => 0.5 * Math.PI * Math.Pow(key.CalibreMm / 1000, 2) / 4 * key.FormFactor / key.MassKg;
+    public static double DragK(in BallisticKey key) => 0.5 * Math.PI * Maths.Pow(key.CalibreMm / 1000, 2) / 4 * key.FormFactor / key.MassKg;
 
     /// <summary>The state's rate of change.</summary>
     static State Rate(in State s, double k)
@@ -67,7 +67,7 @@ public static class Ballistics
         double cx = s.X, cy = s.Y + R, r = Math.Sqrt(cx * cx + cy * cy);
         double v = Math.Sqrt(s.Vx * s.Vx + s.Vy * s.Vy);
         var (rho, a) = Air(r - R);
-        double d = k * rho * Cd(v / a) * v, g = G * R * R / (r * r * r), e = Math.Exp(s.C), ie = 1 / e;
+        double d = k * rho * Cd(v / a) * v, g = G * R * R / (r * r * r), e = Maths.Exp(s.C), ie = 1 / e;
         return new State
         {
             X = s.Vx, Y = s.Vy, Vx = -d * s.Vx - g * cx, Vy = -d * s.Vy - g * cy,
@@ -96,14 +96,14 @@ public static class Ballistics
     public static State Start(double elevationDeg, double speedMs)
     {
         double e = double.DegreesToRadians(elevationDeg);
-        return new State { Vx = speedMs * Math.Cos(e), Vy = speedMs * Math.Sin(e) };
+        return new State { Vx = speedMs * Maths.Cos(e), Vy = speedMs * Maths.Sin(e) };
     }
 
     /// <summary>A state's arc along the sea from the muzzle (m), its height over the sea, and their rates.</summary>
     public static (double S, double H, double SDot, double HDot) Polar(in State s)
     {
         double R = Earth.Radius, cx = s.X, cy = s.Y + R, r2 = cx * cx + cy * cy, r = Math.Sqrt(r2);
-        return (R * Math.Atan2(cx, cy), r - R, R * (cy * s.Vx - cx * s.Vy) / r2, (cx * s.Vx + cy * s.Vy) / r);
+        return (R * Maths.Atan2(cx, cy), r - R, R * (cy * s.Vx - cx * s.Vy) / r2, (cx * s.Vx + cy * s.Vy) / r);
     }
 }
 
@@ -179,7 +179,7 @@ public sealed class BallisticTable
                 if (n % per == 0)
                 {
                     var (s, h, sd, hd) = Ballistics.Polar(st);
-                    double ie = Math.Exp(-st.C);
+                    double ie = Maths.Exp(-st.C);
                     samples.AddRange([s, h, sd, hd, st.Kx, st.Ky, ie * st.Wx, ie * st.Wy]);
                     if (h < -Below || samples.Count / Fields > 4000)
                         break;
@@ -193,7 +193,7 @@ public sealed class BallisticTable
     }
 
     /// <summary>The air's density, as a fraction of the standard, for a muzzle h0 over the sea.</summary>
-    public static double DensityAt(double h0) => Math.Exp(-h0 / 9000);
+    public static double DensityAt(double h0) => Maths.Exp(-h0 / 9000);
 
     /// <summary>Where a flight is at t seconds. speed: its muzzle velocity as a fraction of the shell's own; density: the
     /// air's as a fraction of the standard (<see cref="DensityAt"/>).</summary>
@@ -257,7 +257,7 @@ public sealed class BallisticTable
         var up = muzzle.Normalized();
         double h0 = muzzle.Length - Earth.Radius;
         var p = At(elevationDeg, speed, DensityAt(h0), t);
-        double th = p.S / Earth.Radius, c = Math.Cos(th), sn = Math.Sin(th), r = Earth.Radius + h0 + p.H;
+        double th = p.S / Earth.Radius, c = Maths.Cos(th), sn = Maths.Sin(th), r = Earth.Radius + h0 + p.H;
         var radial = up * c + forward * sn;
         var along = forward * c - up * sn;
         velocity = radial * p.HDot + along * (p.SDot * r / Earth.Radius) + Coriolis(forward, up, p.KxDot, p.KyDot);
@@ -377,7 +377,7 @@ public sealed class BallisticTable
                     var pt = Point(tf);
                     double along = pt.SDot * (Earth.Radius + h0 + pt.H) / Earth.Radius;
                     (f[at], f[at + 1], f[at + 2], f[at + 3]) =
-                        (pt.S, tf, double.RadiansToDegrees(Math.Atan2(-pt.HDot, along)), Math.Sqrt(along * along + pt.HDot * pt.HDot));
+                        (pt.S, tf, double.RadiansToDegrees(Maths.Atan2(-pt.HDot, along)), Math.Sqrt(along * along + pt.HDot * pt.HDot));
                 }
         });
         return f;
@@ -534,7 +534,7 @@ public sealed class RangeTable
                     // down to the sea between the two: a straight line between them
                     double u = (hh0 + h0) / (hh0 - h1);
                     double sd = sd0 + (sd1 - sd0) * u, hd = hd0 + (hd1 - hd0) * u;
-                    landed[i] = (s0 + (s1 - s0) * u, double.RadiansToDegrees(Math.Atan2(-hd, sd)), Math.Sqrt(sd * sd + hd * hd));
+                    landed[i] = (s0 + (s1 - s0) * u, double.RadiansToDegrees(Maths.Atan2(-hd, sd)), Math.Sqrt(sd * sd + hd * hd));
                     break;
                 }
                 (st, s0, hh0, sd0, hd0) = (next, s1, h1, sd1, hd1);

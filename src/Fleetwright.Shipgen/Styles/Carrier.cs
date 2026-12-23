@@ -38,7 +38,7 @@ public sealed class CarrierStyle : Style
         return av.Hangar == "closed" && av.FlightDeck != "none";
     }
 
-    static double SpotM2(AviationSpec av) => SpotK * Math.Pow(av.AircraftT, 2.0 / 3);
+    static double SpotM2(AviationSpec av) => SpotK * Maths.Pow(av.AircraftT, 2.0 / 3);
 
     /// <summary>Flight deck and hangar geometry, from the design alone (so navarch and the layout agree).</summary>
     public sealed record DeckPlanData(string Kind, double FdH, (double X0, double X1, double Hhw) Hangar, double HangarArea, double FdArea,
@@ -69,7 +69,7 @@ public sealed class CarrierStyle : Style
         if (kind == "angled")
         {
             double th = double.DegreesToRadians(AngleDeg);
-            double c = Math.Cos(th), s = Math.Sin(th);
+            double c = Maths.Cos(th), s = Maths.Sin(th);
             double wl = 1.4 * hw;
             var p0 = new Pt(x0, 0.1 * hw);
             double ll = 0.62 * (x1 - x0);
@@ -204,7 +204,7 @@ public sealed class CarrierStyle : Style
     public override List<Weight> RoughPayload(Design design, double D)
     {
         double L = design.HullLength;
-        return [new Weight("Island", "superstructure", 0.006 * Math.Pow(L, 2), zRel: ZRel.Deck(DeckPlan(design).FdH + 4))];
+        return [new Weight("Island", "superstructure", 0.006 * Maths.Pow(L, 2), zRel: ZRel.Deck(DeckPlan(design).FdH + 4))];
     }
 
     public override (double Area, double X, double Z) WeatherDeck(Design design, double L, double B)
@@ -408,7 +408,7 @@ public sealed class CarrierStyle : Style
             double f = Math.Min(0.12, 0.03 * (k - 4));
             Layout.AddBlock(lay, blocks, $"Island tower {k}", fwd0 + (0.4 + f) * (ix1 - fwd0),
                 Math.Max(fwd0 + (0.4 + f) * (ix1 - fwd0) + 3.0, ix1 - (0.25 + f) * (ix1 - fwd0)),
-                Math.Max(3.0, 0.45 * wi * Math.Pow(0.9, k - 4)), k, 0.2 * wi, 0.2 * wi, y: yi, z0: fdH, role: "island");
+                Math.Max(3.0, 0.45 * wi * Maths.Pow(0.9, k - 4)), k, 0.2 * wi, 0.2 * wi, y: yi, z0: fdH, role: "island");
         }
         double funTop = fdH + Layout.LevelH * Math.Min(topLevel, 4) + 3.0;
         for (int i = 0; i < nfun; i++)
@@ -547,7 +547,7 @@ public sealed class CarrierStyle : Style
         long nTower = Layout.TowerLevels(design, 3);
         for (long k = 4; k <= nTower; k++)
         {
-            double f = Math.Min(0.12, 0.03 * (k - 4)), tw = Math.Max(3.0, 0.5 * wb * Math.Pow(0.9, k - 4));
+            double f = Math.Min(0.12, 0.03 * (k - 4)), tw = Math.Max(3.0, 0.5 * wb * Maths.Pow(0.9, k - 4));
             Layout.AddBlock(lay, blocks, $"Tower {k}", bx0 + (0.45 + f) * lb, Math.Max(bx0 + (0.45 + f) * lb + 3.0, bx1 - (0.15 + f) * lb), tw, k,
                 0.5 * tw, 0.5 * tw, role: "bridge");
         }

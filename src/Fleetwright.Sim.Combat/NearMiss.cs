@@ -30,7 +30,7 @@ public static class NearMiss
     public static double ReachM(in ShellTypeRow shell, SimSettings s)
     {
         double w = Math.Max(shell.FillerKg * shell.FillerRe, 0);
-        return w > 0 ? Math.Max(s.NearMissSplinterK * Math.Cbrt(w), s.NearMissShockK * Math.Sqrt(w)) : 0;
+        return w > 0 ? Math.Max(s.NearMissSplinterK * Maths.Cbrt(w), s.NearMissShockK * Math.Sqrt(w)) : 0;
     }
 
     /// <summary>Where a shell that met the sea at v, falling at fallDeg, bursts (15 §1.2): how far along its run under the
@@ -100,8 +100,8 @@ public static class NearMiss
         double sinA = Math.Max(0, dz / rr);
         double iz = at.Z - (2 * surfaceZ - burst.Z), ri = Math.Sqrt(dx * dx + dy * dy + iz * iz);
         double dt = Math.Max(ri - rr, 0) / SoundMs;
-        double rFt = rr / Ft, cube = Math.Cbrt(wLb), theta = 6.0e-5 * cube * Math.Pow(rFt / cube, 0.18);
-        return Math.Sqrt(wLb) / rFt * (1 + sinA) / 2 * Math.Sqrt(1 - Math.Exp(-2 * dt / theta));
+        double rFt = rr / Ft, cube = Maths.Cbrt(wLb), theta = 6.0e-5 * cube * Maths.Pow(rFt / cube, 0.18);
+        return Math.Sqrt(wLb) / rFt * (1 + sinA) / 2 * Math.Sqrt(1 - Maths.Exp(-2 * dt / theta));
     }
 
     /// <summary>A space's wetted outside face (0 port side, 1 starboard, 3 bottom): its point nearest p (on the side, at
@@ -326,10 +326,10 @@ public static class NearMiss
         double rw = r0 * d0 / s.LeakWeepD, disc = Math.PI * (rw * rw - r0 * r0);
         if (!(disc > 1e-6))
             return 0;
-        double sum = 0, k = Math.Pow(rw / r0, 1.0 / Rings);
+        double sum = 0, k = Maths.Pow(rw / r0, 1.0 / Rings);
         for (int i = 0; i < Rings; i++)
         {
-            double ra = r0 * Math.Pow(k, i), rb = ra * k;
+            double ra = r0 * Maths.Pow(k, i), rb = ra * k;
             sum += Blast.LeakRatio(d0 * r0 / Math.Sqrt(ra * rb), joint, s) * Math.PI * (rb * rb - ra * ra);
         }
         return sum * Math.Min(1, areaM2 / disc);

@@ -10,5 +10,5 @@ public static class ShipSize
 
     /// <summary>A ship's place between the small (0) and the large (1); 1 when the displacement isn't known.</summary>
     public static double Of(double displacementT) =>
-        displacementT > 0 ? Math.Clamp(Math.Log(displacementT / SmallT) / Math.Log(LargeT / SmallT), 0, 1) : 1;
+        displacementT > 0 ? Math.Clamp(Maths.Log(displacementT / SmallT) / Maths.Log(LargeT / SmallT), 0, 1) : 1;
 }

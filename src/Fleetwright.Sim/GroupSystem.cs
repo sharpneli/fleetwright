@@ -637,7 +637,7 @@ public sealed class GroupSystem : IWorldSystem
             case Formation.EchelonPort: return (i * spacing * Diag, -i * spacing * Diag);
             case Formation.Bearing:
                 double r = bearingDeg * Math.PI / 180;
-                return (-i * spacing * Math.Cos(r), i * spacing * Math.Sin(r));
+                return (-i * spacing * Maths.Cos(r), i * spacing * Maths.Sin(r));
             default: throw new ArgumentOutOfRangeException(nameof(f));
         }
     }
@@ -862,7 +862,7 @@ public sealed class GroupSystem : IWorldSystem
     void Turn(Group g, double deg)
     {
         double b = Wrap360(g.LineBearingDeg - deg);
-        if (Math.Cos(b * Math.PI / 180) > 1e-9)
+        if (Maths.Cos(b * Math.PI / 180) > 1e-9)
         {
             g.Reverse();
             b = Wrap360(b + 180);

@@ -10,7 +10,7 @@ public readonly record struct RollState(double AmplitudeRad, double RateSigmaRad
 {
     /// <summary>The roll rate as she passes upright on one roll, rad/s: Rayleigh about <see cref="RateSigmaRadS"/> (a
     /// narrow-band roll's rate at its zero crossings), drawn from the caller's stream.</summary>
-    public double RateAtLevel(ref RandomStream r) => RateSigmaRadS * Math.Sqrt(-2 * Math.Log(1 - r.NextDouble()));
+    public double RateAtLevel(ref RandomStream r) => RateSigmaRadS * Math.Sqrt(-2 * Maths.Log(1 - r.NextDouble()));
 }
 
 /// <summary>What the sea's motion against her needs of a hull (docs/battle/error-sources.md ES4): her waterline length
@@ -60,12 +60,12 @@ public sealed class RollSea
     public RollSea(SeaSpectrum spectrum)
     {
         HsM = spectrum.HsTarget;
-        double dt = 2 * Math.PI / Directions, ratio = Math.Pow(WHigh / WLow, 1.0 / Frequencies);
+        double dt = 2 * Math.PI / Directions, ratio = Maths.Pow(WHigh / WLow, 1.0 / Frequencies);
         for (int j = 0; j < Directions; j++)
-            (cos[j], sin[j]) = (Math.Cos(j * dt), Math.Sin(j * dt));
+            (cos[j], sin[j]) = (Maths.Cos(j * dt), Maths.Sin(j * dt));
         for (int i = 0; i < Frequencies; i++)
         {
-            double lo = WLow * Math.Pow(ratio, i), hi = lo * ratio, wi = Math.Sqrt(lo * hi), k = wi * wi / SeaSpectrum.G;
+            double lo = WLow * Maths.Pow(ratio, i), hi = lo * ratio, wi = Math.Sqrt(lo * hi), k = wi * wi / SeaSpectrum.G;
             w[i] = wi;
             for (int j = 0; j < Directions; j++)
                 slope[i * Directions + j] = k * k * spectrum.S(wi, j * dt) * (hi - lo) * dt;
@@ -91,7 +91,7 @@ public sealed class RollSea
     /// tilts them sideways.</summary>
     public (double Along, double Across) SlopeRms(double towardDeg)
     {
-        double a = double.DegreesToRadians(90 - towardDeg), c = Math.Cos(a), sn = Math.Sin(a);
+        double a = double.DegreesToRadians(90 - towardDeg), c = Maths.Cos(a), sn = Maths.Sin(a);
         double along = slopeXx * c * c + slopeYy * sn * sn + 2 * slopeXy * c * sn;
         double across = slopeXx * sn * sn + slopeYy * c * c - 2 * slopeXy * c * sn;
         return (Math.Sqrt(Math.Max(along, 0)), Math.Sqrt(Math.Max(across, 0)));
@@ -134,7 +134,7 @@ public sealed class RollSea
         double wnR = hull.RollPeriodS > 0 && !double.IsInfinity(hull.RollPeriodS) ? 2 * Math.PI / hull.RollPeriodS : 0;
         // the waves' travel against her heading: cos β along her (1 a following sea), sin β across (> 0 toward port)
         Span<Vector256<double>> along = stackalloc Vector256<double>[half / 4], across = stackalloc Vector256<double>[half / 4];
-        Toward(wcos, wsin, Math.Cos(psi), Math.Sin(psi), along, across);
+        Toward(wcos, wsin, Maths.Cos(psi), Maths.Sin(psi), along, across);
         Span<Vector256<double>> sum0 = stackalloc Vector256<double>[x.Length], sum2 = stackalloc Vector256<double>[x.Length];
         sum0.Clear();
         sum2.Clear();
@@ -253,7 +253,7 @@ public sealed class RollSea
     {
         if (!(m0 > 0))
             return z <= 0 ? double.PositiveInfinity : 0;
-        return z <= 0 ? double.PositiveInfinity : Math.Sqrt(m2 / m0) / (2 * Math.PI) * Math.Exp(-z * z / (2 * m0));
+        return z <= 0 ? double.PositiveInfinity : Math.Sqrt(m2 / m0) / (2 * Math.PI) * Maths.Exp(-z * z / (2 * m0));
     }
 
     /// <summary>A ship's pitch at a heading (degrees true) and speed (m/s through the water), with her waterline length,
@@ -297,7 +297,7 @@ public sealed class RollSea
         double psi = double.DegreesToRadians(90 - headingDeg), perWn = naturalPeriodS / (2 * Math.PI), z2 = 4 * damping * damping, e2 = excitation * excitation;
         double halfLength = 0.5 * lengthM, halfBeam = 0.5 * Math.Max(beamM, 0);
         Span<Vector256<double>> along = stackalloc Vector256<double>[half / 4], across = stackalloc Vector256<double>[half / 4];
-        Toward(cos, sin, Math.Cos(psi), Math.Sin(psi), along, across);
+        Toward(cos, sin, Maths.Cos(psi), Maths.Sin(psi), along, across);
         Vector256<double> m0 = default, m2 = default;
         for (int i = 0; i < Frequencies; i++)
         {

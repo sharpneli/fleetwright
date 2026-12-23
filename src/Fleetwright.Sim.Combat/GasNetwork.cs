@@ -432,7 +432,7 @@ public sealed partial class GasNetwork
             double tear = s.PanelTearM;
             // P·min(k, π·t/T) as a lag; a plain plate's rise is the panel's own, its lag the step's (Run), so only one with liquid
             // behind it pays for its own
-            Felt += (Math.Max(load, 0) - Felt) * (heavy <= 1 ? plainLag : 1 - Math.Exp(-dt * Math.PI / (s.PanelMs / 1000 * Math.Sqrt(heavy))));
+            Felt += (Math.Max(load, 0) - Felt) * (heavy <= 1 ? plainLag : 1 - Maths.Exp(-dt * Math.PI / (s.PanelMs / 1000 * Math.Sqrt(heavy))));
             Peak = Math.Max(Peak, Felt);
             d = Blast.RuptureD * Felt / rupture;
             double was = Delta, yield = tear / Blast.RuptureD;   // under D 1 it springs back, and sweeps nothing the gas would feel
@@ -841,7 +841,7 @@ public sealed partial class GasNetwork
     {
         (k, s) = (cond, settings);
         double gm = Gm;
-        chokeK = Math.Sqrt(gm) * Math.Pow(2 / (gm + 1), (gm + 1) / (2 * (gm - 1)));
+        chokeK = Math.Sqrt(gm) * Maths.Pow(2 / (gm + 1), (gm + 1) / (2 * (gm - 1)));
         id++;
         (n, links, nStows, burned, fastKg, time, peakSource) = (0, 0, 0, 0, 0, 0, 0);
         res = new GasResult { FirstS = double.NaN, HullS = double.NaN, VentS = double.NaN };
@@ -1234,8 +1234,8 @@ public sealed partial class GasNetwork
         {
             double t0 = time, want = stepDt, dt = Math.Min(want, untilS - time);
             bool clipped = dt < want;
-            lag = 1 - Math.Exp(-dt * Math.PI * 1000 / Math.Max(s.PanelMs, 1e-3));   // a panel's response: P·min(k, π·t/T) as a lag
-            plainLag = 1 - Math.Exp(-dt * Math.PI / (s.PanelMs / 1000));   // a plain plate's in Boundary.Take, as it reckons it
+            lag = 1 - Maths.Exp(-dt * Math.PI * 1000 / Math.Max(s.PanelMs, 1e-3));   // a panel's response: P·min(k, π·t/T) as a lag
+            plainLag = 1 - Maths.Exp(-dt * Math.PI / (s.PanelMs / 1000));   // a plain plate's in Boundary.Take, as it reckons it
             for (int a = 0; a < n; a++)
                 pStart[region[a]] = p[region[a]];   // the step's control compares end with end
             // half the step's gas before its flows and half after, so what the boundaries feel is the middle of the step: else a long
@@ -1379,7 +1379,7 @@ public sealed partial class GasNetwork
             SpreadFlame(st, dt);
         }
         // the energy within about the hull's period (07 §3.1; her two-node period, research 13 §4.2): what comes slower doesn't whip her
-        double fade = Math.Exp(-dt / period);
+        double fade = Maths.Exp(-dt / period);
         (whipKg, whipJ) = (whipKg * fade + madeKg, whipJ * fade + released);
         whipPeak = Math.Max(whipPeak, whipKg * whipJ);
         whipSince = Math.Max(whipSince, whipKg * whipJ);
@@ -1396,7 +1396,7 @@ public sealed partial class GasNetwork
             double shape = st.Pr.Form switch
             {
                 PropellantForm.Cord => Math.Sqrt(1 - st.Z[i]),
-                PropellantForm.Grain => Math.Pow(1 - st.Z[i], 2.0 / 3),
+                PropellantForm.Grain => Maths.Pow(1 - st.Z[i], 2.0 / 3),
                 _ => 1,
             };
             double kg = Math.Min(st.Pr.DensityKgM3 * st.Cnt[i] * st.Ck * st.Pr.SurfaceM2Kg * shape * rate, st.Cnt[i] * st.Ck * (1 - st.Z[i]) / dt);
@@ -1414,7 +1414,7 @@ public sealed partial class GasNetwork
         double openDry = st.Open * (1 - st.Flooded), casedDry = st.Cased * (1 - st.Flooded), d = 0;
         if (openDry - st.LitOpen > 0)
         {
-            double dOpen = (openDry - st.LitOpen) * (1 - Math.Exp(-dt / s.MagazineBagSpreadS));
+            double dOpen = (openDry - st.LitOpen) * (1 - Maths.Exp(-dt / s.MagazineBagSpreadS));
             (st.LitOpen, d) = (st.LitOpen + dOpen, d + dOpen);
         }
         if (casedDry - st.LitCased > 0 && st.Burning > 0)
@@ -1422,7 +1422,7 @@ public sealed partial class GasNetwork
             // a branching process: what's burning lights its neighbours at a rate, so it grows as an exponential over the step,
             // whatever the step's length (Euler here under-read the race at any step the pressures allow)
             double growth = st.Pkg / st.TBurn * (casedDry - st.LitCased) / Math.Max(casedDry, 1);
-            double dCased = Math.Min(casedDry - st.LitCased, st.Burning * (Math.Exp(Math.Min(growth * dt, 20)) - 1));
+            double dCased = Math.Min(casedDry - st.LitCased, st.Burning * (Maths.Exp(Math.Min(growth * dt, 20)) - 1));
             (st.LitCased, d) = (st.LitCased + dCased, d + dCased);
         }
         if (!(d > 0))
@@ -1744,7 +1744,7 @@ public sealed partial class GasNetwork
         double vu = v[up], share = down >= 0 ? v[down] / (vu + v[down]) : 1;
         double level = diff * vu * share / (gm * r);          // the kg that would level them, carrying this enthalpy
         double x = mdot * dt / Math.Max(level, 1e-12);
-        double moved = level * (x < 1e-3 ? x : 1 - Math.Exp(-x));
+        double moved = level * (x < 1e-3 ? x : 1 - Maths.Exp(-x));
         moved = Math.Min(moved, 0.9 * m[up]);
         double energy = moved * gm / (gm - 1) * r;
         m[up] -= moved;

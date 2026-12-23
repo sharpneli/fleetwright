@@ -335,7 +335,7 @@ public sealed class Sightings
         for (int r = 0; r <= rings; r++)
         {
             // once the nearest wanted are found closer than this ring can hold, stop
-            if (found == want && nearD[found - 1] <= Math.Pow(Math.Max(r - 1, 0) * cell, 2))
+            if (found == want && nearD[found - 1] <= Maths.Pow(Math.Max(r - 1, 0) * cell, 2))
                 break;   // (nearD holds squared distances until the end)
             for (int dy = -r; dy <= r; dy++)
             {
@@ -801,7 +801,7 @@ public sealed class Sightings
         double d = Math.Max(Earth.Distance(os.Position, ts.Position), 100), brg = Earth.Bearing(os.Position, ts.Position);
         double k = ci >= 0 ? Math.Sqrt(Math.Max(settings.SightSmokeRangeS * 1000 / Math.Max(now - pic[ci].SeenMs, 1), 1)) : 1;
         double sr0 = settings.SightSmokeRangeShare * d;
-        double sb0 = Math.Sqrt(Math.Pow(SightModel.BearingSigmaRad(eye), 2) + Math.Pow(settings.SightSmokeBearingShare * acrossM / d, 2));
+        double sb0 = Math.Sqrt(Maths.Pow(SightModel.BearingSigmaRad(eye), 2) + Maths.Pow(settings.SightSmokeBearingShare * acrossM / d, 2));
         double mr = Math.Max(d + sr0 * Gauss(ref r), 100), mb = brg + sb0 * Gauss(ref r) * 180 / Math.PI;
         var (z, r11, r12, r22) = Track.Reading(os.Position, mr, mb, k * sr0, k * sb0);
         if (ci < 0)
@@ -855,7 +855,7 @@ public sealed class Sightings
             double cse = ts.HeadingDeg + settings.SightCourseSigmaDeg * Gauss(ref r);
             double spd = Math.Max(Math.Abs(ts.Speed) + settings.SightSpeedSigmaMs * Gauss(ref r), 0);
             nc.Velocity = Earth.Forward(z, cse) * spd;
-            double sv = settings.SightSpeedSigmaMs * settings.SightSpeedSigmaMs + Math.Pow(spd * settings.SightCourseSigmaDeg * Math.PI / 180, 2);
+            double sv = settings.SightSpeedSigmaMs * settings.SightSpeedSigmaMs + Maths.Pow(spd * settings.SightCourseSigmaDeg * Math.PI / 180, 2);
             nc.P = new Cov4 { Ee = r11, En = r12, Nn = r22, VeVe = sv, VnVn = sv };
             nc.EstMs = now;
         }
@@ -990,7 +990,7 @@ public sealed class Sightings
         if (typed && c.SizeT > 0)
             sigma = Math.Min(sigma, c.SizeSigma);
         double z = sizeStream.Derive((ulong)by << 32 ^ (uint)ts.Entity).NextGaussian();
-        (c.SizeT, c.SizeSigma, c.Armed) = (cls.Motion.FullDisplacementT * Math.Exp(z * sigma), sigma, !ShipTypes.IsMerchant(cls));
+        (c.SizeT, c.SizeSigma, c.Armed) = (cls.Motion.FullDisplacementT * Maths.Exp(z * sigma), sigma, !ShipTypes.IsMerchant(cls));
     }
 
     /// <summary>The margin whose a ship is made out at under a sky (cd/m²): the type's by day, the class's in the dark,
@@ -998,7 +998,7 @@ public sealed class Sightings
     double SideMargin(double skyCdM2)
     {
         double day = settings.SightColoursCdM2[0], dark = settings.SightColoursCdM2[1];
-        double t = Math.Clamp(Math.Log(day / Math.Max(skyCdM2, 1e-12)) / Math.Log(day / dark), 0, 1);
+        double t = Math.Clamp(Maths.Log(day / Math.Max(skyCdM2, 1e-12)) / Maths.Log(day / dark), 0, 1);
         return settings.SightTypeMargin + t * (settings.SightClassMargin - settings.SightTypeMargin);
     }
 
@@ -1053,7 +1053,7 @@ public sealed class Sightings
     static double Gauss(ref RandomStream r)
     {
         double u1 = Math.Max(r.NextDouble(), 1e-300), u2 = r.NextDouble();
-        return Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
+        return Math.Sqrt(-2 * Maths.Log(u1)) * Maths.Cos(2 * Math.PI * u2);
     }
 
     static double Angle(double d) => d - 360 * Math.Round(d / 360);

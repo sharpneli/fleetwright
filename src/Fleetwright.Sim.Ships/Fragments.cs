@@ -70,11 +70,11 @@ public sealed class Fragments : IEquatable<Fragments>
         if (metalKg <= 0 || chargeKg <= 0)
             return 0;
         double mu = metalKg / chargeKg;
-        return gurneyMs / Math.Sqrt((Math.Pow(1 + 2 * mu, 3) + 1) / (6 * (1 + mu)) + mu);
+        return gurneyMs / Math.Sqrt((Maths.Pow(1 + 2 * mu, 3) + 1) / (6 * (1 + mu)) + mu);
     }
 
     /// <summary>A fragment's speed after R m through the air.</summary>
-    public static double Speed(double v0, double massKg, double rM) => v0 * Math.Exp(-rM / (DragL1 * Math.Cbrt(massKg)));
+    public static double Speed(double v0, double massKg, double rM) => v0 * Maths.Exp(-rM / (DragL1 * Maths.Cbrt(massKg)));
 
     /// <summary>THOR's c₁ for a material's fragments class: mild homogeneous steel's (TR 47); hard homogeneous steel's
     /// offset (+0.076, its residual law's) for homogeneous armour and, lacking a limit of its own, face-hardened plate
@@ -89,24 +89,24 @@ public sealed class Fragments : IEquatable<Fragments>
     /// cement count by their mass), by its class's c₁, and at its obliquity (THOR's sec^1.286, in thickness).</summary>
     public static double MildMm(double steelMm, FragmentClass c, double obliquityDeg = 0)
     {
-        double sec = 1 / Math.Max(Math.Cos(double.DegreesToRadians(Math.Min(obliquityDeg, 80))), 1e-3);
-        return steelMm * Math.Pow(10, (C1(c) - ThorC1) / ThorA) * Math.Pow(sec, ThorG / ThorA);
+        double sec = 1 / Math.Max(Maths.Cos(double.DegreesToRadians(Math.Min(obliquityDeg, 80))), 1e-3);
+        return steelMm * Maths.Pow(10, (C1(c) - ThorC1) / ThorA) * Maths.Pow(sec, ThorG / ThorA);
     }
 
     /// <summary>THOR's limit, m/s, for a fragment of a mass against mild steel mm thick at normal (<see cref="MildMm"/>
     /// takes the plate's class and obliquity in).</summary>
     public static double LimitMs(double massKg, double mildMm) =>
-        mildMm <= 0 ? 0 : LimitK(massKg) * Math.Pow(mildMm / 25.4, ThorA);
+        mildMm <= 0 ? 0 : LimitK(massKg) * Maths.Pow(mildMm / 25.4, ThorA);
 
     /// <summary>THOR's limit over e^0.906 (e in inches), m/s: what depends on the fragment's mass.</summary>
     public static double LimitK(double massKg)
     {
-        double gr = massKg * Grains, area = Math.Pow(gr / ShapeGrIn3, 2.0 / 3);
-        return Math.Pow(10, ThorC1) * Math.Pow(area, ThorA) * Math.Pow(gr, ThorB) * Fps;
+        double gr = massKg * Grains, area = Maths.Pow(gr / ShapeGrIn3, 2.0 / 3);
+        return Maths.Pow(10, ThorC1) * Maths.Pow(area, ThorA) * Maths.Pow(gr, ThorB) * Fps;
     }
 
     /// <summary>The thickest mild steel a fragment of a mass at v gets through, mm (THOR inverted).</summary>
-    public static double MildMmAt(double massKg, double v) => v <= 0 ? 0 : 25.4 * Math.Pow(v / LimitK(massKg), 1 / ThorA);
+    public static double MildMmAt(double massKg, double v) => v <= 0 ? 0 : 25.4 * Maths.Pow(v / LimitK(massKg), 1 / ThorA);
 
     internal static double LbHalf => Math.Sqrt(Lb);
     internal static double Inch => In;
@@ -176,7 +176,7 @@ public sealed class FragmentBurst
         double D = s.CalibreMm / 25.4, d = D * Math.Sqrt(x), t = (D - d) / 2;
         (BoreMm, WallMm) = (d * 25.4, t * 25.4);
         double B = Fragments.BTnt / Math.Max(s.Brisance, 1e-3) * s.SteelSize * (low ? 3 : 1);
-        MottK = d > 0 ? B * Math.Pow(t, 5.0 / 6) * Math.Cbrt(d) * (1 + t / d) * Fragments.LbHalf : 0;
+        MottK = d > 0 ? B * Maths.Pow(t, 5.0 / 6) * Maths.Cbrt(d) * (1 + t / d) * Fragments.LbHalf : 0;
         MottN0 = MottK > 0 ? BodyKg / (2 * MottK * MottK) : 0;
         OgiveKg = casing * s.Ogive;
         OgiveMs = OgiveKg > 0 ? Fragments.Cylinder(s.FillerKg * (1 - s.FillerBody) * 0.8, OgiveKg, g) : 0;   // its cavity's share [EST]
@@ -188,10 +188,10 @@ public sealed class FragmentBurst
     }
 
     /// <summary>Mott: the body's fragments heavier than m.</summary>
-    public double CountAbove(double massKg) => MottN0 * Math.Exp(-Math.Sqrt(massKg) / Math.Max(MottK, 1e-12));
+    public double CountAbove(double massKg) => MottN0 * Maths.Exp(-Math.Sqrt(massKg) / Math.Max(MottK, 1e-12));
 
     /// <summary>Mott inverted: the mass the n heaviest fragments are heavier than.</summary>
-    public double MassAt(double n) => n >= MottN0 ? 0 : Math.Pow(MottK * Math.Log(MottN0 / Math.Max(n, 1e-12)), 2);
+    public double MassAt(double n) => n >= MottN0 ? 0 : Maths.Pow(MottK * Maths.Log(MottN0 / Math.Max(n, 1e-12)), 2);
 
     /// <summary>The side spray's fragments of 1 g and up.</summary>
     public double SideCount => CountAbove(Fragments.MinKg);
@@ -211,10 +211,10 @@ public sealed class FragmentBurst
     /// <summary>The side spray's fragments of 1 g and up that get through mild steel mm thick at normal, rM off a burst
     /// whose spray flies at v (static: <see cref="SideMs"/>), of all of them.</summary>
     public double ThroughCount(double rM, double v, double mildMm) =>
-        Through(rM, v, mildMm > 0 ? Math.Pow(mildMm / 25.4, Fragments.ThorA) : 0);
+        Through(rM, v, mildMm > 0 ? Maths.Pow(mildMm / 25.4, Fragments.ThorA) : 0);
 
     // THOR's limit as K₁·m^p (m in kg), p = 0.906·⅔ − 0.963
-    static readonly double LogK1 = Math.Log(Fragments.LimitK(1));
+    static readonly double LogK1 = Maths.Log(Fragments.LimitK(1));
     const double P = Fragments.ThorA * 2 / 3 + Fragments.ThorB;
 
     /// <summary><see cref="ThroughCount"/> with the plate as e^0.906 (e in inches of mild steel): Mott's count above the
@@ -232,27 +232,27 @@ public sealed class FragmentBurst
     {
         if (!(v > 0))
             return double.PositiveInfinity;
-        double lo = Math.Log(1e-6), hi = Math.Log(100);
-        if (Held(Math.Exp(hi), rM, v, e, heldK) < 0)
+        double lo = Maths.Log(1e-6), hi = Maths.Log(100);
+        if (Held(Maths.Exp(hi), rM, v, e, heldK) < 0)
             return double.PositiveInfinity;
-        if (Held(Math.Exp(lo), rM, v, e, heldK) >= 0)
-            return Math.Exp(lo);
+        if (Held(Maths.Exp(lo), rM, v, e, heldK) >= 0)
+            return Maths.Exp(lo);
         for (int i = 0; i < 40 && hi - lo > 1e-4; i++)
         {
             double mid = (lo + hi) / 2;
-            if (Held(Math.Exp(mid), rM, v, e, heldK) >= 0)
+            if (Held(Maths.Exp(mid), rM, v, e, heldK) >= 0)
                 hi = mid;
             else
                 lo = mid;
         }
-        return Math.Exp(hi);
+        return Maths.Exp(hi);
     }
 
     /// <summary>Held's margin for a fragment of m kg: v_r²·d − K, in mm³/µs² (v in km/s, d in mm).</summary>
     static double Held(double m, double rM, double v, double e, double heldK)
     {
         double at = Fragments.Speed(v, m, rM) / 1000, limit = e > 0 ? Fragments.LimitK(m) * e / 1000 : 0;
-        double left = at * at - limit * limit, d = 1000 * Math.Cbrt(m / Fragments.SteelKgM3);
+        double left = at * at - limit * limit, d = 1000 * Maths.Cbrt(m / Fragments.SteelKgM3);
         return left * d - heldK;
     }
 
@@ -263,18 +263,18 @@ public sealed class FragmentBurst
     {
         if (e <= 0)
             return 0;
-        double a = Math.Log(v) - LogK1 - Math.Log(e), b = rM / Fragments.DragL1;
-        double x = Math.Max(a / P, Math.Log(1e-7));   // the drag-free root, a − p·x = 0: at or below the true one
+        double a = Maths.Log(v) - LogK1 - Maths.Log(e), b = rM / Fragments.DragL1;
+        double x = Math.Max(a / P, Maths.Log(1e-7));   // the drag-free root, a − p·x = 0: at or below the true one
         for (int i = 0; i < 12; i++)
         {
             // f = a − p·x − b·e^(−x/3): rising (p < 0) and concave, so Newton from the left climbs to the root
-            double ex = b * Math.Exp(-x / 3), f = a - P * x - ex, df = -P + ex / 3;
+            double ex = b * Maths.Exp(-x / 3), f = a - P * x - ex, df = -P + ex / 3;
             double dx = -f / df;
             x += dx;
             if (Math.Abs(dx) < 1e-4)
                 break;
         }
-        return Math.Exp(Math.Min(x, Math.Log(1e5)));
+        return Maths.Exp(Math.Min(x, Maths.Log(1e5)));
     }
 
     /// <summary>The lightest fragment thrown at v that still carries minJ rM off (E6; damage/16 §4.1: 80 J stops a man):
@@ -284,17 +284,17 @@ public sealed class FragmentBurst
     {
         if (!(v > 0))
             return double.PositiveInfinity;
-        double a = Math.Log(2 * minJ) - 2 * Math.Log(v), b = 2 * rM / Fragments.DragL1;
+        double a = Maths.Log(2 * minJ) - 2 * Maths.Log(v), b = 2 * rM / Fragments.DragL1;
         double x = a;
         for (int i = 0; i < 12; i++)
         {
-            double ex = b * Math.Exp(-x / 3), f = a - x + ex, df = -1 - ex / 3;
+            double ex = b * Maths.Exp(-x / 3), f = a - x + ex, df = -1 - ex / 3;
             double dx = -f / df;
             x += dx;
             if (Math.Abs(dx) < 1e-4)
                 break;
         }
-        return Math.Exp(Math.Min(x, Math.Log(1e5)));
+        return Maths.Exp(Math.Min(x, Maths.Log(1e5)));
     }
 
     /// <summary>A burst's pieces that still stop a man rM off through a plate (e^0.906, e in inches of mild steel, 0 for
@@ -318,7 +318,7 @@ public sealed class FragmentBurst
     static double ConeSpeed(double kick, double v, double fromDeg, double toDeg)
     {
         double mid = double.DegreesToRadians((fromDeg + toDeg) / 2);
-        return Math.Sqrt(Math.Max(kick * kick + v * v + 2 * kick * v * Math.Cos(mid), 0));
+        return Math.Sqrt(Math.Max(kick * kick + v * v + 2 * kick * v * Maths.Cos(mid), 0));
     }
 
     /// <summary>The man-stopping pieces per m² at a point (E6): the burst at a point, the shell flying along dir at v, its
@@ -328,9 +328,9 @@ public sealed class FragmentBurst
     public ManFlux Flux(P3 at, P3 dir, double v, P3 point, double halfM, in ManStopping n)
     {
         double rx = point.X - at.X, ry = point.Y - at.Y, rz = point.Z - at.Z, r = Math.Max(Math.Sqrt(rx * rx + ry * ry + rz * rz), 0.4);
-        double cosPsi = Math.Clamp((rx * dir.X + ry * dir.Y + rz * dir.Z) / r, -1, 1), psi = Math.Acos(cosPsi);
-        double alpha = Math.Atan(halfM / r), r2 = r * r;
-        double side = Math.Atan2(SideMs, v), band = double.DegreesToRadians(Fragments.BandHalfDeg);
+        double cosPsi = Math.Clamp((rx * dir.X + ry * dir.Y + rz * dir.Z) / r, -1, 1), psi = Maths.Acos(cosPsi);
+        double alpha = Maths.Atan(halfM / r), r2 = r * r;
+        double side = Maths.Atan2(SideMs, v), band = double.DegreesToRadians(Fragments.BandHalfDeg);
         double ring = Overlap(psi, alpha, side - band, side + band), bandOmega = Cone(side - band, side + band);
         double cones = ConeFlux(psi, alpha, n.Ogive, OgiveMs, v, OgiveFromDeg, OgiveToDeg) + ConeFlux(psi, alpha, n.Tail, TailMs, v, TailFromDeg, TailToDeg);
         return new ManFlux(ring, ((1 - Fragments.OutsideShare) * n.Side / bandOmega + cones) / r2,
@@ -357,7 +357,7 @@ public sealed class FragmentBurst
     {
         if (v <= minMs)
             return 0;
-        double slow = rM / (Fragments.DragL1 * Math.Log(v / minMs));   // lighter than slow³ kg, it's under minMs by rM
+        double slow = rM / (Fragments.DragL1 * Maths.Log(v / minMs));   // lighter than slow³ kg, it's under minMs by rM
         double n = CountAbove(Math.Max(minKg, slow * slow * slow));
         return (1 - Fragments.OutsideShare) * n * widthM / (2 * Math.PI * Math.Max(rM, 0.1));
     }
@@ -386,10 +386,10 @@ public sealed class FragmentBurst
         // the plate at its obliquity: on the face given, else the face square to the fragments
         double cosOb = normal == default ? Math.Max(Math.Max(Math.Abs(u.X), Math.Abs(u.Y)), Math.Abs(u.Z))
             : Math.Abs(u.X * normal.X + u.Y * normal.Y + u.Z * normal.Z);
-        double sec = 1 / Math.Max(cosOb, Math.Cos(double.DegreesToRadians(80)));
-        double e = mildMm > 0 ? Math.Pow(mildMm / 25.4 * Math.Pow(sec, Fragments.ThorG / Fragments.ThorA), Fragments.ThorA) : 0;
+        double sec = 1 / Math.Max(cosOb, Maths.Cos(double.DegreesToRadians(80)));
+        double e = mildMm > 0 ? Maths.Pow(mildMm / 25.4 * Maths.Pow(sec, Fragments.ThorG / Fragments.ThorA), Fragments.ThorA) : 0;
         // the box's polar angle off the shell's line, and its half-extent in it
-        double cosPsi = Math.Clamp(u.X * dir.X + u.Y * dir.Y + u.Z * dir.Z, -1, 1), psi = Math.Acos(cosPsi);
+        double cosPsi = Math.Clamp(u.X * dir.X + u.Y * dir.Y + u.Z * dir.Z, -1, 1), psi = Maths.Acos(cosPsi);
         double sinPsi = Math.Sqrt(Math.Max(1 - cosPsi * cosPsi, 0));
         double h;
         if (sinPsi > 1e-6)
@@ -399,11 +399,11 @@ public sealed class FragmentBurst
         }
         else
             h = Math.Max(dx, Math.Max(dy, dz));
-        double alpha = Math.Min(Math.Atan(h / 2 / Math.Max(rc, 1e-3)), Math.PI / 2);
+        double alpha = Math.Min(Maths.Atan(h / 2 / Math.Max(rc, 1e-3)), Math.PI / 2);
 
         double hits = 0;
         // the side ring, leaning forward with the shell, and the share outside it over the rest of the sphere
-        double side = Math.Atan2(SideMs, v), band = double.DegreesToRadians(Fragments.BandHalfDeg);
+        double side = Maths.Atan2(SideMs, v), band = double.DegreesToRadians(Fragments.BandHalfDeg);
         double inBand = Overlap(psi, alpha, side - band, side + band);
         double bandOmega = Cone(side - band, side + band), sideV = Math.Sqrt(SideMs * SideMs + v * v);
         double thru = Through(near, sideV, e, heldK);
@@ -423,9 +423,9 @@ public sealed class FragmentBurst
     public double ThroughAreaM2(double rM, double v, double mildMm, double obliquityDeg)
     {
         double sideV = Math.Sqrt(SideMs * SideMs + v * v);
-        double e = mildMm > 0 ? Math.Pow(Fragments.MildMm(mildMm, FragmentClass.Mild, obliquityDeg) / 25.4, Fragments.ThorA) : 0;
-        double m = Math.Max(ThresholdKg(rM, sideV, e), Fragments.MinKg), root = Math.Sqrt(m) + MottK * Math.Log(2);
-        return Math.Pow(root * root * Fragments.Grains / Fragments.ShapeGrIn3, 2.0 / 3) * Fragments.Inch * Fragments.Inch;
+        double e = mildMm > 0 ? Maths.Pow(Fragments.MildMm(mildMm, FragmentClass.Mild, obliquityDeg) / 25.4, Fragments.ThorA) : 0;
+        double m = Math.Max(ThresholdKg(rM, sideV, e), Fragments.MinKg), root = Math.Sqrt(m) + MottK * Maths.Log(2);
+        return Maths.Pow(root * root * Fragments.Grains / Fragments.ShapeGrIn3, 2.0 / 3) * Fragments.Inch * Fragments.Inch;
     }
 
     /// <summary>A cone of spray's hits on a box: its share of the box's polar extent, the classes scaled to its metal.</summary>
@@ -438,7 +438,7 @@ public sealed class FragmentBurst
         if (f <= 0)
             return 0;
         double mid = double.DegreesToRadians((fromDeg + toDeg) / 2);
-        double speed = Math.Sqrt(Math.Max(kick * kick + v * v + 2 * kick * v * Math.Cos(mid), 0));
+        double speed = Math.Sqrt(Math.Max(kick * kick + v * v + 2 * kick * v * Maths.Cos(mid), 0));
         return scale * Through(near, speed, e, heldK) * f * omega / Math.Max(Cone(a0, a1), 1e-6);
     }
 
@@ -446,7 +446,7 @@ public sealed class FragmentBurst
     static double Lean(double kick, double v, double psiDeg)
     {
         double p = double.DegreesToRadians(psiDeg);
-        return Math.Atan2(kick * Math.Sin(p), v + kick * Math.Cos(p));
+        return Maths.Atan2(kick * Maths.Sin(p), v + kick * Maths.Cos(p));
     }
 
 
@@ -460,7 +460,7 @@ public sealed class FragmentBurst
     }
 
     /// <summary>The solid angle between two polar angles off an axis.</summary>
-    static double Cone(double a, double b) => 2 * Math.PI * Math.Abs(Math.Cos(Math.Max(a, 0)) - Math.Cos(Math.Min(b, Math.PI)));
+    static double Cone(double a, double b) => 2 * Math.PI * Math.Abs(Maths.Cos(Math.Max(a, 0)) - Maths.Cos(Math.Min(b, Math.PI)));
 
     static double Distance(in Box b, P3 p)
     {

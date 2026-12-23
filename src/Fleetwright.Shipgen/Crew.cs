@@ -114,7 +114,7 @@ public static class Crew
 
     /// <summary>Deck, command, signals, control and damage control: k x standard displacement^0.5, tapering below 1,000 t.</summary>
     static double DeckCrew(double stdT, double k = 0.8) =>
-        k * Math.Pow(Math.Max(stdT, 1.0), 0.5) * Math.Pow(Math.Min(1.0, stdT / 1000.0), 0.3);
+        k * Maths.Pow(Math.Max(stdT, 1.0), 0.5) * Maths.Pow(Math.Min(1.0, stdT / 1000.0), 0.3);
 
     /// <summary>The complement by department (with the hotel staff), the total and the officers.</summary>
     static (OrderedDictionary<string, long> Departments, long Total, long Officers) Complement(Layout lay, Navarch.Result res,
@@ -165,12 +165,12 @@ public static class Crew
         double tEnd = enduranceDays;
         double aSleep = nr * b * s.SleepRatingM2 + nc * s.SleepCpoM2 + officers * s.SleepOfficerM2;
         double aMess = s.MessSeatsPerMan * (nr + nc) * 1.1 + (s.MessSeatsPerMan != 0 ? 0.8 * officers * 1.6 : 0.0);
-        double aGalley = Math.Max(s.GalleyMinM2, s.GalleyK * Math.Pow(n, 0.8));
+        double aGalley = Math.Max(s.GalleyMinM2, s.GalleyK * Maths.Pow(n, 0.8));
         double aSan = Math.Max(1.0, s.SanitaryM2 * n);
         long beds = n >= 15 && tEnd > 3 ? (long)Math.Ceiling(s.SickbayBedsPerMan * n) : 0;
         double aMed = (beds != 0 ? 6 + 4 * beds : 0) + (n > 1000 && s.SickbayBedsPerMan >= 0.01 ? 40 : 0);
         double aWelfare = s.WelfareM2 * n;
-        double aServ = s.ServicesK * Math.Pow(n, 0.85) * (tEnd > 7 ? 1 : 0.5);
+        double aServ = s.ServicesK * Maths.Pow(n, 0.85) * (tEnd > 7 ? 1 : 0.5);
         double aNet = aSleep + aMess + aGalley + aSan + aMed + aWelfare + aServ;
         double hEff = Math.Min(s.DeckHeightM, hAvail);
         double live = aNet * s.PassageFactor * hEff;

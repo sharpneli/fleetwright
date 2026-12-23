@@ -59,7 +59,7 @@ public static class Blast
     }
 
     /// <summary>Whether a space vented by a m² is open: no gas pressure builds in it (α·A ≥ 0.6·V^⅔).</summary>
-    public static bool Open(double v, double a, SimSettings s) => s.VentAlpha * a >= s.OpenVentRatio * Math.Pow(Math.Max(v, 1e-6), 2.0 / 3);
+    public static bool Open(double v, double a, SimSettings s) => s.VentAlpha * a >= s.OpenVentRatio * Maths.Pow(Math.Max(v, 1e-6), 2.0 / 3);
 
     /// <summary>A space's gas: its volume's free share (its permeability) less the water in it, at least a tenth.</summary>
     public static double GasM3(ShipClass c, ShipCondition k, int cell)
@@ -75,7 +75,7 @@ public static class Blast
     {
         ref readonly var x = ref c.Cells[cell];
         double share = x.Room >= 0 ? s.RoomVentShare[Math.Min((int)c.Rooms[x.Room].Kind, s.RoomVentShare.Length - 1)] : s.RoomVentShare[0];
-        return share * Math.Pow(Math.Max(x.VolumeM3, 1e-6), 2.0 / 3) + k.BreachM2[cell];
+        return share * Maths.Pow(Math.Max(x.VolumeM3, 1e-6), 2.0 / 3) + k.BreachM2[cell];
     }
 
     /// <summary>Whether a space's top is the weather deck: no space over it.</summary>
@@ -128,7 +128,7 @@ public static class Blast
 
     /// <summary>r(D), cm² a m² of the boundary, from D 1 on: damage/17's curve, log-linear to <see cref="SimSettings.LeakR5"/> at
     /// rupture and running on past it.</summary>
-    static double Curve(double d, SimSettings s) => s.LeakR1 * Math.Pow(s.LeakR5 / s.LeakR1, (d - 1) / 4);
+    static double Curve(double d, SimSettings s) => s.LeakR1 * Maths.Pow(s.LeakR5 / s.LeakR1, (d - 1) / 4);
 
     /// <summary>The share of a boundary a load of D has opened: <see cref="Curve"/> run on past rupture (about 1% open) to what a
     /// torn-out boundary leaves, rather than jumping there: a plate just past its limit has cracked, and one far past it has gone.
@@ -169,7 +169,7 @@ public static class Blast
     }
 
     /// <summary>A boundary's draw about the curve: lognormal, σ <see cref="SimSettings.LeakSigma"/>, mean 1.</summary>
-    public static double Spread(SimSettings s, ref RandomStream r) => Math.Exp(s.LeakSigma * r.NextGaussian() - 0.5 * s.LeakSigma * s.LeakSigma);
+    public static double Spread(SimSettings s, ref RandomStream r) => Maths.Exp(s.LeakSigma * r.NextGaussian() - 0.5 * s.LeakSigma * s.LeakSigma);
 
     /// <summary>A join's plate, mm of steel: a bulkhead's plate where the two spaces meet (and its armour there), a deck's
     /// plate and its armour over them.</summary>

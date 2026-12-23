@@ -105,7 +105,7 @@ public sealed class MerchantStyle : Style
     public override List<Weight> RoughPayload(Design design, double D)
     {
         double L = design.HullLength;
-        return [new Weight("Cargo gear", "superstructure", 0.01 * Math.Pow(L, 2), zRel: ZRel.Deck(3))];
+        return [new Weight("Cargo gear", "superstructure", 0.01 * Maths.Pow(L, 2), zRel: ZRel.Deck(3))];
     }
 
     public override (List<Weight> Std, List<Weight> Full) PayloadWeights(Design design, double L, double D, Geo geo, Tuning tun,

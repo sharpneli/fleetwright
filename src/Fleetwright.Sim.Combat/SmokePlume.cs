@@ -53,7 +53,7 @@ public readonly record struct SmokePlume(Vec3d Centre, Vec3d Axis, double AlongM
         puffs = Math.Min(puffs, Puffs.Side);
         var (whole, tau, varZ) = Whole(s);
         if (whole > puffs)
-            return (whole * Above(Z, Math.Sqrt(varZ), hiddenM), Contrast * (1 - Math.Exp(-tau)));
+            return (whole * Above(Z, Math.Sqrt(varZ), hiddenM), Contrast * (1 - Maths.Exp(-tau)));
         return puffs > 0 ? (puffs * Above(PuffZ, PuffSigmaZ, hiddenM), puffShade) : (0, 0);
     }
 
@@ -124,7 +124,7 @@ public struct PlumeSum
             var (area, tau, varZ) = Region(p.Area, Math.Sqrt(p.SigmaH2 + al2 * v[k] * v[k]), sz, showsTau);
             if (!(area > 0))
                 continue;
-            double shade = area * contrast * (1 - Math.Exp(-tau));
+            double shade = area * contrast * (1 - Maths.Exp(-tau));
             switch (k)
             {
                 case 0:
@@ -157,8 +157,8 @@ public struct PlumeSum
         // the centres' covariance on the sea there: the trail's long way and its spread along and across it
         double ee = Cov(east, east, mean), en = Cov(east, north, mean), nn = Cov(north, north, mean);
         double half = (ee + nn) / 2, root = Math.Sqrt(Math.Max((ee - nn) * (ee - nn) / 4 + en * en, 0));
-        double l1 = Math.Max(half + root, 0), l2 = Math.Max(half - root, 0), th = 0.5 * Math.Atan2(2 * en, ee - nn);
-        var axis = east * Math.Cos(th) + north * Math.Sin(th);
+        double l1 = Math.Max(half + root, 0), l2 = Math.Max(half - root, 0), th = 0.5 * Maths.Atan2(2 * en, ee - nn);
+        var axis = east * Maths.Cos(th) + north * Maths.Sin(th);
         double meanH2 = h2 / a, zm = z / a, pz = a0 > 0 ? puffZ / a0 : 0;
         return new SmokePlume(centre, axis, Math.Sqrt(l1 + meanH2), Math.Sqrt(l2 + meanH2), a, zm, Math.Sqrt(Math.Max(zz / a - zm * zm, 1e-6)),
             c0 / a, pz, a0 > 0 ? Math.Sqrt(Math.Max(puffZz / a0 - pz * pz, 1e-6)) : 0,
@@ -177,7 +177,7 @@ public struct PlumeSum
         double peak = area / (2 * Math.PI * Math.Max(sigmaY * sigmaZ, 1e-6));
         if (!(peak > showsTau))
             return (0, 0, 0);
-        double ln = Math.Log(peak / showsTau);
+        double ln = Maths.Log(peak / showsTau);
         return (2 * Math.PI * sigmaY * sigmaZ * ln, (peak - showsTau) / ln, sigmaZ * sigmaZ * ln / 2);
     }
 }

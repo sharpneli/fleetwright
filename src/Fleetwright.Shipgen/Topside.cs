@@ -149,7 +149,7 @@ public sealed class Tumblehome : Topside
         if (h <= hK)
             return 1.0;
         double H = -hK;
-        double s = h <= 0 ? Math.Pow((h - hK) / H, Curve) : 1 + Curve * h / H;
+        double s = h <= 0 ? Maths.Pow((h - hK) / H, Curve) : 1 + Curve * h / H;
         return Math.Max(MinRatio, 1 - a * Envelope(x) * s);
     }
 

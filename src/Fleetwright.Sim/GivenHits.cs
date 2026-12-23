@@ -562,7 +562,7 @@ public static class GivenHits
             aspectDeg = 0;
         var (dir, fall) = Flight(shell, maxElevationDeg, rangeM, aspectDeg);
         double run = WaterRun.RunInM(fall.StrikeMs, shell.FuzeWaterMs / 1000 + (shell.Fuze == Fuze.Base ? shell.FuzeDelayS : 0), WaterRun.DecayM(shell, settings));
-        double depth = run * Math.Sin(double.DegreesToRadians(fall.FallDeg));
+        double depth = run * Maths.Sin(double.DegreesToRadians(fall.FallDeg));
         var rep = new NearReport { FallDeg = fall.FallDeg, StrikeMs = fall.StrikeMs, DepthM = depth };
         double tl = Math.Sqrt(dir.X * dir.X + dir.Y * dir.Y);
         var along = new P3(dir.X / tl, dir.Y / tl, 0);

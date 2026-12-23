@@ -968,7 +968,7 @@ public sealed partial class DamageSystem : IWorldSystem
     void Hold(World world, int slot, ShipCondition k, bool force)
     {
         var f = Flood(k.Class);
-        double d = f.DisplacementT, cap = k.PowerCap * Math.Pow(d / (d + k.WaterT), 2.0 / 3);
+        double d = f.DisplacementT, cap = k.PowerCap * Maths.Pow(d / (d + k.WaterT), 2.0 / 3);
         if (k.Attitude != Attitude.Upright)
         {
             cap *= Ploughing.Screws(k.Class, HitQuery.WaterOf(k.Class, k.Attitude));

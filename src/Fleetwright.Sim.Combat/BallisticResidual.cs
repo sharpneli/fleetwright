@@ -41,7 +41,7 @@ public static class BallisticResidual
         var fall = table.Fall(elevationDeg, h0);
         if (double.IsNaN(fall.Range))
             return default;
-        double v0 = table.Key.MuzzleVelocityMs * Math.Cos(double.DegreesToRadians(elevationDeg));
+        double v0 = table.Key.MuzzleVelocityMs * Maths.Cos(double.DegreesToRadians(elevationDeg));
         double lag = Math.Max(fall.Tof - fall.Range / Math.Max(v0, 1), 0);
         const int n = 12;
         double share = 0, rho = BallisticTable.DensityAt(h0);
@@ -60,8 +60,8 @@ public static class BallisticResidual
     static double Behind(BallisticTable table, double elevationDeg, double h0, double windMs)
     {
         double e = double.DegreesToRadians(elevationDeg), v = table.Key.MuzzleVelocityMs;
-        double vx = v * Math.Cos(e) - windMs, vy = v * Math.Sin(e);
-        var f = table.Fall(double.RadiansToDegrees(Math.Atan2(vy, vx)), h0, Math.Sqrt(vx * vx + vy * vy) / v);
+        double vx = v * Maths.Cos(e) - windMs, vy = v * Maths.Sin(e);
+        var f = table.Fall(double.RadiansToDegrees(Maths.Atan2(vy, vx)), h0, Math.Sqrt(vx * vx + vy * vy) / v);
         return f.Range + windMs * f.Tof;
     }
 
@@ -102,12 +102,12 @@ public static class BallisticResidual
         double err = c.WindErrKn * Knot, w = Math.Max(windMs, 0);
         double sw = c.Wind switch
         {
-            WindInput.Deck => Math.Sqrt(err * err + Math.Pow((f.WindShare - SmokeAir.Profile(AnemometerM)) * w, 2)),
+            WindInput.Deck => Math.Sqrt(err * err + Maths.Pow((f.WindShare - SmokeAir.Profile(AnemometerM)) * w, 2)),
             WindInput.Ballistic => err,
             _ => f.WindShare * w,
         };
         double r = Math.Max(rangeM, 1);
-        double sr = Math.Sqrt(Math.Pow(sw * f.AlongS, 2) + Math.Pow(c.MvErrPct * f.PerMvPct, 2) + Math.Pow(c.DensityErrPct * f.PerDensityPct, 2));
+        double sr = Math.Sqrt(Maths.Pow(sw * f.AlongS, 2) + Maths.Pow(c.MvErrPct * f.PerMvPct, 2) + Maths.Pow(c.DensityErrPct * f.PerDensityPct, 2));
         return (sr / r, sw * f.LagS / r);
     }
 }

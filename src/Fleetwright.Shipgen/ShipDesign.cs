@@ -6,7 +6,7 @@ public static class ShipDesign
 {
     /// <summary>The generator's version: bumped whenever its output changes on purpose (each `golden-update` commit), so
     /// anything compiled from a build (a ShipClass, a cache entry) knows it's stale.</summary>
-    public const int Version = 65;
+    public const int Version = 66;
 
     /// <summary>Input errors. limits false skips the numeric ranges (--no-limits); structural checks stay.</summary>
     public static List<string> Validate(Design design, bool limits = true)
@@ -32,7 +32,7 @@ public static class ShipDesign
     /// <summary>The shortest hull a displacement ship of disp_t tonnes gets for v_kn knots.</summary>
     static double MinLength(double dispT, double vKn)
     {
-        double root = Math.Pow(dispT / Weight.Seawater, 1.0 / 3);
+        double root = Maths.Pow(dispT / Weight.Seawater, 1.0 / 3);
         double fnv = Navarch.VolumetricFroude(dispT, vKn);
         return Math.Max(5.25, Math.Min(8.2, 5.25 + 5.0 * (fnv - 0.55))) * root;
     }
@@ -180,7 +180,7 @@ public static class ShipDesign
         // a start below the answer: the rough ship's displacement, and a length a little under any MinLength for it
         double L = 100.0;
         for (int i = 0; i < 3; i++)
-            L = Math.Clamp(5.0 * Math.Pow(Navarch.Solve(WithHull(design, L, L / 7.5)).Full, 1.0 / 3), lMin, lMax);
+            L = Math.Clamp(5.0 * Maths.Pow(Navarch.Solve(WithHull(design, L, L / 7.5)).Full, 1.0 / 3), lMin, lMax);
         L = Math.Clamp(0.9 * L, lMin, lMax);
         double B = Math.Min(bMax, L / size.LbMax);
         double lSpace = lMin, midExtra = 0.0, bNeed = 0.0, shift = 0.0;

@@ -51,7 +51,7 @@ public static class Geometry
             for (int i = 0; i <= seg; i++)
             {
                 double a = double.DegreesToRadians(a0 + (double)((a1 - a0) * i) / seg);
-                pts.Add(new Pt(cx + r * Math.Cos(a), cy + r * Math.Sin(a)));
+                pts.Add(new Pt(cx + r * Maths.Cos(a), cy + r * Maths.Sin(a)));
             }
         }
 
@@ -213,12 +213,12 @@ public static class Geometry
     public static void CirclePolygon(double cx, double cy, double r, int seg, List<Pt> into)
     {
         for (int i = 0; i < seg; i++)
-            into.Add(new Pt(cx + r * Math.Cos(2 * Math.PI * i / seg), cy + r * Math.Sin(2 * Math.PI * i / seg)));
+            into.Add(new Pt(cx + r * Maths.Cos(2 * Math.PI * i / seg), cy + r * Maths.Sin(2 * Math.PI * i / seg)));
     }
 
     public static List<Pt> RotateTranslate(IEnumerable<Pt> pts, double deg, double tx, double ty)
     {
-        double c = Math.Cos(double.DegreesToRadians(deg)), s = Math.Sin(double.DegreesToRadians(deg));
+        double c = Maths.Cos(double.DegreesToRadians(deg)), s = Maths.Sin(double.DegreesToRadians(deg));
         return pts.Select(p => new Pt(tx + p.X * c - p.Y * s, ty + p.X * s + p.Y * c)).ToList();
     }
 
@@ -245,7 +245,7 @@ public static class Geometry
     };
 
     /// <summary>The midship section's fullness for a block coefficient (Kerlen's fit), kept to a sane range.</summary>
-    public static double MidshipCoefficient(double cb) => Math.Min(0.995, Math.Max(0.6, 1.006 - 0.0056 * Math.Pow(cb, -3.56)));
+    public static double MidshipCoefficient(double cb) => Math.Min(0.995, Math.Max(0.6, 1.006 - 0.0056 * Maths.Pow(cb, -3.56)));
 
     /// <summary>The share of its box that a quadrant (y / b) ** p + s ** q = 1 fills.</summary>
     public static double SuperellipseFill(double p, double q) =>
@@ -393,13 +393,13 @@ public static class Geometry
                     double R = 1.1 * r;
                     double half = 0.85 * r;
                     double cx = -0.55 * r + Math.Sqrt(R * R - half * half);
-                    double a0 = double.RadiansToDegrees(Math.Atan2(half, -0.55 * r - cx));
+                    double a0 = double.RadiansToDegrees(Maths.Atan2(half, -0.55 * r - cx));
                     var pts = new List<Pt> { new(0.85 * r, -0.5 * r), new(0.85 * r, 0.5 * r), new(0.4 * r, 0.85 * r) };
                     int seg = 16;
                     for (int i = 0; i <= seg; i++)
                     {
                         double a = double.DegreesToRadians(a0 + (360 - 2 * a0) * i / seg);
-                        pts.Add(new Pt(cx + R * Math.Cos(a), R * Math.Sin(a)));
+                        pts.Add(new Pt(cx + R * Maths.Cos(a), R * Maths.Sin(a)));
                     }
                     pts.Add(new Pt(0.4 * r, -0.85 * r));
                     result.Body = pts;
@@ -526,7 +526,7 @@ public static class Geometry
         for (long i = 0; i < n; i++)
         {
             double a = double.DegreesToRadians(a0 + (a1 - a0) * i / (n - 1));
-            pts.Add(new Pt(cx + R * Math.Cos(a), cy + R * Math.Sin(a)));
+            pts.Add(new Pt(cx + R * Maths.Cos(a), cy + R * Maths.Sin(a)));
         }
         return pts;
     }

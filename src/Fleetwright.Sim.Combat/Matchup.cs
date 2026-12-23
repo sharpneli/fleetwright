@@ -175,7 +175,7 @@ public sealed class MatchupProfile
                     if (x >= p.X0 && x <= p.X1 && z >= p.Bottom && z <= p.Top)
                     {
                         // a leaning belt as thick as a level line through it (protection-plan.md H6)
-                        double t = p.ThicknessMm * c.MaterialQ(p.Material, p.ThicknessMm, cal) / Math.Cos(double.DegreesToRadians(p.InclineDeg));
+                        double t = p.ThicknessMm * c.MaterialQ(p.Material, p.ThicknessMm, cal) / Maths.Cos(double.DegreesToRadians(p.InclineDeg));
                         if (p.Kind == StrakeKind.Zone)
                             (zone, zoneOf) = (t, j);   // in the belt's place over the magazines
                         else if (t > best)
@@ -1133,7 +1133,7 @@ public static class Matchup
     {
         double v = Setting(t, rangeM, targetMs, reachShare, slow), closing = v - targetMs;
         return closing > 0
-            ? Math.Min(s.MatchupTorpedoHitMax, Math.Pow(s.MatchupTorpedoHitS * closing / rangeM, s.MatchupTorpedoHitPower)) * Math.Sqrt(lengthM / s.MatchupTorpedoLengthM)
+            ? Math.Min(s.MatchupTorpedoHitMax, Maths.Pow(s.MatchupTorpedoHitS * closing / rangeM, s.MatchupTorpedoHitPower)) * Math.Sqrt(lengthM / s.MatchupTorpedoLengthM)
             : 0;
     }
 
@@ -1158,14 +1158,14 @@ public static class Matchup
     /// machinery space or two in any ship (her power down to 40-60% from a light cruiser to a battlecruiser, shipgen
     /// torpedo), so it goes far slower than her size; light craft break besides.</summary>
     public static double TorpedoExponent(double chargeKg, double displacementT, SimSettings s) =>
-        s.MatchupTorpedoK * chargeKg / 1000 / Math.Pow(Math.Max(displacementT, 1) / 1000, s.MatchupTorpedoSizePower);
+        s.MatchupTorpedoK * chargeKg / 1000 / Maths.Pow(Math.Max(displacementT, 1) / 1000, s.MatchupTorpedoSizePower);
 
     /// <summary>The chance a shell from a battery hits a class at a range (fire-control-research.md §8.3): the fire
     /// control's error and the salvo's dispersion over the target's hitting space, beam on.</summary>
     public static double HitChance(MatchupGun g, MatchupProfile t, double rangeM, SimSettings s)
     {
         var (fall, strike) = g.At(rangeM);
-        double danger = t.HeightM / Math.Tan(double.DegreesToRadians(Math.Max(fall, 0.1))) + UnderBandM(g.Shell, t, fall, strike, s);
+        double danger = t.HeightM / Maths.Tan(double.DegreesToRadians(Math.Max(fall, 0.1))) + UnderBandM(g.Shell, t, fall, strike, s);
         double depth = t.BeamM, width = t.LengthM;
         // the pattern in range by its flight (ES7: wider close in than the share of the range it's quoted at), across as an
         // angle; the salvo's charges are in the levels' MPI already (§12.2's, its salvo-to-salvo error)
@@ -1220,7 +1220,7 @@ public static class Matchup
     public static double OutExponent(MatchupGun g, MatchupProfile t, double rangeM, SimSettings s)
     {
         var (fall, strike) = g.At(rangeM);
-        double danger = t.HeightM / Math.Tan(double.DegreesToRadians(Math.Max(fall, 0.1)));
+        double danger = t.HeightM / Maths.Tan(double.DegreesToRadians(Math.Max(fall, 0.1)));
         var shell = g.Shell;
         // where the hits fall, as the bench and the sim count them: her side over the water, her deck, and the band short of
         // her where a shell runs on under the water to her hull (WaterRun's reach)
@@ -1235,7 +1235,7 @@ public static class Matchup
         double nearSide = Terminal.PenMm(shell, near, fall) * common, nearDeck = DeckMm(shell, near, fall, s) * common;
         // a burst where there's no armour (the upperworks, the ends) reaches the vitals by its splinters through the deck:
         // the plate its best fragments beat (E1)
-        double bare = shell.Fragments is { } frag ? Math.Exp(-t.DeckMeanMm / Math.Max(frag.SplinterMm, 1e-3)) : 0;
+        double bare = shell.Fragments is { } frag ? Maths.Exp(-t.DeckMeanMm / Math.Max(frag.SplinterMm, 1e-3)) : 0;
         double runSide = s.MatchupRunShare * t.BeamM, insideUpper = Inside(shell, strike, runSide, s);
         double upper = (shell.Fuze == Fuze.Nose || t.SidePlatingMm >= Terminal.FuzeStartMm(shell, fall)
             ? insideUpper + (1 - insideUpper) * s.MatchupPassShare : s.MatchupPassShare) * bare;
@@ -1243,7 +1243,7 @@ public static class Matchup
         double w = Math.Clamp((shell.CalibreMm - MatchupProfile.Eight) / MatchupProfile.Eight, 0, 1);
         // the run inside her past the face: across her from the side (a share of her beam: the bench's hits fall on her ends
         // and upper works too), down through her hull from the deck
-        double runDeck = t.DepthM / Math.Sin(double.DegreesToRadians(Math.Max(fall, 0.1)));
+        double runDeck = t.DepthM / Maths.Sin(double.DegreesToRadians(Math.Max(fall, 0.1)));
         double sideIn = Through(shell, t.Side, penSide, nearSide, t.SidePlatingMm, fall, bare, strike, runSide, s),
                deckIn = Through(shell, t.Deck, penDeck, nearDeck, t.DeckPlatingMm, 90 - fall, bare, strike, runDeck, s);
         if (w > 0)
@@ -1252,7 +1252,7 @@ public static class Matchup
             deckIn += w * (Through(shell, t.Deck16, penDeck, nearDeck, t.DeckPlatingMm, 90 - fall, bare, strike, runDeck, s) - deckIn);
         }
         double share = side * (t.UpperShare * upper + (1 - t.UpperShare) * sideIn) + onDeck * deckIn + under * s.MatchupUnderwaterShare;
-        return s.MatchupShellK * Math.Pow(shell.MassKg / 100, s.MatchupShellMassPower) * share / (t.DisplacementT / 1000);
+        return s.MatchupShellK * Maths.Pow(shell.MassKg / 100, s.MatchupShellMassPower) * share / (t.DisplacementT / 1000);
     }
 
     /// <summary>The share of a shell's effect that gets in through a face: a plate it passes whole bursts it inside (a
@@ -1329,7 +1329,7 @@ public static class Matchup
         if (reach <= 0)
             return 0;
         double a = double.DegreesToRadians(Math.Max(fallDeg, 0.1));
-        return s.MatchupUnderBandShare * Math.Min(reach * Math.Cos(a), t.DraughtM / Math.Tan(a));
+        return s.MatchupUnderBandShare * Math.Min(reach * Maths.Cos(a), t.DraughtM / Maths.Tan(a));
     }
 
     /// <summary>E3: the chance a plate holds the shell within its spall band (u from spall_u to holed_u: face-hardened
@@ -1339,7 +1339,7 @@ public static class Matchup
     static double SpallBand(double pen, double mm, bool hard, SimSettings s)
     {
         double us = hard ? 0.85 : 0.90, uh = hard ? 0.94 : 1.00, sd = s.MatchupPenSpread * mm;
-        return Math.Max(Phi((pen * Math.Pow(us, -1.4) - mm) / sd) - Phi((pen * Math.Pow(uh, -1.4) - mm) / sd), 0);
+        return Math.Max(Phi((pen * Maths.Pow(us, -1.4) - mm) / sd) - Phi((pen * Maths.Pow(uh, -1.4) - mm) / sd), 0);
     }
 
     /// <summary>What a shell through armour whole, its fuze started, does (as the terminal's <c>Start</c>): a blind fuze
@@ -1364,7 +1364,7 @@ public static class Matchup
         if (harm <= 0)
             return 0;
         if (Math.Abs(shape - 1) < 1e-9)
-            return 1 - Math.Exp(-harm);
+            return 1 - Maths.Exp(-harm);
         return GammaP(shape, harm, lnGammaShape);
     }
 
@@ -1377,7 +1377,7 @@ public static class Matchup
         if (harm <= 0)
             return 0;
         if (t.Length == 0)
-            return 1 - Math.Exp(-harm);
+            return 1 - Maths.Exp(-harm);
         double u = harm / OutTableStep;
         int i = (int)u;
         if (i >= t.Length - 1)
@@ -1403,7 +1403,7 @@ public static class Matchup
     /// <summary>A class's shape (<see cref="OutShare"/>) by its displacement: MatchupOutShapeK times its thousands of
     /// tonnes to MatchupOutShapePower, at least MatchupOutShapeMin.</summary>
     public static double OutShape(double displacementT, SimSettings s) =>
-        Math.Max(s.MatchupOutShapeMin, s.MatchupOutShapeK * Math.Pow(Math.Max(displacementT, 1) / 1000, s.MatchupOutShapePower));
+        Math.Max(s.MatchupOutShapeMin, s.MatchupOutShapeK * Maths.Pow(Math.Max(displacementT, 1) / 1000, s.MatchupOutShapePower));
 
     /// <summary>The regularized lower incomplete gamma function P(a, x) (Numerical Recipes 6.2: the series below a + 1, the
     /// continued fraction above), to about 1e-10.</summary>
@@ -1413,7 +1413,7 @@ public static class Matchup
     {
         if (x <= 0)
             return 0;
-        double lead = a * Math.Log(x) - x - lnGammaA;
+        double lead = a * Maths.Log(x) - x - lnGammaA;
         if (x < a + 1)
         {
             double ap = a, sum = 1 / a, del = sum;
@@ -1425,7 +1425,7 @@ public static class Matchup
                 if (Math.Abs(del) < Math.Abs(sum) * 1e-12)
                     break;
             }
-            return Math.Clamp(sum * Math.Exp(lead), 0, 1);
+            return Math.Clamp(sum * Maths.Exp(lead), 0, 1);
         }
         double b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
         for (int i = 1; i < 200; i++)
@@ -1442,19 +1442,19 @@ public static class Matchup
             if (Math.Abs(del - 1) < 1e-12)
                 break;
         }
-        return Math.Clamp(1 - Math.Exp(lead) * h, 0, 1);
+        return Math.Clamp(1 - Maths.Exp(lead) * h, 0, 1);
     }
 
     /// <summary>ln Γ(x) for x > 0 (Lanczos, g 7, nine terms).</summary>
     static double LogGamma(double x)
     {
         if (x < 0.5)
-            return Math.Log(Math.PI / Math.Abs(Math.Sin(Math.PI * x))) - LogGamma(1 - x);
+            return Maths.Log(Math.PI / Math.Abs(Maths.Sin(Math.PI * x))) - LogGamma(1 - x);
         x -= 1;
         double sum = 0.99999999999980993, t = x + 7.5;
         sum += 676.5203681218851 / (x + 1) - 1259.1392167224028 / (x + 2) + 771.32342877765313 / (x + 3) - 176.61502916214059 / (x + 4)
                + 12.507343278686905 / (x + 5) - 0.13857109526572012 / (x + 6) + 9.9843695780195716e-6 / (x + 7) + 1.5056327351493116e-7 / (x + 8);
-        return 0.5 * Math.Log(2 * Math.PI) + (x + 0.5) * Math.Log(t) - t + Math.Log(sum);
+        return 0.5 * Maths.Log(2 * Math.PI) + (x + 0.5) * Maths.Log(t) - t + Maths.Log(sum);
     }
 
     /// <summary>A side's speed, its slowest ship's (kn; 0 for none).</summary>
@@ -1483,7 +1483,7 @@ public static class Matchup
     public static double Phi(double x)
     {
         double z = Math.Abs(x) / Math.Sqrt(2), t = 1 / (1 + 0.3275911 * z);
-        double erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.Exp(-z * z);
+        double erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Maths.Exp(-z * z);
         return x >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
     }
 }

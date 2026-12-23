@@ -38,7 +38,7 @@ public static class SkipFlight
                 if (h < -BelowM)
                     break;
             }
-            double psi = yaw > 0 ? yaw * Math.Exp(-Math.Max(st.X, 0) / decay) : 0;
+            double psi = yaw > 0 ? yaw * Maths.Exp(-Math.Max(st.X, 0) / decay) : 0;
             st = Ballistics.Step(st, dragK * (1 + yawDragK * psi * psi), BallisticTable.IntegrationStep);
         }
         return n;
@@ -76,7 +76,7 @@ public static class SkipFlight
         var up = from.Normalized();
         double h0 = from.Length - Earth.Radius;
         var (s, h, sd, hd) = At(f, n, t);
-        double th = s / Earth.Radius, c = Math.Cos(th), sn = Math.Sin(th), r = Earth.Radius + h0 + h;
+        double th = s / Earth.Radius, c = Maths.Cos(th), sn = Maths.Sin(th), r = Earth.Radius + h0 + h;
         var radial = up * c + forward * sn;
         var along = forward * c - up * sn;
         velocity = radial * hd + along * (sd * r / Earth.Radius);

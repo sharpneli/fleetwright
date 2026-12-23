@@ -16,7 +16,7 @@ public readonly record struct SpallCloud(P3 Origin, P3 Axis, double Severity, do
     /// <summary>A flake's energy θ off the axis, J: its speed falls as cos(1.92θ) (Verolme [SRC TNO]).</summary>
     public double FlakeJ(double thetaRad)
     {
-        double v = AxialMs * Math.Max(Math.Cos(1.92 * thetaRad), 0);
+        double v = AxialMs * Math.Max(Maths.Cos(1.92 * thetaRad), 0);
         return 0.5 * FlakeKg * v * v;
     }
 }
@@ -55,7 +55,7 @@ public static class Spall
         for (int i = 0; i < k; i++)
         {
             double th = (i + 0.5) * d;
-            n += Relative(th) * 2 * Math.PI * Math.Sin(th) * d;
+            n += Relative(th) * 2 * Math.PI * Maths.Sin(th) * d;
         }
         return n;
     }
@@ -74,12 +74,12 @@ public static class Spall
     /// <summary>The cloud off a plate tMm thick that stopped a shell of a calibre at v m/s, obliquity ob, its severity s
     /// (14 §3.2): a disc D + T across and 0.2 T deep, s of it; its big piece's share of it once s ≥ 0.5.</summary>
     public static SpallCloud Stopped(P3 origin, P3 axis, double calibreMm, double tMm, double v, double obliquityDeg, double s, double bigShare) =>
-        Cloud(origin, axis, s, (calibreMm + tMm) / 1000, tMm, SpeedK * v * Math.Cos(double.DegreesToRadians(obliquityDeg)) * (0.4 + 0.6 * s), bigShare);
+        Cloud(origin, axis, s, (calibreMm + tMm) / 1000, tMm, SpeedK * v * Maths.Cos(double.DegreesToRadians(obliquityDeg)) * (0.4 + 0.6 * s), bigShare);
 
     /// <summary>A heavy shell glancing off a thin roof drives it in (Dunkerque at Mers-el-Kébir; 14 §2.2): a cloud at s
     /// 0.5, a disc 2D across [EST, one case].</summary>
     public static SpallCloud Roof(P3 origin, P3 axis, double calibreMm, double tMm, double v, double obliquityDeg, double bigShare) =>
-        Cloud(origin, axis, 0.5, 2 * calibreMm / 1000, tMm, SpeedK * v * Math.Cos(double.DegreesToRadians(obliquityDeg)) * 0.7, bigShare);
+        Cloud(origin, axis, 0.5, 2 * calibreMm / 1000, tMm, SpeedK * v * Maths.Cos(double.DegreesToRadians(obliquityDeg)) * 0.7, bigShare);
 
     static SpallCloud Cloud(P3 origin, P3 axis, double s, double acrossM, double tMm, double axialMs, double bigShare)
     {
@@ -143,11 +143,11 @@ public static class Spall
         if (!(c.Flakes > 0) || c.FlakeJ(0) < fragilityJ)
             return 0;
         // ½m(v cos 1.92θ)² = J at cos 1.92θ = √(J/E₀)
-        double th = Math.Acos(Math.Sqrt(fragilityJ / c.FlakeJ(0))) / 1.92;
+        double th = Maths.Acos(Math.Sqrt(fragilityJ / c.FlakeJ(0))) / 1.92;
         return c.Flakes * ShareInside(th);
     }
 
     /// <summary>The angle off the cloud's axis of a unit direction.</summary>
     public static double Theta(in SpallCloud c, double ux, double uy, double uz) =>
-        Math.Acos(Math.Clamp(ux * c.Axis.X + uy * c.Axis.Y + uz * c.Axis.Z, -1, 1));
+        Maths.Acos(Math.Clamp(ux * c.Axis.X + uy * c.Axis.Y + uz * c.Axis.Z, -1, 1));
 }

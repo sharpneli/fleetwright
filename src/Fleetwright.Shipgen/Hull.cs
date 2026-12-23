@@ -16,7 +16,7 @@ public abstract class Planform(double length, double beam)
         var pts = new List<(double X, double W)>();
         for (int i = 0; i <= n; i++)
         {
-            double x = lo + (hi - lo) * (1 - Math.Cos(Math.PI * i / n)) / 2;
+            double x = lo + (hi - lo) * (1 - Maths.Cos(Math.PI * i / n)) / 2;
             double w = HalfWidth(x) - inset;
             if (maxHw is double m)
                 w = Math.Min(w, m);
@@ -62,7 +62,7 @@ public sealed class Hull : Planform
 
     static double End(double t, double power, string shape)
     {
-        double b = Math.Max(0.0, 1.0 - Math.Pow(t, power));
+        double b = Math.Max(0.0, 1.0 - Maths.Pow(t, power));
         return shape == "round" ? Math.Sqrt(b) : b;
     }
 
@@ -83,7 +83,7 @@ public sealed class Hull : Planform
             double t = Math.Min(1.0, (u - (1 - bowTaper)) / bowTaper);
             w = End(t, bowPower, bowShape);
             if (flare is double f)
-                w = Math.Min(1.0, w + f * Math.Sin(Math.PI * t) * (1 - t));
+                w = Math.Min(1.0, w + f * Maths.Sin(Math.PI * t) * (1 - t));
         }
         else if (u <= sternTaper)
         {
@@ -150,7 +150,7 @@ public sealed class HullForm
             return lo;
         if (fHi <= 0)
             return hi;
-        double tol = (hi - lo) * Math.Pow(2.0, -24);
+        double tol = (hi - lo) * Maths.Pow(2.0, -24);
         int side = 0;
         for (int it = 0; it < 200; it++)
         {
@@ -198,7 +198,7 @@ public sealed class HullForm
         double L = hull.L, B = hull.B;
         planing = gear?.Planing ?? false;
         screws = gear?.Screws ?? 0;
-        kFore = ForeV + (ForeU - ForeV) * Math.Exp(-Math.Pow((fn - ForeFn) / ForeFnW, 2));
+        kFore = ForeV + (ForeU - ForeV) * Maths.Exp(-Maths.Pow((fn - ForeFn) / ForeFnW, 2));
         kAft = screws == 1 ? AftK : screws != 0 ? -AftK : 0.0;
         forefoot = L * (planing ? Rocker : Math.Min(ForefootMax, Forefoot + ForefootK * Math.Max(0.0, fn - ForefootFn)));
         var props = gear?.Propellers ?? [];
@@ -307,15 +307,15 @@ public sealed class HullForm
             Array.Copy(st.Area, bufArea, N);
             bufFrom = st;
         }
-        double inv0 = 1 / (n * Math.Exp(d)), inv1 = 1 / (n * Math.Exp(-d));
+        double inv0 = 1 / (n * Maths.Exp(d)), inv1 = 1 / (n * Maths.Exp(-d));
         var rawS = bufS;
         var uOf = bufU;
         foreach (var (i, end, rr, e, dk, w, pw) in st.Ends)
         {
-            double s = e + (1 - e) * Math.Pow(1 - rr, end == 0 ? inv0 : inv1);
+            double s = e + (1 - e) * Maths.Pow(1 - rr, end == 0 ? inv0 : inv1);
             double rho = dk > 0 ? s / dk : 0.0;
             rawS[i] = s;
-            uOf[i] = rho > 0 ? Math.Min(w, Math.Pow(rho, pw)) : 0.0;
+            uOf[i] = rho > 0 ? Math.Min(w, Maths.Pow(rho, pw)) : 0.0;
         }
         int h = Smooth;
         var raw = bufRaw;
@@ -379,7 +379,7 @@ public sealed class HullForm
             else
                 (r, end, e, kk) = (0.0, -1, 1.0, 0.0);
             r = Math.Min(1.0, r);
-            double chi = Math.Min(CMax, cm - Math.Max(0.0, cm - CEnd) * Math.Pow(r, CEndPow));
+            double chi = Math.Min(CMax, cm - Math.Max(0.0, cm - CEnd) * Maths.Pow(r, CEndPow));
             chis[i] = chi;
             double pw = Math.Max(0.05, lam0 + LambdaK * kk);
             double u = double.NaN, c = double.NaN, a = double.NaN;
@@ -387,9 +387,9 @@ public sealed class HullForm
                 (u, c, a) = (w, cm, 0.0);
             else if (end == -1)
             {
-                double s = e + (1 - e) * Math.Pow(1 - r * r, 1.0);
+                double s = e + (1 - e) * Maths.Pow(1 - r * r, 1.0);
                 double rho = s / dk;
-                u = rho > 0 ? Math.Min(w, Math.Pow(rho, pw)) : 0.0;
+                u = rho > 0 ? Math.Min(w, Maths.Pow(rho, pw)) : 0.0;
                 c = u > 0 ? cm * s / (u * dk) : CMin;
                 if (c > chi)
                     (c, u) = (chi, Math.Min(u, cm * s / (dk * chi)));
@@ -442,12 +442,12 @@ public sealed class HullForm
         else if (cut is var (xC, xS, rise, end))
         {
             if (xC <= x && x < xS)
-                z = Math.Max(z, rise * Math.Pow((xS - x) / (xS - xC), 2));
+                z = Math.Max(z, rise * Maths.Pow((xS - x) / (xS - xC), 2));
             else if (x < xC)
             {
                 double run2 = xC + L / 2;
                 double k = end > rise + 1e-6 ? Math.Max(1.0, 2.0 * rise / (xS - xC) * run2 / (end - rise)) : 1.0;
-                z = Math.Max(z, rise + (end - rise) * (1.0 - Math.Pow(1.0 - Math.Min(1.0, (xC - x) / run2), k)));
+                z = Math.Max(z, rise + (end - rise) * (1.0 - Maths.Pow(1.0 - Math.Min(1.0, (xC - x) / run2), k)));
             }
         }
         return Math.Min(T, z);
@@ -481,7 +481,7 @@ public sealed class HullForm
     {
         if (sectionCache.TryGetValue((c, k), out var v))
             return v;
-        double e = Math.Exp(k * Kappa);
+        double e = Maths.Exp(k * Kappa);
         double lo = 0.1, hi = 500.0;
         for (int i = 0; i < 60; i++)
         {
@@ -530,7 +530,7 @@ public sealed class HullForm
             return Math.Min(deck, wl);
         double cCurve = Math.Max(0.2, Math.Min(CMax, (wl * c - kw) / (wl - kw)));
         var (p, q) = SectionExponents(Math.Round(cCurve, 3), Math.Round(planing ? 0.0 : Character(x, c), 3));
-        return Math.Min(deck, kw + (wl - kw) * Math.Pow(Math.Max(0.0, 1.0 - Math.Pow((T - z) / d, q)), 1.0 / p));
+        return Math.Min(deck, kw + (wl - kw) * Maths.Pow(Math.Max(0.0, 1.0 - Maths.Pow((T - z) / d, q)), 1.0 / p));
     }
 
     /// <summary>The design waterplane: (area m², lcf, i_l, i_t m⁴), by the midpoint rule.</summary>
@@ -547,8 +547,8 @@ public sealed class HullForm
         }
         double area = hw.Select(y => 2 * y).Sum() * dx;
         double lcf = Enumerable.Range(0, n).Select(i => 2 * hw[i] * xsW[i]).Sum() * dx / area;
-        double iL = Enumerable.Range(0, n).Select(i => 2 * hw[i] * Math.Pow(xsW[i] - lcf, 2)).Sum() * dx;
-        double iT = hw.Select(y => 2.0 / 3 * Math.Pow(y, 3)).Sum() * dx;
+        double iL = Enumerable.Range(0, n).Select(i => 2 * hw[i] * Maths.Pow(xsW[i] - lcf, 2)).Sum() * dx;
+        double iT = hw.Select(y => 2.0 / 3 * Maths.Pow(y, 3)).Sum() * dx;
         return (area, lcf, iL, iT);
     }
 
@@ -574,7 +574,7 @@ public sealed class HullForm
         var result = new List<(double, List<double>, List<double>)>();
         for (int k = 0; k <= stations; k++)
         {
-            double x = -L / 2 + L * (1 - Math.Cos(Math.PI * k / stations)) / 2;
+            double x = -L / 2 + L * (1 - Maths.Cos(Math.PI * k / stations)) / 2;
             double zk = Math.Min(Keel(x), top);
             var set = new HashSet<double>();
             foreach (var f in Heights)

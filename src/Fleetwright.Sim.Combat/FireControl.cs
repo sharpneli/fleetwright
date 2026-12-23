@@ -23,7 +23,7 @@ public static class FireControl
     /// readings and the sighting's fixes both take it.</summary>
     public static double RangefinderUnitM(double baseM, in OpticsRow o, double magnification, double rangeM)
     {
-        double b = baseM > o.RigidBaseM && o.RigidBaseM > 0 ? o.RigidBaseM * Math.Pow(baseM / o.RigidBaseM, o.FlexExp) : baseM;
+        double b = baseM > o.RigidBaseM && o.RigidBaseM > 0 ? o.RigidBaseM * Maths.Pow(baseM / o.RigidBaseM, o.FlexExp) : baseM;
         return o.DeltaArcsec * Arcsec * rangeM * rangeM / Math.Max(b * magnification, 1e-6);
     }
 
@@ -57,8 +57,8 @@ public static class FireControl
     {
         if (o.Gyro || !(o.Magnification > 0) || !(scale > 0))
             return 1;
-        var (sb, cb) = Math.SinCos(double.DegreesToRadians(relativeDeg));
-        double rate = Math.Sqrt(Math.Pow(rollRateRadS * sb, 2) + Math.Pow(pitchRateRadS * cb, 2));
+        var (sb, cb) = Maths.SinCos(double.DegreesToRadians(relativeDeg));
+        double rate = Math.Sqrt(Maths.Pow(rollRateRadS * sb, 2) + Maths.Pow(pitchRateRadS * cb, 2));
         double sr = scale * followS * rate;
         if (!(sr > 0))
             return 1;
@@ -84,7 +84,7 @@ public static class FireControl
 
     /// <summary>The nominal ×28 on a tower (60) at 25 m, as M_eff gives it before normalising, over 28 (designer_ref.py
     /// _REF_NORM, 0.835).</summary>
-    static readonly double MagnificationNorm = 1 / Math.Sqrt(1 + Math.Pow(28 * Math.Sqrt(1.0 / (AirMagnification * AirMagnification) + 1.0 / (60 * 60)), 2));
+    static readonly double MagnificationNorm = 1 / Math.Sqrt(1 + Maths.Pow(28 * Math.Sqrt(1.0 / (AirMagnification * AirMagnification) + 1.0 / (60 * 60)), 2));
 
     /// <summary>A shell's own dispersion about its salvo's centre, 1 sigma in range and across, metres, from its gun's
     /// pattern (its 100% spread, % of the range) as quoted for a salvo of <paramref name="patternGuns"/> shells
@@ -116,8 +116,8 @@ public static class FireControl
         if (!(refRangeM > 0) || !(refPerMvPct > 0) || !(refPerRad > 0) || !(perRad > 0))
             return (sr, sd);
         double reference = Dispersion(patternPct, refRangeM, patternGuns, deflectionRatio).Range, jumpRad = jumpMil * Mil;
-        double mv = Math.Sqrt(Math.Max(reference * reference - Math.Pow(jumpRad * refPerRad, 2), 0)) / refPerMvPct;
-        return (Math.Sqrt(Math.Pow(mv * perMvPct, 2) + Math.Pow(jumpRad * perRad, 2)), sd);
+        double mv = Math.Sqrt(Math.Max(reference * reference - Maths.Pow(jumpRad * refPerRad, 2), 0)) / refPerMvPct;
+        return (Math.Sqrt(Maths.Pow(mv * perMvPct, 2) + Maths.Pow(jumpRad * perRad, 2)), sd);
     }
 
     /// <summary>A shell's own dispersion by its flight (ES7), from the guns' table at the elevation it's fired at (from a
@@ -184,8 +184,8 @@ public static class FireControl
         // the gun's angle in the plane of fire, θ: the shell leaves at vh = vf + k cos θ along, vu + k sin θ up
         double Miss(double thetaDeg, out double e, out double speed, out double tof)
         {
-            double th = double.DegreesToRadians(thetaDeg), vh = vf + k * Math.Cos(th), vz = vu + k * Math.Sin(th);
-            e = double.RadiansToDegrees(Math.Atan2(vz, vh));
+            double th = double.DegreesToRadians(thetaDeg), vh = vf + k * Maths.Cos(th), vz = vu + k * Maths.Sin(th);
+            e = double.RadiansToDegrees(Maths.Atan2(vz, vh));
             speed = Math.Sqrt(vh * vh + vz * vz) / v0;
             var fall = t.Fall(e, h0, speed);
             tof = fall.Tof;
@@ -203,8 +203,8 @@ public static class FireControl
         if (!(Math.Abs(mb) < 1) || b > t.Key.MaxElevationDeg + 1)
             return false;
         double thb = double.DegreesToRadians(b);
-        var gunHorizontal = (f * (k * Math.Cos(thb)) - c * vc).Normalized();
-        lay = new Lay(f, eb, sb, double.RadiansToDegrees(Math.Asin(Math.Clamp(k * Math.Sin(thb) / v0, -1, 1))), gunHorizontal, tb);
+        var gunHorizontal = (f * (k * Maths.Cos(thb)) - c * vc).Normalized();
+        lay = new Lay(f, eb, sb, double.RadiansToDegrees(Maths.Asin(Math.Clamp(k * Maths.Sin(thb) / v0, -1, 1))), gunHorizontal, tb);
         return true;
     }
 

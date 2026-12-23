@@ -36,4 +36,9 @@
     <NoWarn>$(NoWarn);CS8524</NoWarn>
   </PropertyGroup>
 
+  <!-- The sim's and the ship generator's maths: the same bits on every PC (docs/battle/maths.md). -->
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('Fleetwright.Shipgen')) Or $(MSBuildProjectName.StartsWith('Fleetwright.Sim'))">
+    <Using Include="Fleetwright.Numerics" />
+  </ItemGroup>
+
 </Project>

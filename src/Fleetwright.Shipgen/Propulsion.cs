@@ -15,7 +15,7 @@ public static class Propulsion
     /// rule OD = k·(P/N)^⅓ mm, P kW a shaft and N its rpm at full power, k 120 for a warship's hollow forged shaft (bore
     /// 0.45 of it) [EST: the rule's form; k not checked against drawings]. The rpm by the engines and the ship's size
     /// (<see cref="ShaftRpm"/>). A dreadnought's 270-310 mm, Lion's 415-470, an M class destroyer's 245-275, Hood's 580-655.</summary>
-    public static double ShaftOdM(double kwPerShaft, double rpm) => 0.120 * Math.Cbrt(Math.Max(kwPerShaft, 1) / Math.Max(rpm, 1));
+    public static double ShaftOdM(double kwPerShaft, double rpm) => 0.120 * Maths.Cbrt(Math.Max(kwPerShaft, 1) / Math.Max(rpm, 1));
 
     /// <summary>A shaft's turning speed at full power, rpm, by the engines, between a destroyer's and a large ship's by her
     /// size (<see cref="ShipSize"/>; 09 §7.1): reciprocating 380 to 110, direct-drive turbines 650 to 290, geared
@@ -73,7 +73,7 @@ public static class Propulsion
         double ib = planing ? 0.0 : Geometry.DoubleBottom(D);
         double mw = res.PowerShp * 0.7457 / 1000.0 / n;
         double shaftR = ShaftOdM(mw * 1000, ShaftRpm(res.Plant.Tech.Engines, ShipSize.Of(res.Full))) / 2;
-        double dp = Math.Max(DpMin, (planing ? DpKPlaning : DpK) * Math.Pow(mw, 0.4));
+        double dp = Math.Max(DpMin, (planing ? DpKPlaning : DpK) * Maths.Pow(mw, 0.4));
         if (!planing)
             dp = Math.Min(dp, DpT * T);
         var (st0, st1) = lay.Geo.SteeringSpan(L);

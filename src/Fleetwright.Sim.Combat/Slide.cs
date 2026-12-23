@@ -100,14 +100,14 @@ public static class Slide
             // the way nearer the wanted course; near square to the coast, to starboard of it (of the order, not the
             // heading, so the two tiers, and replays from either, choose alike)
             double w = Vec3d.Dot(line, want);
-            if (Math.Abs(w) < Math.Sin(set.SlideSquareDeg * Deg))
+            if (Math.Abs(w) < Maths.Sin(set.SlideSquareDeg * Deg))
                 w = Vec3d.Dot(line, Vec3d.Cross(want, up));
             side = w >= 0 ? (sbyte)1 : (sbyte)-1;
         }
         double off = atLand ? -dq : dq;
         hardOver = corner < set.SlideHardOverRadii * radius || off < set.SlideHardOverStandoffs * standoff;
         double turn = set.SlideCorrectionDeg * Deg * Math.Clamp((standoff - off) / standoff, -1, 1);
-        var dir = line * (side * Math.Cos(turn)) + n * Math.Sin(turn);
+        var dir = line * (side * Maths.Cos(turn)) + n * Maths.Sin(turn);
         return Earth.Heading(p, dir);
     }
 

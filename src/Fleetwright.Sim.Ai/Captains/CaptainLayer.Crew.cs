@@ -322,7 +322,7 @@ public sealed partial class CaptainLayer
             if (party.Mustered && party.Target < 0 && party.Job == RepairJob.None && k.PartyLent[p] == 0)
                 Add(Reliefs.Source(Reliefs.From.Party, p), -1, (int)party.Men);
         }
-        double top = cls.Motion.MaxSpeedKn, power = top > 0 ? Math.Pow(Math.Min(own.SpeedOrderKn / top, 1), 3) : 1;
+        double top = cls.Motion.MaxSpeedKn, power = top > 0 ? Maths.Pow(Math.Min(own.SpeedOrderKn / top, 1), 3) : 1;
         double floor = ctx.Settings.StokeholdFloor, keep = Math.Clamp((power - floor) / (1 - floor), 0, 1);
         foreach (var (g, crew) in plan.Stokers)
             Add(Reliefs.Source(Reliefs.From.Station, g), g, Casualties.Men(cls, k, g) - (int)Math.Ceiling(keep * crew));

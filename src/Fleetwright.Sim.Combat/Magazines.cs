@@ -102,7 +102,7 @@ public static partial class Magazines
             return 1;   // a burst among a magazine's charges lights them (research 15 §2.3)
         var flash = Discipline(k, s);
         double n = flash.StationCharges * c.TurretTypes[c.Mounts[mount].Type].Barrels + Stacked(c, mount, kind, flash);
-        return 1 - Math.Pow(1 - s.StationLightChance[(int)kind], n);
+        return 1 - Maths.Pow(1 - s.StationLightChance[(int)kind], n);
     }
 
     /// <summary>Charges lit at a station of a mount's train: they burn (unless <paramref name="burning"/>, a fire that's
@@ -129,7 +129,7 @@ public static partial class Magazines
             return train[hi].Room;
         if (k.DamageControl.FloodMagazineS >= 0 || k.DamageControl.Name is null)
         {
-            double walk = Math.Clamp(s.MagazineOrderS * Math.Exp(s.MagazineOrderSigma * r.NextGaussian()), s.MagazineOrderRangeS[0], s.MagazineOrderRangeS[1]);
+            double walk = Math.Clamp(s.MagazineOrderS * Maths.Exp(s.MagazineOrderSigma * r.NextGaussian()), s.MagazineOrderRangeS[0], s.MagazineOrderRangeS[1]);
             Order(k, c.Mounts[mount].Magazine, now + (long)(walk * 1000));
         }
         return -1;
