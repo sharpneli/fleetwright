@@ -116,6 +116,25 @@ How the hot loops avoid garbage (`Fleetwright.Shipgen`):
 - LINQ's `Min`/`Max` on doubles have NaN rules (`Min`: a NaN wins; `Max`: leading NaNs are skipped); a loop that
   replaces one keeps them (`SpanMath.Min`), or golden-check may catch it one day.
 
+## Cache misses
+
+`tools/cachetop` samples the processor's own counters (cycles, instructions, L1 reads and misses, L2 misses) by method, through
+Windows' tracing. uProf's counters don't run while WSL2 is enabled; these do. Recording needs an administrator's prompt
+(Windows' one kernel trace); reading what was recorded doesn't:
+
+```powershell
+dotnet build tools/cachetop -c Release
+$x = "tools\cachetop\bin\Release\net10.0\cachetop.exe"
+& $x record "$p\chase.json" --for 25 -- $x chase        # administrator: memory of known sizes, what each counter counts
+& $x record "$p\jutland.json" --from 45 --for 60 -- src\Fleetwright.Shipgen.Cli\bin\Release\net10.0\shipgen.exe scenario Content\Scenarios\jutland.json --play   # administrator
+& $x report "$p\jutland.json" -n 40                     # by thread, by method: cycles, L1 misses, L2 misses
+& $x report "$p\jutland.json" --lines Flooding.Step      # a method's lines (a sample lands a few instructions late)
+```
+
+On the 7950X3D (2026-12-23) `DcacheMisses` counts the reads not in L1 and `CacheMisses` ("deep") those not in L2 either, L3 and
+memory alike. A read costs 1 ns from L1, 4 from L2, 17 from L3, 110 from memory, one waiting on another; in real code they
+overlap, so misses times nanoseconds is far more than what they cost.
+
 ## After an optimization
 
 Speed changes must not change output. Check, all `-c Release`:
@@ -149,3 +168,4 @@ Speed changes must not change output. Check, all `-c Release`:
 | 2026-12-23 | the admirals: two 12 s samples of the Jutland, and calls counted and timed over a whole one | 27% of the play (98 µs a tick), some 90 s. **The refuge of a unit turned away** (`MatchupJudge.FallBackShip`): 32 s, 117,137 searches, 910,707 groups judged (7.8 a search), every second for as long as she runs, 78% of them the refuge she had a second before. Each unit's own judgement (`JudgedNear`) 24-42% of the samples, the deployment's look at the enemy's main body 11-15%, disposing 7-23% (regrouping's `ForceMeasures.Of` reckons both fleets afresh at each force's moment, every 10 s: the 2026-12-22 row's fault again), the torpedo watch 7-8%. **A trap:** the samples put 21-30% on `Monitor.Enter_Slowpath`, under methods that take no lock; the one lock asked often (`AttackerAgainst`, 15.5 million times) timed at 1.1 s of the whole play: count before believing it | the torpedo watch asks whether a contact runs in before whether she's an attacker (every battle bit for bit the same). Not done, each changes the battle a little: the refuge kept while it's still a match and searched for afresh every 15 s; regrouping by the held yardstick |
 | 2026-12-23 | the row above's refuge, fixed | the force a unit falls back on held for `FallBackThinkMs` (10 min; command.md 5.1c item 4), the search in order, its job on the workers gone | a Jutland's searches 117,137 -> 311 (the ones after a unit's first: 81 by the period, 19 for an enemy on the way); three Jutlands side by side with three of the old rule: 542 s against 612 s on average (11% less, other battles, both slowed by the load) |
 | 2026-12-23 | regrouping (`Regrouping.Pass`) by the held yardstick; an old and a new Jutland side by side, the fleets' references counted and timed | `ForceMeasures.Likeness`: a squadron's strength a ship and speed alone, against the references held for 60 s, in place of all its measures against fresh ones | references worked out afresh 6,978 -> 2,739 (18.2 -> 5.0 s), the held ones 1,764 -> 1,771; the Jutland 291 -> 275 s, the same battle bit for bit (state b647d4faa022bd7f; 6 regroupings both); the admirals 51.1 -> 40.9 µs a tick |
+| 2026-12-23 | the processor's cache counters (`tools/cachetop`), a minute of the Jutland from 45 s in | nothing changed: **a flat profile, no hot spot.** The sim thread runs 2.05 instructions a cycle; of 1,000 instructions 12.5 reads miss L1 and 3.6 miss L2. What misses cost, by a fit over the methods: some 15% of our code's cycles (rough). A Jutland held to the 96 MB L3 half of the 7950X3D got no further in 70 s than on the 32 MB half (253 and 260 game minutes), so the L3's size doesn't matter. **A damaged ship's turn is a few big reads** (storage.md): `DamageSystem.Step`'s first touch of her misses L2 109 times in 1,000 instructions, `Flooding.Step` after it 1.1. The most L2 misses: the captains (13% of the sim thread's, 18% of the workers'), then `MatchupGun.Chosen` (6%). **Windows' maths library (`ucrtbase.dll`) is 11% of the sim thread**, `exp` about a third of it, `atan2`, `log`, `sin`, `cos` next. The workers are waiting in the runtime for 59% of their cycles (0.1 instructions a cycle: their 250 µs spin between dispatches) |

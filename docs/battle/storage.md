@@ -72,6 +72,10 @@ Every battle ends as it did (the baseline above) and dc-history's results are th
 the damage bench alone (`dc-history`, old and new side by side) 3-4% slower, a ship's damage one block instead of 118 arrays.
 What it gave is one way of storing things: ids and rows, a ship's data together.
 
+**Measured in the caches** (2026-12-23, docs/profiling.md "Cache misses"): a damaged ship's turn is what it was meant to be. The
+first touch of her misses, and the flooding after it runs almost wholly from L1 and L2 (1.1 L2 misses in 1,000
+instructions, against 3.6 for the sim thread). What misses most now is the captains, each thinking over his own ship.
+
 ## Traps
 
 - **A handle made with a bare `new()` points nowhere.** `ShipCondition`'s is a compile error; `ShipCondition.Alone()` makes one of

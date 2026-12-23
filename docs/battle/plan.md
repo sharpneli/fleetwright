@@ -2278,8 +2278,10 @@ Determinism: the sim is fixed-tick doubles; trigonometry only where a frame is b
 battle on one build and platform (cross-platform lockstep isn't a goal yet). **Keep in mind (the user, 2026-10-12):**
 on one machine it's exact, but the .NET maths library may pick a different code path per CPU, so `Math.Sin` and
 friends can differ in the last bit between machines. A replay or save shared between machines, or a server and its
-viewers, would need trig of our own. Keeping trig to frame building keeps that swap small. No FMA intrinsics in the
-sim either: the JIT doesn't fuse a·b + c by itself, and the sim mustn't ask it to.
+viewers, would need trig of our own. Keeping trig to frame building keeps that swap small. Measured 2026-12-23: with
+FMA off in Windows' library, 1% of sines and cosines, 3% of tangents and 0.1% of exponentials differ in the last bit
+(`log`, `pow`, `cbrt` none). FMA itself is safe where it's asked for by `Vector256.FusedMultiplyAdd`, the same bits in
+hardware or software (`Sim.Core/Wide.cs`, with a sine of our own); never the "estimate" ones.
 
 #### Shells: an analytic trajectory, tracked, not integrated
 
