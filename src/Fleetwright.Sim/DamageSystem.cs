@@ -1153,7 +1153,7 @@ public sealed partial class DamageSystem : IWorldSystem
         if (flooding)
         {
             SeaOverHoles(world, slot, k);
-            how = WaterStep(slot, k, f, now, was, out repaired, out fl);
+            how = WaterStep(slot, k, f, now, was, world.Coarse, out repaired, out fl);
         }
         var rng = stream.Derive(0xF100Du).Derive((ulong)ships.Store[slot].Entity).Derive((ulong)now);
         var fs = k.Fires > 0 || Fires.Hot(k) ? Fires.Step(cls, f, k, dt, settings, ref rng, now) : default;
@@ -1218,7 +1218,7 @@ public sealed partial class DamageSystem : IWorldSystem
 
     /// <summary>The water's step: her repair parties, the magazines' valves, the sea in and across her, and how she settles (a way
     /// of being lost, or none); when its next is due.</summary>
-    LossKind WaterStep(int slot, ShipCondition k, FloodModel f, long now, double was, out RepairChange repaired, out FloodStep fl)
+    LossKind WaterStep(int slot, ShipCondition k, FloodModel f, long now, double was, bool coarse, out RepairChange repaired, out FloodStep fl)
     {
         var cls = k.Class;
         var ship = ships.Store[slot];
@@ -1238,7 +1238,8 @@ public sealed partial class DamageSystem : IWorldSystem
             log.Add(new CombatEntry(now, CombatEvent.DamageControl, 0, k.Notes[i].Value, ship.Entity, (int)k.Notes[i].What, k.Notes[i].Part));
         k.NoteCount = 0;
         var how = Flooding.Settle(cls, f, k, settings, fdt, ship.Speed);
-        k.FloodEveryMs = FloodEvery(cls, Math.Abs(k.WaterT - was), (fl.InM3 + fl.OutM3 + fl.PumpedM3 + fl.MovedM3) * FloodModel.SeaT, fdt);
+        k.FloodEveryMs = FloodEvery(cls, Math.Abs(k.WaterT - was), (fl.InM3 + fl.OutM3 + fl.PumpedM3 + fl.MovedM3) * FloodModel.SeaT, fdt,
+            coarse ? settings.FloodSteadyShareCoarse : settings.FloodSteadyShare, coarse ? settings.FloodCoarseMs : settings.FloodMs);
         k.FloodDueMs = (now / k.FloodEveryMs + 1) * k.FloodEveryMs;
         return how;
     }
@@ -1247,20 +1248,21 @@ public sealed partial class DamageSystem : IWorldSystem
     /// <see cref="SimSettings.FloodIdleT"/> in a step) every <see cref="SimSettings.FloodIdleMs"/>; else the longest step on
     /// that one's lattice (a whole number of <see cref="SimSettings.FloodMs"/> that divides it) over which the last step's
     /// flows (in, out, pumped and across the joins: a ship balanced against her pumps moves water while her total stands)
-    /// would move no more than <see cref="SimSettings.FloodSteadyShare"/> of her displacement: a ship flooding slowly
+    /// would move no more than <paramref name="share"/> of her displacement (<see cref="SimSettings.FloodSteadyShare"/>, more in
+    /// the coarse tier), never shorter than <paramref name="leastMs"/> (there <see cref="SimSettings.FloodCoarseMs"/>): a ship flooding slowly
     /// against her pumps steps as seldom as her water allows, one taking the sea fast every second. The flows are bounded
     /// (into a cell no more than its room, across a join no more than levels it), so a longer step is less exact, never
     /// unstable.</summary>
-    long FloodEvery(ShipClass c, double netT, double flowsT, double dtS)
+    long FloodEvery(ShipClass c, double netT, double flowsT, double dtS, double share, int leastMs)
     {
         int n = settings.FloodIdleMs / settings.FloodMs;
         if (netT < settings.FloodIdleT || dtS <= 0)
             return settings.FloodIdleMs;
-        double rate = flowsT / dtS, allowed = settings.FloodSteadyShare * c.Hydrostatics.DisplacementT;
+        double rate = flowsT / dtS, allowed = share * c.Hydrostatics.DisplacementT;
         for (int m = n; m > 1; m--)
             if (n % m == 0 && rate * m * settings.FloodMs / 1000.0 <= allowed)
-                return (long)m * settings.FloodMs;
-        return settings.FloodMs;
+                return Math.Max((long)m * settings.FloodMs, leastMs);
+        return leastMs;
     }
 
     /// <summary>Whether any hole is under the sea now, or within the reach of its motion over it (three of its sigmas, DC10).</summary>

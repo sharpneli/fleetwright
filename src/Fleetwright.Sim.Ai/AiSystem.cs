@@ -425,6 +425,12 @@ public sealed class AiSystem : IWorldSystem
         long next = (world.Time.Ms / step + 1) * step;
         if (nextTick[layer] >= 0 && nextTick[layer] <= next)
             return;
+        if (slots > 0)
+        {
+            next += tick * (long)layers[layer].TicksToNext((int)(next / tick % slots), slots);
+            if (nextTick[layer] >= 0 && nextTick[layer] <= next)
+                return;
+        }
         nextTick[layer] = next;
         tickGen[layer]++;
         world.Schedule(new WorldTime(next), EventTier.Fine, layer - layers.Length, Id, (ushort)layer, tickGen[layer], slots);   // before the ship tick, the top layer first

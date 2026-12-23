@@ -25,6 +25,10 @@ public interface IAiLayer
     /// own within it (docs/battle/workers.md W12), a tick of the ship clock a think.</summary>
     int OwnPeriodMs(SimSettings s);
 
+    /// <summary>How many ticks after the slot given till one whose slot is a unit's phase, while its thinks are spread over
+    /// its period: 0 unless a layer has so few units that most ticks are nobody's (the commanders').</summary>
+    int TicksToNext(int slot, int slots) => 0;
+
     void Think(in AiContext ctx);
 
     /// <summary>An order to one of this layer's units, from the player or the layer above, as a command.</summary>

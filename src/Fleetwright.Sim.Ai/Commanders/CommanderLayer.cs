@@ -200,6 +200,10 @@ public sealed class CommanderLayer(GroupSystem groups, ShipStore store, SeenCont
     }
 
     readonly SideState?[] sides = new SideState?[256];
+    int sideEnd;   // past the last side with a state
+
+    /// <summary>Past the last side that has, or had, a commander.</summary>
+    internal int SideEnd => sideEnd;
     Rec[] recs = new Rec[16];
     int count;
     readonly List<Top> tops = new(64);
@@ -237,6 +241,17 @@ public sealed class CommanderLayer(GroupSystem groups, ShipStore store, SeenCont
     public int PeriodMs(in AiContext ctx) => ctx.Settings.CommanderPeriodMs;
 
     public int OwnPeriodMs(SimSettings s) => s.CommanderPeriodMs;
+
+    /// <summary>To the next side's phase: a commander a side, thinking once a minute, isn't looked in on every tick of it
+    /// (a million wakes in a Jutland, for 1,700 thinks).</summary>
+    public int TicksToNext(int slot, int slots)
+    {
+        int next = slots;
+        for (int side = 0; side < sideEnd; side++)
+            if (sides[side] is { Mode: not CommanderMode.None })
+                next = Math.Min(next, AiContext.Phase(side - slot, slots));
+        return next == slots ? 0 : next;
+    }
 
     /// <summary>A side's commander's mode, and whether he commands now.</summary>
     public CommanderMode ModeOf(int side) => sides[side & 255]?.Mode ?? CommanderMode.None;
@@ -316,6 +331,7 @@ public sealed class CommanderLayer(GroupSystem groups, ShipStore store, SeenCont
     internal void SetMode(int side, CommanderMode mode)
     {
         var s = sides[side & 255] ??= new SideState();
+        sideEnd = Math.Max(sideEnd, (side & 255) + 1);
         s.Mode = mode;
     }
 

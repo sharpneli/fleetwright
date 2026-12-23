@@ -218,13 +218,14 @@ searching, attacking or screening, nothing; on passage, a screen). One pass (`Ro
 4. **The rest:** attackers to the flotillas; a match for his attackers and able to keep station, to the screen when the
    task wants one; else with the line.
 
-Thought over at the AI's thinks only, every `AllocationPeriodMs` (60 s, the commander's own period) and whenever the
-squadrons change (a hash of their parents and members), never when the map asks: a replay allocates alike. Hashed.
+Thought over at the AI's thinks only, every `AllocationPeriodMs` (5 minutes; 60 s until 2026-12-23: no admiral gives his
+squadrons new jobs every minute) and at once when the squadrons change or a task that needs other jobs is given (a hash of
+their parents, members and tasks' needs), never when the map asks: a replay allocates alike. Hashed.
 **Its cost:** about 50 ms a rethink at the Jutland (every squadron's figures against the enemy's mix, four gunfights
 each); every 10 s that made a Jutland seed 8.5 minutes, every 60 s 5 (5.9 before AL1, another battle). An exact cache of
 the figures (direct-mapped, keyed by each side's classes, counts and condition) spares the rethinks where nothing
 changed, before contact; in battle a ship's every change of state counts. The enemy's groups are measured as often as the
-picture changes (once a second), so theirs are held for the same 60 s, or until a ship or a group comes or goes
+picture changes (once a second), so theirs are held for the same period, or until a ship or a group comes or goes
 (`ForceMeasures.Yardstick`, 2026-12-23: worked out every second they were half a Jutland, docs/profiling.md). The tests' roles all hold as they
 were written (battleships Heavy, light cruisers scouting, destroyers screening, a flotilla its light cruisers lead sent
 in whole); the zero-garbage tests too, after one fix to a test: the flotilla attack's now runs to its first gas (a

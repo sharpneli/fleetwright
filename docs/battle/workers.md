@@ -396,7 +396,8 @@ falling out, giving up) is as before; a judgement of his ship alone wasn't neede
 Each layer at its own period (`IAiLayer.OwnPeriodMs`) thinks every ship tick (50 ms), each unit at its phase: its id
 modulo the period's ticks (`AiContext.Due`; captains and admirals 20 slots, tasks 200, the commander 1200: his two sides
 on ticks of their own). At a slower period (the coarse step, the rails') every unit thinks at once, as before. The
-layer-wide passes take only the units due (the main loop, the hurt, end and held-lights passes, the fire pass, which
+commanders' layer has so few units that most ticks are nobody's, so since 2026-12-23 it's woken on theirs alone
+(`IAiLayer.TicksToNext`). The layer-wide passes take only the units due (the main loop, the hurt, end and held-lights passes, the fire pass, which
 counts every engaged ship for the layer's period); the screens' arcs are worked out once a period, the commander's
 gathering and aims only on a side's tick. The crowd counts are the world's battery targets at the tick (the ships that
 thought on earlier ticks with their picks), never this tick's picks: a captain's own as the world has them are taken out.

@@ -2135,6 +2135,12 @@ public sealed record SimSettings
     /// longest (up to <see cref="FloodIdleMs"/>) that keeps to it at the last step's rate (docs/battle/coarse.md J6); 0
     /// steps it every <see cref="FloodMs"/> as before.</summary>
     public double FloodSteadyShare { get; init; } = 1e-4;
+    /// <summary>The same share in the coarse tier (docs/battle/coarse.md J6), and the shortest step her water takes there
+    /// while it moves, ms: the same model at longer steps, for results roughly right, not the same. Water pouring through
+    /// a wrecked ship's spaces moves far more than any share a second, whether or not her total changes. A step due at
+    /// once (a hit, damage control) still is.</summary>
+    public double FloodSteadyShareCoarse { get; init; } = 1e-3;
+    public int FloodCoarseMs { get; init; } = 3000;
 
     /// <summary>The discharge coefficient of every opening water comes through (Cd·A·√(2g·head)).</summary>
     public double FloodCd { get; init; } = 0.6;
@@ -2861,12 +2867,14 @@ public sealed record SimSettings
     /// from AllocationLineShare of his strongest unit's strength; of the strong, those within AllocationSpareKn of the
     /// slowest's speed are the line, the faster what he can send ahead (and a scout must be that much faster than the line
     /// to get ahead of it); a task that wants scouts ahead of its main body has AllocationScouts of them (ahead and off
-    /// either bow, Dispositions' bearings). He thinks it over every AllocationPeriodMs, and whenever his units change.
+    /// either bow, Dispositions' bearings). He thinks it over every AllocationPeriodMs, as
+    /// often as a man would give his squadrons other jobs, and at once when his units or their tasks
+    /// change.
     /// [EST], an admiral's judgement: a share, knots, units, ms.</summary>
     public double AllocationLineShare { get; init; } = 0.5;
     public double AllocationSpareKn { get; init; } = 1.5;
     public int AllocationScouts { get; init; } = 3;
-    public int AllocationPeriodMs { get; init; } = 60_000;
+    public int AllocationPeriodMs { get; init; } = 300_000;
     /// <summary>A squadron's lookouts on its bows (docs/battle/allocation.md AL4): with nothing scouting ahead of its side's
     /// main body, its last ships keep 45° off its guide's bow this share of the visibility off her: in sight of her with
     /// room to spare, each seeing as far again ahead and abeam (by day in clear air, 40 km, 12 km out, 8.5 km ahead and

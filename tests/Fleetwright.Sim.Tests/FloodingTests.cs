@@ -184,6 +184,34 @@ public class FloodingTests(ITestOutputHelper output)
         Assert.True(steady.EveryMs > 1000, "her water steps less often than every second");
     }
 
+    /// <summary>The coarse tier's water (docs/battle/coarse.md, "Coarse made coarse"): the same model at longer steps, to about
+    /// the same water; fine's steps stay its own.</summary>
+    [Fact]
+    public void Coarse_water_steps_less_often_to_about_the_same_water()
+    {
+        (double Water, long Least) Run(double speed)
+        {
+            var (w, c) = Ship("super_dreadnought", Shut);
+            w.Apply(Command.SetSpeed(speed));
+            Hole(w, c, c.Hydrostatics.Lcf + 30, -1.5, 1.5);
+            var k = Condition(w);
+            long least = long.MaxValue;
+            for (int s = 0; s < 20 * 60; s++)
+            {
+                w.AdvanceTo(w.Time + 1000);
+                if (s > 5)
+                    least = Math.Min(least, k.FloodEveryMs);
+            }
+            return (k.WaterT, least);
+        }
+        var fine = Run(1);
+        var coarse = Run(Settings.CoarseMinSpeed);
+        output.WriteLine($"fine {fine.Water:0} t, steps from {fine.Least} ms; coarse {coarse.Water:0} t, from {coarse.Least} ms");
+        Assert.Equal(Settings.FloodMs, fine.Least);
+        Assert.True(coarse.Least >= Settings.FloodCoarseMs, "coarse water steps no oftener than its own shortest step");
+        Assert.InRange(coarse.Water / fine.Water, 0.9, 1.1);
+    }
+
     [Fact]
     public void A_wet_or_burning_ship_stays_off_rails_and_its_steps_replay_and_allocate_nothing()
     {

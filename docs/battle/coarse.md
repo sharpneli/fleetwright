@@ -531,6 +531,24 @@ fruit left behind. Decision 3 had taken J2's speed, so this was a check, not a g
 - **Not done:** the parity log's first full row (the user, 2026-10-27: a full panel when the coarse tier is released).
   The standard panel at J7 is the last sync point.
 
+**Coarse made coarse, done (2026-12-23).** The coarse Jutland had grown to 82.7 s, and only 29% of that fell on the minute
+marks (`docs/profiling.md`): the rest was work still going at a fine rhythm. Three changes, 82.7 to 58.0 s (870x; another
+battle, so rough):
+- **A commander is woken when he's due** (`IAiLayer.TicksToNext`): he had been looked in on every 50 ms, a million wakes
+  for 1,700 thinks. Fine is the same bit for bit but for the AI's own clock (squadrons, Tsushima); coarse parts, since a
+  ship lost is now noticed by his side's allocation at the AI's next think, up to a minute on.
+- **The jobs thought over every 5 minutes** (`AllocationPeriodMs`; `allocation.md`), and at once when the units or their
+  tasks change. Fine's too.
+- **The water at longer steps in coarse** (rung 2, as J7's fire control): `FloodSteadyShareCoarse` ten times fine's share,
+  and no step shorter than `FloodCoarseMs`, 3 s. The share alone did little: water pouring through a wrecked ship's
+  spaces moves over 50 times fine's share a second while her total hardly changes. (The sea in and out of a hole it's
+  level with, DC10, was the first suspect: netting it freed 8% of the steps, so it isn't done.) The water's steps went
+  from 767,000 to 291,000 in a Jutland; the damage system's are now mostly burning ships', one a second.
+- **Outcomes of the water's steps** (`dc-history` and `damage-history`, 40 runs a case, everything at coarse's steps against
+  fine's): lost 8.9% of ships on average and 8.9%; 6.7% and 7.6%. The worst wrecked are lost less often, each within the
+  noise: Bismarck 23% and 38%, Kirishima 10% and 18%. The coast defence ship lists 8.7° against 13.0°. At 5 s much the same.
+- **The parity bench wasn't run** (a sync point's standard panel): it's owed before coarse is balanced or released.
+
 ## Decided
 
 The user's, 2026-10-26:

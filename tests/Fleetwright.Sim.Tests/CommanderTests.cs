@@ -176,6 +176,30 @@ public class CommanderTests(ITestOutputHelper output)
         Assert.Equal(CommanderPhase.Battle, ai.Commanders.PhaseOf(1).Phase);
     }
 
+    /// <summary>A commander is woken for his think once a minute, not on every tick of it, whoever's turned on or off
+    /// (docs/battle/coarse.md, "Coarse made coarse").</summary>
+    [Fact]
+    public void A_commander_is_woken_when_hes_due_and_not_between()
+    {
+        var (w, ai) = Make();
+        int c = Class(w, "super_dreadnought");
+        w.Apply(ShipSystem.Spawn(c, 56, 4, 90, 10, side: 0));
+        w.Apply(ShipSystem.Spawn(c, 58, 4, 90, 10, side: 3));
+        w.Apply(ai.Orders.Commander(3, CommanderMode.On));
+        Run(w, 1);
+        int slots = Settings.CommanderPeriodMs / Settings.ShipTickMs;
+        long Phase(int side) => (long)side * Settings.ShipTickMs;
+        Assert.Equal(Phase(3), ai.NextThinkMs(0) % Settings.CommanderPeriodMs);
+        Run(w, 90);
+        Assert.Equal(Phase(3), ai.NextThinkMs(0) % Settings.CommanderPeriodMs);
+        Assert.InRange(ai.NextThinkMs(0), w.Time.Ms, w.Time.Ms + Settings.CommanderPeriodMs);
+        // another side's turned on: the next think is whichever's phase comes first
+        w.Apply(ai.Orders.Commander(0, CommanderMode.On));
+        long next = Enumerable.Range(1, slots).Select(i => (w.Time.Ms / Settings.ShipTickMs + i) * Settings.ShipTickMs)
+            .First(t => t % Settings.CommanderPeriodMs == Phase(0) || t % Settings.CommanderPeriodMs == Phase(3));
+        Assert.Equal(next, ai.NextThinkMs(0));
+    }
+
     [Fact]
     public void Flotillas_are_sent_in_on_an_enemy_line_their_heavy_units_engage()
     {

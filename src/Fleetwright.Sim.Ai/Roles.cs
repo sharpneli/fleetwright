@@ -42,7 +42,7 @@ public enum UnitRole : byte
 /// (the side's commander over its top units, a force's admiral over his members) allocates his units to the jobs his
 /// task needs, by what each brings (<see cref="ForceMeasures"/>), in one cheap pass (<see cref="Allocate"/>). Thought over
 /// at the AI's thinks only (<see cref="Refresh"/>: every <see cref="SimSettings.AllocationPeriodMs"/> and whenever the
-/// units change), never when the map asks, so a replay allocates alike. AI state: hashed, filled into the snapshot.</summary>
+/// units or their tasks change), never when the map asks, so a replay allocates alike. AI state: hashed, filled into the snapshot.</summary>
 public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine)
 {
     readonly GroupSystem groups = world.Groups;
@@ -50,6 +50,7 @@ public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine
     readonly SortedDictionary<int, UnitRole> set = [];
     readonly Dictionary<int, UnitRole> allocated = new(64);
     readonly List<(int Unit, UnitRole Role)> made = new(64);   // the allocation in the order made: what's hashed
+    readonly Dictionary<int, double> strengths = new(64);
     readonly HashSet<int> mains = new(8);   // sized up front, as the others: a set's first entry mid-fight is garbage
     readonly HashSet<int> lookouts = new(8);   // squadrons (group ids) whose own ships are their side's lookouts (AL4)
     readonly HashSet<int> fastWing = new(8);   // the strong units with speed to spare: the fast wing in battle (AL5)
@@ -117,8 +118,9 @@ public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine
         return fastWing.Contains(u.Id) && Of(u) == UnitRole.Scout;
     }
 
-    /// <summary>A unit's strength (<see cref="UnitMeasure.StrengthT"/>), as its allocation measures it.</summary>
-    public double Strength(Unit u) => measures.Of(u).StrengthT;
+    /// <summary>A unit's strength (<see cref="UnitMeasure.StrengthT"/>), as its last allocation measured it (one no
+    /// allocation has had is measured now).</summary>
+    public double Strength(Unit u) => strengths.TryGetValue(u.Id, out double t) ? t : measures.Of(u).StrengthT;
 
     /// <summary>Nothing thought yet (a test, the map's first frame): allocated for now, and again at the first think.</summary>
     void Provisional()
@@ -144,8 +146,8 @@ public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine
         (nextMs, shape, provisional) = (nowMs + world.Settings.AllocationPeriodMs, now, false);
     }
 
-    /// <summary>The units as they stand, in a number: a change of a group's parent or members, or a ship's coming or
-    /// going, changes it.</summary>
+    /// <summary>The units as they stand and what's asked of them, in a number: a change of a group's parent or members, a
+    /// ship's coming or going, or a new task that needs other jobs (a side breaking off, a force sent home), changes it.</summary>
     long Shape()
     {
         var h = new StateHash();
@@ -157,14 +159,21 @@ public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine
             var members = g.Members;
             for (int i = 0; i < members.Count; i++)   // by index: a foreach over the interface boxes its enumerator
                 h.Add(members[i]);
+            if (g.IsForce)
+                h.Add(Bits(TaskNeeds(g)));
         }
         h.Add(store.Count);
+        for (int side = 0; side < (Commanders?.SideEnd ?? 0); side++)
+            h.Add(Bits(SideNeeds((byte)side)));
         return (long)h.Value;
     }
+
+    static int Bits(Needs n) => n.Scouts << 3 | (n.Match ? 1 : 0) | (n.Screen ? 2 : 0) | (n.Wing ? 4 : 0);
 
     void AllocateAll()
     {
         allocated.Clear();
+        strengths.Clear();
         made.Clear();
         mains.Clear();
         lookouts.Clear();
@@ -265,15 +274,19 @@ public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine
     /// ahead of the 25-knot ones off its station).</summary>
     Needs ForceNeeds(GroupSystem.Group g)
     {
-        var needs = (Tasks?.Of(Unit.Group(g.GroupId)).Kind ?? Sim.Ai.Tasks.TaskKind.None) switch
+        var needs = TaskNeeds(g);
+        return JobOf(Unit.Group(g.GroupId).Id) == UnitRole.Scout ? needs with { Scouts = 0, Wing = false } : needs;
+    }
+
+    /// <summary>What a force's task needs, whatever its own job.</summary>
+    Needs TaskNeeds(GroupSystem.Group g) =>
+        (Tasks?.Of(Unit.Group(g.GroupId)).Kind ?? Sim.Ai.Tasks.TaskKind.None) switch
         {
             Sim.Ai.Tasks.TaskKind.Search or Sim.Ai.Tasks.TaskKind.Attack or Sim.Ai.Tasks.TaskKind.Screen => new Needs(0, false, false),
             Sim.Ai.Tasks.TaskKind.GoTo or Sim.Ai.Tasks.TaskKind.Join or Sim.Ai.Tasks.TaskKind.Cover or Sim.Ai.Tasks.TaskKind.Patrol
                 or Sim.Ai.Tasks.TaskKind.Withdraw => new Needs(0, false, true),
             _ => new Needs(world.Settings.AllocationScouts, false, true),
         };
-        return JobOf(Unit.Group(g.GroupId).Id) == UnitRole.Scout ? needs with { Scouts = 0, Wing = false } : needs;
-    }
 
     /// <summary>One admiral's units (<see cref="units"/>) to jobs (docs/battle/allocation.md "The allocation"), a greedy
     /// pass; the main body's index, -1 with none:
@@ -301,6 +314,7 @@ public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine
         for (int i = 0; i < n; i++)
         {
             m[i] = measures.Of(units[i]);
+            strengths[units[i].Id] = m[i].StrengthT;
             job[i] = m[i].Armed ? UnitRole.None : UnitRole.Auxiliary;
             anyGun |= m[i].Armed && !m[i].Attacker;
         }
