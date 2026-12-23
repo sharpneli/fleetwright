@@ -30,13 +30,15 @@ layout(location = 12) in vec3 fragPos;
 layout(location = 13) flat in vec3 fragAxisU;
 layout(location = 14) flat in vec3 fragAxisV;
 layout(location = 15) flat in vec4 fragClip;
-layout(location = 16) flat in float fragWear;
+layout(location = 16) flat in vec4 fragLook;
+layout(location = 17) flat in vec4 fragCaster;
 
 layout(set = 2, binding = 0) uniform sampler2D spriteTex;
 layout(set = 2, binding = 1) uniform sampler2D heightTex;
 layout(set = 2, binding = 2) uniform sampler2D normalTex;   // the sprite's normal + AO (an icon: unused)
 layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness, metallic, dirt and rust, by the colour's coverage
 layout(set = 2, binding = 4) uniform sampler2D ownTex;      // a turret's own height map, over its foot (the others: unused)
+layout(set = 2, binding = 5) uniform sampler2D casterTex;   // the height map of the turret that can shade it
 
 layout(location = 0) out vec4 outColour;
 
@@ -241,7 +243,7 @@ void main()
         vec4 mt = texture(materialTex, uv);
         vec2 mat = unpackMaterial(mt, c.a);
         if (c.a > 0.0)
-            applyWear(rgb, mat.x, mt.ba / c.a, fragWear);
+            applyWear(rgb, mat.x, mt.ba / c.a, fragLook.x);
         if (fragTint.a > 0.0)
             rgb = mix(rgb, rgb * fragTint.rgb, fragTint.a);
         rgb = mix(rgb, vec3(0.05, 0.045, 0.04), 0.85 * charred);
@@ -255,10 +257,14 @@ void main()
         float depth = depthAt(own, max(heightAt(at), fragMode.z));
         rgb = shipShade(rgb, unpackNormal(nt), normalize(fragEye), fragLightSun, fragLightMoon, mat.x, mat.y, nt.a * (1.0 - 0.4 * soot),
             specAt(depth), flashLit(unpackNormal(nt)));
-        if (fragMode.z > 0.0 && fragMarch.x > 0.0)   // a turret, in the hull's shadow at its roof's height, or in its own
+        if (fragMode.z > 0.0 && fragMarch.x > 0.0)   // a turret, in the hull's shadow at its roof's height, in its own or in a
+                                                     // higher turret's
         {
             vec2 dir = mat2(dFdx(fragUv), dFdy(fragUv)) * (inverse(mat2(dFdx(fragShip), dFdy(fragShip))) * fragSun.xy);
             float shade = turretSelfShadow(ownTex, uv, dir, fragSun.z);
+            if (fragLook.z > 0.0)
+                shade = max(shade, turretShadow(casterTex, own, fragMode.z - fragLook.y + turretHeight(ownTex, uv), fragLook.z, fragLook.w,
+                    fragSun.xy, fragSun.z, fragCaster, fragMarch.w, fragMarch.z));
             if (fragMarch.y > 0.0)
                 shade = max(shade, hullShadow(heightTex, fragHmap, own, fragMode.z, fragSun.xy, fragSun.z, fragMarch, fragSea));
             rgb *= 1.0 - shade * fragSun.w;

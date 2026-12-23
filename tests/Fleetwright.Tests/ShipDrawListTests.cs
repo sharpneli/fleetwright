@@ -27,7 +27,7 @@ public class ShipDrawListTests
             TurretMaterials = [.. types.Select((_, i) => (nint)(30 + i))], TurretHeights = [.. types.Select((_, i) => (nint)(40 + i))],
             MountType = [.. meta.Mounts.Select(m => Array.IndexOf(types, m.Type))],
             DrawOrder = [.. Enumerable.Range(0, meta.Mounts.Count).OrderBy(i => meta.Mounts[i].Z)],
-            ClassMount = ShipArt.ClassMounts(meta, Class.Value),
+            Caster = ShipArt.CastersOf(meta), ClassMount = ShipArt.ClassMounts(meta, Class.Value),
             MipLevels = ShipArtLibrary.MipLevels,
         };
     });
@@ -50,6 +50,17 @@ public class ShipDrawListTests
         var view = new MapView(MapCamera.At(Lat, Lon, mpp), 1600, 900);
         list.Build(view, v, 0, Noon, _ => art ? Art.Value : null, _ => Class.Value, 99, -1);
         return list;
+    }
+
+    /// <summary>A superfiring turret shades the one it fires over, and nothing shades it.</summary>
+    [Fact]
+    public void A_raised_turret_shades_the_one_under_its_guns()
+    {
+        var design = Fleetwright.Shipgen.Design.Load(Path.Combine(AppContext.BaseDirectory, "Content", "Designs", "bismarck.json"));
+        var meta = ShipSprites.Build(Fleetwright.Shipgen.ShipDesign.Build(design), ShipArtLibrary.SpriteScale, ShipArtLibrary.MipLevels).Meta;
+        var casters = ShipArt.CastersOf(meta);
+        string? Over(string id) => casters[meta.Mounts.FindIndex(m => m.Id == id)] is var c and >= 0 ? meta.Mounts[c].Id : null;
+        Assert.Equal(("B", null, null, "X"), (Over("A"), Over("B"), Over("X"), Over("Y")));
     }
 
     [Fact]

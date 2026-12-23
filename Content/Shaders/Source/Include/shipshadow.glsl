@@ -227,21 +227,34 @@ float turretShadow(sampler2D ownTex, vec2 q, float h, float roof, float tall, ve
             continue;
         shade = max(shade, clamp((textureLod(ownTex, uv, lod).r * TurretScale - z) / soft, 0.0, 1.0));
         float hang = texelFetch(ownTex, ivec2(uv * vec2(at)), k).g * TurretScale;
-        if (hang > 0.0)   // a barrel, about a third as thick as its house is tall
-            shade = max(shade, min(clamp((hang - z) / soft, 0.0, 1.0), clamp((z - hang + max(0.3 * tall, stepM * tanEl)) / soft + 1.0, 0.0, 1.0)));
+        if (hang > 0.0)   // a barrel, with the softness about a third as thick as its house is tall
+            shade = max(shade, min(clamp((hang - z) / soft, 0.0, 1.0), clamp((z - hang + max(0.26 * tall, stepM * tanEl)) / soft + 1.0, 0.0, 1.0)));
     }
     return shade;
+}
+
+// The mip level a turret's own height map is read at, by the pixel's size.
+float turretLod(sampler2D ownTex, vec2 uv)
+{
+    vec2 px = fwidth(uv) * vec2(textureSize(ownTex, 0));
+    return clamp(log2(max(max(px.x, px.y), 1.0)), 0.0, float(textureQueryLevels(ownTex) - 1));
+}
+
+// How high what shows at a turret's uv stands over its foot, m: a barrel, or the house.
+float turretHeight(sampler2D ownTex, vec2 uv)
+{
+    float lod = turretLod(ownTex, uv);
+    int k = int(lod + 0.5);
+    float hang = texelFetch(ownTex, clamp(ivec2(uv * vec2(textureSize(ownTex, k))), ivec2(0), textureSize(ownTex, k) - 1), k).g * TurretScale;
+    return hang > 0.0 ? hang : textureLod(ownTex, uv, lod).r * TurretScale;
 }
 
 // How much a turret shades itself at its own uv (its hoods and cupolas its roof, its house its barrels): the ray toward the light,
 // dir its uv a metre along, through its own height map; the steps lengthen, so a low sun's long shadows take no more of them.
 float turretSelfShadow(sampler2D ownTex, vec2 uv, vec2 dir, float tanEl)
 {
-    vec2 size = vec2(textureSize(ownTex, 0)), px = fwidth(uv) * size;
-    float lod = clamp(log2(max(max(px.x, px.y), 1.0)), 0.0, float(textureQueryLevels(ownTex) - 1));
-    int k = int(lod + 0.5);
-    float hang = texelFetch(ownTex, clamp(ivec2(uv * vec2(textureSize(ownTex, k))), ivec2(0), textureSize(ownTex, k) - 1), k).g * TurretScale;
-    float from = hang > 0.0 ? hang : textureLod(ownTex, uv, lod).r * TurretScale;
+    vec2 size = vec2(textureSize(ownTex, 0));
+    float lod = turretLod(ownTex, uv), from = turretHeight(ownTex, uv);
     float stepM = max(0.1, exp2(lod) / max(length(dir * size), 1e-6)), shade = 0.0;   // a texel, metres
     for (int i = 1; i <= 32 && shade < 1.0; i++)
     {

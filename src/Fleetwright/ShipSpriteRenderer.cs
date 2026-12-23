@@ -90,6 +90,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
     SDL_GPUTexture* hullTex, heightTex, hullNormal, hullMaterial;
     readonly Dictionary<string, nint> turretTex = new(StringComparer.Ordinal), turretHeight = new(StringComparer.Ordinal), turretNormal = new(StringComparer.Ordinal),
         turretMaterial = new(StringComparer.Ordinal);
+    int[] casters = [];     // each mount's shader-over (ShipArt.CastersOf)
     int[] drawOrder = [];   // the mounts by ascending z, made once per upload so a frame allocates nothing
 
     /// <summary>The shown sprite's layout, or null when nothing is uploaded.</summary>
@@ -105,7 +106,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
     {
         this.device = device;
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/shipview.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 1);
-        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipview_sprite.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 0, 0, 2);
+        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipview_sprite.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 6, 0, 0, 2);
         fsShadow = GpuShader.Load(device, "Content/Shaders/Compiled/shipview_shadow.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 0, 1);
         if (vs == null || fsSprite == null || fsShadow == null)
             throw new InvalidOperationException("ship sprite shaders failed to load");
@@ -152,6 +153,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
         Meta = sp.Meta;
         Scale = sp.Meta.ScalePxPerM;
         var mounts = sp.Meta.Mounts;
+        casters = Map.ShipArt.CastersOf(r.Sprites!.Meta);
         drawOrder = Enumerable.Range(0, mounts.Count).OrderBy(i => mounts[i].Z).ToArray();
     }
 
@@ -174,7 +176,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
         turretMaterial.Clear();
         hullTex = heightTex = hullNormal = hullMaterial = null;
         Meta = null;
-        drawOrder = [];
+        casters = drawOrder = [];
     }
 
     SDL_GPUTexture* Upload(Image8[] levels) => Map.SpriteTextures.Upload(device, levels);
@@ -249,7 +251,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
 
     struct SpriteParams
     {
-        public Vector4 P, HMap, SunL, MoonL, Shadow, March, Frame;
+        public Vector4 P, HMap, SunL, MoonL, Shadow, March, Frame, Caster, Heights;
     }
 
     struct ShadowParams
@@ -309,16 +311,17 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
         float shadowOpacity = (float)lights.ShadowOpacity;
         var height = heightTex;
 
-        void Sprite(SDL_GPUTexture* tex, SDL_GPUTexture* normal, SDL_GPUTexture* material, SDL_GPUTexture* own, Quad q, SpriteParams p)
+        void Sprite(SDL_GPUTexture* tex, SDL_GPUTexture* normal, SDL_GPUTexture* material, SDL_GPUTexture* own, SDL_GPUTexture* over, Quad q, SpriteParams p)
         {
             SDL_BindGPUGraphicsPipeline(pass, spritePipe);
-            var bind = stackalloc SDL_GPUTextureSamplerBinding[5];
+            var bind = stackalloc SDL_GPUTextureSamplerBinding[6];
             bind[0] = new SDL_GPUTextureSamplerBinding { texture = tex, sampler = linear };
             bind[1] = new SDL_GPUTextureSamplerBinding { texture = height, sampler = nearest };
             bind[2] = new SDL_GPUTextureSamplerBinding { texture = normal, sampler = linear };
             bind[3] = new SDL_GPUTextureSamplerBinding { texture = material, sampler = linear };
             bind[4] = new SDL_GPUTextureSamplerBinding { texture = own, sampler = linear };
-            SDL_BindGPUFragmentSamplers(pass, 0, bind, 5);
+            bind[5] = new SDL_GPUTextureSamplerBinding { texture = over, sampler = linear };
+            SDL_BindGPUFragmentSamplers(pass, 0, bind, 6);
             SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&q), (uint)sizeof(Quad));
             SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(SpriteParams));
             SDL_DrawGPUPrimitives(pass, 6, 1, 0, 0);
@@ -328,7 +331,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
         static Vector4 InFrame(Vector3 w, Vector2 u) => new(w.X * u.X + w.Y * u.Y, -w.X * u.Y + w.Y * u.X, w.Z, 0);
 
         // the hull
-        Sprite(hullTex, hullNormal, hullMaterial, heightTex, Q(new(-cw / 2, -ch / 2), new(cw, 0), new(0, ch)),
+        Sprite(hullTex, hullNormal, hullMaterial, heightTex, heightTex, Q(new(-cw / 2, -ch / 2), new(cw, 0), new(0, ch)),
             new SpriteParams { P = new(mip, 0, wear, 0), HMap = hmap, SunL = new(sunW, 0), MoonL = new(moonW, 0) });
 
         // the hull's shadow, over the canvas and as far down-light of it as a shadow can reach: under the turrets, which
@@ -375,7 +378,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
                     var d = -toSun * ((top + (float)Map.ShipDrawList.RoofGearM) / k);
                     var lo = c + Vector2.Min(Vector2.Zero, d) - new Vector2(r);
                     var box = Vector2.Abs(d) + new Vector2(2 * r);
-                    Sprite(tex, normal, material, own, Q(lo, new(box.X, 0), new(0, box.Y)), new SpriteParams
+                    Sprite(tex, normal, material, own, own, Q(lo, new(box.X, 0), new(0, box.Y)), new SpriteParams
                     {
                         P = new(mip, 1, (float)tm.TallM, top), HMap = hmap, Shadow = shadowL, March = Map.ShipDrawList.HullMarch(maxH, 0, k, lod, Scale),
                         Frame = new(o, ax.X, ax.Y),
@@ -384,11 +387,23 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
                 else
                 {
                     var along = new Vector2(MathF.Cos(a), MathF.Sin(a));
-                    Sprite(tex, normal, material, own, Q(o, ax, ay), new SpriteParams
+                    var over = own;
+                    Vector4 caster = default, heights = new((float)tm.TallM, 0, 0, 0);
+                    if (casters[i] is var j and >= 0)   // the turret that can shade it, on its own bearing
+                    {
+                        var cm = meta.Mounts[j];
+                        var ct = types[cm.Type];
+                        over = (SDL_GPUTexture*)turretHeight[cm.Type];
+                        float ce = (float)(ct.SizePx[0] / Scale / 2), ca = (float)((j < bearings.Length ? bearings[j] : cm.RestDeg) * Math.PI / 180);
+                        var cx = new Vector2(MathF.Cos(ca), MathF.Sin(ca)) * 2 * ce;
+                        var co = new Vector2((float)cm.PosM[0], (float)cm.PosM[1]) - cx / 2 - new Vector2(-cx.Y, cx.X) / 2;
+                        (caster, heights) = (new(co, cx.X, cx.Y), new((float)tm.TallM, (float)cm.TopM, (float)ct.TallM, 0));
+                    }
+                    Sprite(tex, normal, material, own, over, Q(o, ax, ay), new SpriteParams
                     {
                         P = new(mip, 0, wear, top), HMap = hmap, SunL = InFrame(sunW, along), MoonL = InFrame(moonW, along),
                         Shadow = shadowL, March = shadows ? Map.ShipDrawList.HullMarch(maxH, top, k, lod, Scale) : default,
-                        Frame = new(Map.ShipDrawList.CoverM(m), 0, 0, 0),
+                        Frame = new(Map.ShipDrawList.CoverM(m), 0, 0, 0), Caster = caster, Heights = heights,
                     });
                 }
             }

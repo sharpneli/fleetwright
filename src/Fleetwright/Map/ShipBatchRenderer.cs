@@ -18,14 +18,15 @@ using static SDL.SDL3;
 
 namespace Fleetwright.Map;
 
-/// <summary>One quad the ship shaders draw (shipmap.vert's Quad, std430: 12 vec4s). Corners are metres from the eye, so
+/// <summary>One quad the ship shaders draw (shipmap.vert's Quad, std430: 13 vec4s). Corners are metres from the eye, so
 /// the floats are small numbers and nothing jitters at the ship band. Clip: a piece of her (docs/visuals/destruction.md
-/// D5-D6), ship x from and to, the cut's ragged depth, on. Look: how worn she is (docs/visuals/sprite-rework.md, "Wear").</summary>
+/// D5-D6), ship x from and to, the cut's ragged depth, on. Look: how worn she is (docs/visuals/sprite-rework.md, "Wear"); a
+/// turret's height, and the roof and height of the turret that can shade it; Caster: that one's frame.</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct ShipQuad
 {
-    public Vector4 O, U, V, Ship, ShipV, Sun, March, Hmap, Tint, Sea, Clip, Look;
-    public const int SizeInBytes = 192;
+    public Vector4 O, U, V, Ship, ShipV, Sun, March, Hmap, Tint, Sea, Clip, Look, Caster;
+    public const int SizeInBytes = 208;
 }
 
 public enum ShipDrawKind : byte
@@ -37,11 +38,12 @@ public enum ShipDrawKind : byte
 }
 
 /// <summary>One instanced draw: <see cref="Count"/> quads from <see cref="First"/>, with these textures (a sprite: its
-/// colour, the height map, its normal + AO, its material; a shadow: the height map).</summary>
+/// colour, the height map, its normal + AO, its material, a turret's own height map and that of the one that can shade it; a shadow:
+/// the height map).</summary>
 public struct ShipDraw
 {
     public ShipDrawKind Kind;
-    public nint Tex0, Tex1, Tex2, Tex3, Tex4;
+    public nint Tex0, Tex1, Tex2, Tex3, Tex4, Tex5;
     public int First, Count;
 }
 
@@ -345,11 +347,18 @@ public sealed class ShipDrawList
                 var art = artOf(cls)!;
                 for (int t = 0; t < art.Turrets.Length; t++)
                 {
-                    int first = quadCount;
-                    foreach (int i in byClass[cls])
-                        if (layer == 1 || placed[i].Shadows)
-                            Turrets(ref placed[i], art, t, shadow: layer == 0);
-                    AddDraw(ShipDrawKind.Sprite, art.Turrets[t], art.Height, first, art.TurretNormals[t], art.TurretMaterials[t], art.TurretHeights[t]);
+                    // a draw for each type of turret that can shade these, their own (and none) last: those stand higher
+                    for (int k = layer == 0 ? art.Turrets.Length : 0; k <= art.Turrets.Length; k++)
+                    {
+                        int by = k < art.Turrets.Length ? k : t;
+                        if (k == t || k < art.Turrets.Length && !art.ShadedBy(t, k))
+                            continue;
+                        int first = quadCount;
+                        foreach (int i in byClass[cls])
+                            if (layer == 1 || placed[i].Shadows)
+                                Turrets(ref placed[i], art, t, shadow: layer == 0, by);
+                        AddDraw(ShipDrawKind.Sprite, art.Turrets[t], art.Height, first, art.TurretNormals[t], art.TurretMaterials[t], art.TurretHeights[t], art.TurretHeights[by]);
+                    }
                 }
             }
 
@@ -741,7 +750,21 @@ public sealed class ShipDrawList
         return default;
     }
 
-    void Turrets(ref Placed p, ShipArt art, int type, bool shadow)
+    /// <summary>Whether mount i's turret is thrown off its barbette, and how.</summary>
+    bool IsThrown(in Placed p, int cm, out ThrownTurret th)
+    {
+        th = default;
+        return cm >= 0 && (Thrown != null && Thrown.Thrown(p.Entity, cm, out th)
+            || Parts != null && p.Cls is { } pc && cm < pc.Mounts.Length && Parts.Thrown(p.Entity, pc.Mounts[cm].Component, out th));
+    }
+
+    /// <summary>Mount i's bearing from the snapshot (fire control's), else at rest, degrees.</summary>
+    static double BearingOf(in Placed p, ShipArt art, int i) =>
+        p.MountStart >= 0 && art.ClassMount[i] >= 0 ? p.Bearings[p.MountStart + art.ClassMount[i]] : art.Meta.Mounts[i].RestDeg;
+
+    /// <summary>A type's turrets, or their shadows; the turrets only those shaded by a turret of type <paramref name="by"/> (their own
+    /// type: by none too).</summary>
+    void Turrets(ref Placed p, ShipArt art, int type, bool shadow, int by)
     {
         var meta = art.Meta;
         var north = viewNorth;
@@ -752,17 +775,17 @@ public sealed class ShipDrawList
         {
             if (art.MountType[i] != type)
                 continue;
+            int over = art.Caster[i];
+            if (!shadow && (over >= 0 ? art.MountType[over] : type) != by)
+                continue;
             var m = meta.Mounts[i];
             if (p.Clip.W > 0.5 && (m.PosM[0] < p.Clip.X || m.PosM[0] > p.Clip.Y))
                 continue;   // on the other piece of her
-            // on its bearing from the snapshot (fire control's), else at rest
             int cm = art.ClassMount[i];
-            double deg = p.MountStart >= 0 && cm >= 0 ? p.Bearings[p.MountStart + cm] : m.RestDeg;
+            double deg = BearingOf(p, art, i);
             // thrown off its barbette by its magazine: on its arc, turned and tilted, raised up the screen by its height
             // (the effects camera), or gone into the sea
-            ThrownTurret th = default;
-            bool thrown = cm >= 0 && (Thrown != null && Thrown.Thrown(p.Entity, cm, out th)
-                || Parts != null && p.Cls is { } pc && cm < pc.Mounts.Length && Parts.Thrown(p.Entity, pc.Mounts[cm].Component, out th));
+            bool thrown = IsThrown(p, cm, out var th);
             if (thrown && th.Gone)
                 continue;
             if (thrown)
@@ -795,6 +818,18 @@ public sealed class ShipDrawList
                 var (tint, soot) = TurretTint(p, cm);
                 Emit(ref p, art, ox, oy, axx, axy, ayx, ayy, mode: 0, opacity: p.SpriteAlpha, roof: m.TopM, tint,
                     p.Shadows ? HullMarch(p, art, m.TopM) : default, CoverM(m), soot, clip: false);
+                ref var q = ref quads[quadCount - 1];
+                q.Look.Y = (float)tm.TallM;
+                if (over >= 0 && p.Shadows && !thrown && !IsThrown(p, art.ClassMount[over], out _))
+                {
+                    var c = meta.Mounts[over];
+                    if (p.Clip.W > 0.5 && (c.PosM[0] < p.Clip.X || c.PosM[0] > p.Clip.Y))
+                        continue;
+                    var ct = meta.TurretTypes[c.Type];
+                    double ce = ct.SizePx[0] / art.Scale / 2, ba = BearingOf(p, art, over) * Math.PI / 180, bx = 2 * ce * Math.Cos(ba), byy = 2 * ce * Math.Sin(ba);
+                    (q.Look.Z, q.Look.W) = ((float)c.TopM, (float)ct.TallM);
+                    q.Caster = new Vector4((float)(c.PosM[0] - bx / 2 + byy / 2), (float)(c.PosM[1] - byy / 2 - bx / 2), (float)bx, (float)byy);
+                }
             }
         }
     }
@@ -899,13 +934,13 @@ public sealed class ShipDrawList
         };
     }
 
-    void AddDraw(ShipDrawKind kind, nint tex0, nint tex1, int first, nint tex2 = 0, nint tex3 = 0, nint tex4 = 0)
+    void AddDraw(ShipDrawKind kind, nint tex0, nint tex1, int first, nint tex2 = 0, nint tex3 = 0, nint tex4 = 0, nint tex5 = 0)
     {
         if (quadCount == first)
             return;
         if (drawCount == draws.Length)
             Array.Resize(ref draws, draws.Length * 2);
-        draws[drawCount++] = new ShipDraw { Kind = kind, Tex0 = tex0, Tex1 = tex1, Tex2 = tex2, Tex3 = tex3, Tex4 = tex4 != 0 ? tex4 : tex1, First = first, Count = quadCount - first };
+        draws[drawCount++] = new ShipDraw { Kind = kind, Tex0 = tex0, Tex1 = tex1, Tex2 = tex2, Tex3 = tex3, Tex4 = tex4 != 0 ? tex4 : tex1, Tex5 = tex5 != 0 ? tex5 : tex1, First = first, Count = quadCount - first };
     }
 
     static double SmoothStep(double a, double b, double x)
@@ -990,7 +1025,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
     {
         this.device = device;
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
-        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 0, 0, 1);
+        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 6, 0, 0, 1);
         fsShadow = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap_shadow.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 0, 1);
         fsWake = GpuShader.Load(device, "Content/Shaders/Compiled/wakesplat.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 0, 0);
         vsRibbon = GpuShader.Load(device, "Content/Shaders/Compiled/wakeribbon.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 1);
@@ -1138,7 +1173,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
         var lu = lights.Uniforms;
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&lu), (uint)sizeof(LightUniforms));
         SDL_GPUGraphicsPipeline* bound = null;
-        var b4 = stackalloc SDL_GPUTextureSamplerBinding[5];
+        var b4 = stackalloc SDL_GPUTextureSamplerBinding[6];
         foreach (var d in List.Draws)
         {
             if (d.First + d.Count > uploaded)
@@ -1172,7 +1207,8 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
                 b4[2] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex2, sampler = linear };
                 b4[3] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex3, sampler = linear };
                 b4[4] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex4, sampler = linear };
-                SDL_BindGPUFragmentSamplers(pass, 0, b4, 5);
+                b4[5] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex5, sampler = linear };
+                SDL_BindGPUFragmentSamplers(pass, 0, b4, 6);
             }
             SDL_DrawGPUPrimitives(pass, 6, (uint)d.Count, 0, 0);
         }

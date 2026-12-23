@@ -304,10 +304,13 @@ what a sheet of paper casts. Now it is cast by the solid: the bake keeps each tu
 the shader follows each point's ray toward the light through it (`turretShadow` in shipshadow.glsl). The same map lets a turret
 shade itself: hoods and cupolas its roof, plates turned from a low sun, the house its barrels (`turretSelfShadow`). Casemates no
 longer throw a disc on the sea. Pictures: `r5b-shadows.jpg` (before, after). *Measured:* nine Dreadnoughts' GPU medians about 2.1 ms
-before and after by day; too scattered to tell at a low sun. *Still open:* a turret doesn't shade another (B's barrels leave no
-shadow on A's roof), and the CLI's `Preview` sheet still slides silhouettes.
+before and after by day; too scattered to tell at a low sun. The same day, turrets shading each other: each takes
+the shadow of the nearest whose guns stand over its roof (`ShipArt.CastersOf`), through that one's height map in its own draw;
+`r5b-over.jpg`, off and on. Only one other, and only a higher one: two on a level don't shade each other. *Still open:* the CLI's
+`Preview` sheet still slides silhouettes.
 
-**R6. Gear and boats.** All 17 clutter kinds, the seven boats, ground tackle, breakwaters.
+**R6. Gear and boats.** To be replanned with the user first (2026-12-23): the whole clutter system needs a rework, not only its
+drawing. As first planned: all 17 clutter kinds, the seven boats, ground tackle, breakwaters.
 
 **R7. The rest of the fleet.** Flight decks and their markings, merchants and their hatches, awnings, recognition
 stripes, hull numbers, tumblehome sides. None of these is in the mockups. Then the scorches, shell holes and torn ends
@@ -332,8 +335,6 @@ parameters go in the goldens as text; what the shader makes of them is judged on
   gear) with no hitbox. A job of its own, after R6.
 - **Crowded directors.** Bismarck's rangefinders overlap one another by the funnel. That is the layout, and flat drawing
   hid it.
-- **Turrets don't shade each other** in the game (ship-lighting.md S left it out). In the mockups B's shadow falls on A,
-  and it helps a superfiring pair read. Open after R5b, which gave each turret the height map it would take.
 
 - **Kongo and Mikasa share a turret shape** (both Kure before 1918), and both are close to La Spezia's oval at range. The
   deck colour keeps them apart; a sharper Kure shape is cheap if it doesn't.

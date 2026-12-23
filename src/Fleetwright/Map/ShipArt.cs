@@ -30,6 +30,48 @@ public sealed unsafe class ShipArt
     public required int[] MountType { get; init; }
     public required int[] DrawOrder { get; init; }
 
+    /// <summary>For each mount the one that can shade it (<see cref="CastersOf"/>), or -1.</summary>
+    public required int[] Caster { get; init; }
+
+    bool[]? shadedBy;
+
+    /// <summary>Whether any of a type's turrets can be shaded by one of another type.</summary>
+    public bool ShadedBy(int type, int by)
+    {
+        if (shadedBy == null)
+        {
+            var s = new bool[Turrets.Length * Turrets.Length];
+            for (int i = 0; i < Caster.Length; i++)
+                if (Caster[i] >= 0)
+                    s[MountType[i] * Turrets.Length + MountType[Caster[i]]] = true;
+            shadedBy = s;
+        }
+        return shadedBy[type * Turrets.Length + by];
+    }
+
+    /// <summary>For each mount the nearest whose guns stand over its roof and can reach over it: the turret that superfires over it,
+    /// whose shadow falls on it; -1 for none.</summary>
+    public static int[] CastersOf(SpriteMeta meta)
+    {
+        double Reach(SpriteMount m) => meta.TurretTypes[m.Type].SizePx[0] / meta.ScalePxPerM / 2;
+        double Tall(SpriteMount m) => meta.TurretTypes[m.Type].TallM;
+        var of = new int[meta.Mounts.Count];
+        for (int i = 0; i < of.Length; i++)
+        {
+            var m = meta.Mounts[i];
+            double best = double.PositiveInfinity;
+            of[i] = -1;
+            for (int j = 0; j < of.Length; j++)
+            {
+                var c = meta.Mounts[j];
+                double d = double.Hypot(c.PosM[0] - m.PosM[0], c.PosM[1] - m.PosM[1]);
+                if (j != i && c.TopM - 0.5 * Tall(c) > m.TopM && d < Reach(c) + 2.5 * Tall(m) && d < best)
+                    (best, of[i]) = (d, j);
+            }
+        }
+        return of;
+    }
+
     /// <summary>Each sprite mount's index in the class's mounts (the snapshot's bearings are by those), or -1.</summary>
     public required int[] ClassMount { get; init; }
 
@@ -158,6 +200,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
                 TurretMaterials = [.. types.Select(t => (nint)SpriteTextures.Upload(device, p.Images.TurretMaterials[t]))],
                 MountType = [.. mounts.Select(m => Array.IndexOf(types, m.Type))],
                 DrawOrder = [.. Enumerable.Range(0, mounts.Count).OrderBy(i => mounts[i].Z)],
+                Caster = ShipArt.CastersOf(meta),
                 ClassMount = p.ClassMount,
                 MipLevels = p.Images.Hull.Length - 1,
             };
