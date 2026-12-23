@@ -136,15 +136,15 @@ public static class TurretArt
             s.Add(new PathNode(Painter.Poly([new(0.12 * r, -0.58 * r), new(0.52 * r, -0.44 * r), new(0.52 * r, 0.44 * r), new(0.12 * r, 0.58 * r)])).Fill(col)
                 .Profile(Relief.Slope(0.12 * r, 0, th, -0.35, 0)));
         }
-        else if (shape == "casemate")   // the port shield on the hull side and the barrels run out through it
+        else if (shape == "casemate")   // the gun stands inside: its barrel out of the side through a sleeve, which runs back in under the deck
         {
-            double rc = Geometry.CasemateShieldR(r, n, sp, bw);
+            double rc = Geometry.CasemateShieldR(r, n, sp, bw), out_ = rc + 0.55;
             for (int i = 0; i < n; i++)
+            {
                 Barrel(0, Geometry.BarrelTip(t), Gy(i), 0.5 * th, TurretShape.Gun.Plain);
-            s.Add(new CircleNode(0, 0, rc).Fill(P.C("hull")).Profile(Relief.Dome(0, 0, rc, rc, th, 0.4 * th)));   // the curved shield
-            s.Add(new RectNode(0.2 * rc, -(n - 1) / 2.0 * sp - bw * 0.8, 0.8 * rc, (n - 1) * sp + bw * 1.6).Fill(Shade(P.C("hull"), 0.45)));
-            for (int i = 0; i < n; i++)   // the barrels' roots in the gun port
-                Bar(0.2 * rc, rc, Gy(i), 1.22 * rad, 1.2 * rad, 0.55 * th, gun);
+                Bar(-Math.Max(1.6 * rc, 2.2), out_, Gy(i), 2.1 * rad, 1.75 * rad, 0.5 * th, P.C("hull"));
+                Bar(out_ - 0.05, out_ + 0.2, Gy(i), 1.5 * rad, 1.5 * rad, 0.5 * th, Shade(gun, 0.6));
+            }
         }
         else if (shape == "torp")   // trainable tubes on their turntable: hoops, a training seat, the open muzzles
         {

@@ -344,10 +344,9 @@ Steps:
   and cowl mouths, the form of cowls (bell, square scoop, broad mushroom), intakes, deckhouses and rafts, nets or none, and
   rolled hammocks round Kure's bridges. Impressions of each navy, not researched ship by ship. Cranes now stand by the ship's
   sides, each jib over its own side's boats and clear of guns, funnels and masts.
-- **R6c. Casemate batteries** (user, next): the half ball sticking out of the ship's side is what looks wrong. Its shield is drawn
-  as a dome centred on the side's edge. Options shown (`img/r6c-casemates.jpg`): A the barrel and its sleeve alone, out of the
-  side; B the same under a shallow bay; C a full bay. The bays scallop the ship's edge from afar; A is the suggestion. The hitbox
-  stays as it is.
+- **R6c. Casemate batteries.** Done 2026-12-23 (`img/r6c-done.jpg`). The half ball on the ship's side is gone (user): the gun stands
+  inside, its barrel out of the side through a sleeve that runs back under the deck, so no angle shows water behind it. The user
+  picked it from `img/r6c-casemates.jpg` (option A; bays over the guns scalloped the ship's edge from afar). The hitbox is as it was.
 - **R6d. The ship card as an aerial photograph** (user, after the casemates): the card's shot from above a faux black and white
   aerial photo (decision 5). The profile beside it stays inked.
 - **R6e. The others**: merchants' own gear beyond their vents and lifeboats, the smallest craft, carriers' edges. The layout's own
