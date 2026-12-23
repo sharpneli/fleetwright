@@ -114,7 +114,7 @@ public static class HullShape
         {
             double r = v.TurretTypes[m.Type].R;
             if (m.Casemate)
-                f.Add(new(m.X - r, m.X + r, Math.Abs(m.Y), true));
+                f.Add(new(m.X - r, m.X + r, m.Top <= 0.01 ? v.Hull.HalfWidth(m.X) : Math.Abs(m.Y) + Geometry.CasemateInset(v.TurretTypes[m.Type]), true));   // the side it fires out of
             else
                 Round(m.X, m.Y, r, 0.25);
         }

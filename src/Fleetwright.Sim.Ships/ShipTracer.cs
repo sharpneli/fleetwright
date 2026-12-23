@@ -466,6 +466,14 @@ public static class ShipTracer
                     var (lx, ly) = ShipSolids.ToTurret(sol, x, y, path.partBearing[k]);
                     var (nx, ny) = top || bottom ? (0.0, 0.0) : EdgeNormal(c.Points(sol.Outline), lx, ly);
                     n = top ? new P3(0, 0, 1) : bottom ? new P3(0, 0, -1) : new P3(nx * cs - ny * sn, nx * sn + ny * cs, 0);
+                    if (m.Casemate && !top && !bottom)   // a room, not a gunhouse: its walls stand still while the gun trains
+                    {
+                        double out_ = n.Y * Math.Sign(m.Y);
+                        (plate, mm) = out_ > 0.5 ? CasemateFace(m, s)
+                            : out_ < -0.5 ? (PlateKind.TurretRear, m.RearMm)
+                            : (PlateKind.TurretSide, m.SideMm);
+                        break;
+                    }
                     (plate, mm) = !m.Turret ? (plate, mm)
                         : top ? (PlateKind.TurretRoof, m.RoofMm)
                         : bottom ? (PlateKind.None, 0.0)
@@ -512,6 +520,17 @@ public static class ShipTracer
                 }
             }
             Add(forwardIn ? CrossingKind.PartIn : CrossingKind.PartOut, plate, sol.Component, s, mm, r.Material, n);
+        }
+
+        /// <summary>A casemate's front at s. In the hull it stands against the ship's side, whose armour there is the
+        /// casemate's own face: one plate, counted once, so only what the face has over it is left. In a housing the face is
+        /// all there is.</summary>
+        readonly (PlateKind, double) CasemateFace(in MountRow m, double s)
+        {
+            double mm = m.FaceMm;
+            if (Z(s) <= hull.DeckTop(X(s)) && SidePlate(X(s), Z(s), out double side) >= 0)
+                mm = Math.Max(0, mm - side);
+            return mm > 0 ? (PlateKind.TurretFace, mm) : (PlateKind.None, 0.0);
         }
 
         /// <summary>The outward unit normal of the polygon's edge nearest (x, y).</summary>

@@ -95,8 +95,8 @@
    "gear": 102
   },
   "doom": {
-   "max_height_m": 24.11,
-   "gear": 120
+   "max_height_m": 24.12,
+   "gear": 121
   },
   "dreadnought": {
    "max_height_m": 31.83,
@@ -188,7 +188,7 @@
   },
   "mikasa": {
    "max_height_m": 23.85,
-   "gear": 128
+   "gear": 123
   },
   "mtb": {
    "max_height_m": 7.88,
@@ -371,7 +371,7 @@
   "fuzz_lim_021": "invalid",
   "fuzz_lim_022": {
    "max_height_m": 19.12,
-   "gear": 124
+   "gear": 113
   },
   "fuzz_lim_023": {
    "max_height_m": 24.17,
@@ -432,8 +432,8 @@
    "gear": 196
   },
   "fuzz_lim_039": {
-   "max_height_m": 27.4,
-   "gear": 255
+   "max_height_m": 27.43,
+   "gear": 254
   },
   "fuzz_lim_040": {
    "max_height_m": 23.78,
@@ -451,7 +451,7 @@
   "fuzz_lim_044": "invalid",
   "fuzz_lim_045": {
    "max_height_m": 23.22,
-   "gear": 120
+   "gear": 124
   },
   "fuzz_lim_046": {
    "max_height_m": 7.83,
@@ -552,11 +552,11 @@
   },
   "fuzz_lim_074": {
    "max_height_m": 23.8,
-   "gear": 145
+   "gear": 146
   },
   "fuzz_lim_075": {
    "max_height_m": 25.49,
-   "gear": 144
+   "gear": 141
   },
   "fuzz_lim_076": {
    "max_height_m": 26.58,
@@ -576,11 +576,11 @@
   "fuzz_lim_082": "invalid",
   "fuzz_lim_083": {
    "max_height_m": 24.73,
-   "gear": 130
+   "gear": 129
   },
   "fuzz_lim_084": {
    "max_height_m": 24.34,
-   "gear": 115
+   "gear": 110
   },
   "fuzz_lim_085": {
    "max_height_m": 24,
@@ -588,11 +588,11 @@
   },
   "fuzz_lim_086": {
    "max_height_m": 24.81,
-   "gear": 139
+   "gear": 135
   },
   "fuzz_lim_087": {
    "max_height_m": 24.34,
-   "gear": 151
+   "gear": 153
   },
   "fuzz_lim_088": {
    "max_height_m": 22.9,
@@ -616,7 +616,7 @@
   },
   "fuzz_lim_093": {
    "max_height_m": 19.15,
-   "gear": 116
+   "gear": 117
   },
   "fuzz_lim_094": {
    "max_height_m": 24.18,
@@ -678,7 +678,7 @@
   },
   "fuzz_lim_110": {
    "max_height_m": 25.66,
-   "gear": 235
+   "gear": 233
   },
   "fuzz_lim_111": {
    "max_height_m": 22.59,
@@ -702,7 +702,7 @@
   },
   "fuzz_lim_116": {
    "max_height_m": 25.65,
-   "gear": 129
+   "gear": 128
   },
   "fuzz_lim_117": {
    "max_height_m": 7.88,
@@ -758,7 +758,7 @@
   },
   "fuzz_lim_130": {
    "max_height_m": 103.4,
-   "gear": 1137
+   "gear": 1139
   },
   "fuzz_lim_131": {
    "max_height_m": 36.47,
@@ -778,7 +778,7 @@
   },
   "fuzz_lim_135": {
    "max_height_m": 23.31,
-   "gear": 134
+   "gear": 131
   },
   "fuzz_lim_136": "invalid",
   "fuzz_lim_137": {
@@ -819,7 +819,7 @@
   },
   "fuzz_lim_146": {
    "max_height_m": 25.15,
-   "gear": 144
+   "gear": 149
   },
   "fuzz_lim_147": {
    "max_height_m": 25.58,
@@ -841,7 +841,7 @@
   "fuzz_free_002": "invalid",
   "fuzz_free_003": {
    "max_height_m": 23.67,
-   "gear": 142
+   "gear": 147
   },
   "fuzz_free_004": "invalid",
   "fuzz_free_005": {
@@ -868,7 +868,7 @@
   "fuzz_free_011": "invalid",
   "fuzz_free_012": {
    "max_height_m": 24.36,
-   "gear": 110
+   "gear": 102
   },
   "fuzz_free_013": {
    "max_height_m": 23.95,
@@ -904,8 +904,8 @@
    "gear": 125
   },
   "fuzz_free_022": {
-   "max_height_m": 19.14,
-   "gear": 116
+   "max_height_m": 19.15,
+   "gear": 114
   },
   "fuzz_free_023": {
    "max_height_m": 24.19,
@@ -967,7 +967,7 @@
   },
   "fuzz_free_039": {
    "max_height_m": 25.48,
-   "gear": 214
+   "gear": 216
   },
   "fuzz_free_040": "invalid",
   "fuzz_free_041": {
@@ -987,7 +987,7 @@
    "gear": 111
   },
   "fuzz_free_045": {
-   "max_height_m": 23.26,
+   "max_height_m": 23.33,
    "gear": 115
   },
   "fuzz_free_046": {
@@ -1040,7 +1040,7 @@
   },
   "fuzz_free_058": {
    "max_height_m": 24.63,
-   "gear": 182
+   "gear": 181
   },
   "fuzz_free_059": {
    "max_height_m": 24.68,
@@ -1102,7 +1102,7 @@
   },
   "fuzz_free_075": {
    "max_height_m": 25.52,
-   "gear": 147
+   "gear": 141
   },
   "fuzz_free_076": {
    "max_height_m": 25.41,
@@ -1143,7 +1143,7 @@
   },
   "fuzz_free_086": {
    "max_height_m": 24.77,
-   "gear": 124
+   "gear": 123
   },
   "fuzz_free_087": {
    "max_height_m": 24.34,
@@ -1168,7 +1168,7 @@
   },
   "fuzz_free_093": {
    "max_height_m": 19.49,
-   "gear": 121
+   "gear": 119
   },
   "fuzz_free_094": {
    "max_height_m": 23.53,
@@ -1227,7 +1227,7 @@
   "fuzz_free_109": "invalid",
   "fuzz_free_110": {
    "max_height_m": 25.83,
-   "gear": 247
+   "gear": 249
   },
   "fuzz_free_111": "invalid",
   "fuzz_free_112": {
@@ -1244,8 +1244,8 @@
   },
   "fuzz_free_115": "invalid",
   "fuzz_free_116": {
-   "max_height_m": 23.27,
-   "gear": 115
+   "max_height_m": 23.33,
+   "gear": 114
   },
   "fuzz_free_117": {
    "max_height_m": 7.88,
@@ -1274,7 +1274,7 @@
   },
   "fuzz_free_124": {
    "max_height_m": 24.47,
-   "gear": 127
+   "gear": 125
   },
   "fuzz_free_125": {
    "max_height_m": 8.13,
@@ -1294,7 +1294,7 @@
   },
   "fuzz_free_129": {
    "max_height_m": 24.48,
-   "gear": 169
+   "gear": 170
   },
   "fuzz_free_130": "invalid",
   "fuzz_free_131": "invalid",
@@ -1340,7 +1340,7 @@
   "fuzz_free_144": "invalid",
   "fuzz_free_145": {
    "max_height_m": 23.67,
-   "gear": 142
+   "gear": 147
   },
   "fuzz_free_146": "invalid",
   "fuzz_free_147": {
@@ -1354,7 +1354,7 @@
   "fuzz_free_149": "invalid",
   "borodino": {
    "max_height_m": 26.81,
-   "gear": 99
+   "gear": 98
   },
   "montana": {
    "max_height_m": 28.56,

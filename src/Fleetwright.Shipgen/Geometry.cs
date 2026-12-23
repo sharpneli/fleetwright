@@ -306,7 +306,15 @@ public static class Geometry
     public static double CasemateShieldR(TurretType t) => CasemateShieldR(t.R, t.Barrels, t.Spacing, t.BarrelW);
     static readonly Dictionary<string, double> BarrelShownK = new() { ["bb"] = 0.8, ["dp"] = 0.8, ["casemate"] = 0.5 };
 
-    public static double BarrelShown(TurretType t) => t.BarrelLen * (BarrelShownK.TryGetValue(t.Shape, out var k) ? k : 1.0);
+    /// <summary>How far inside the ship's side (or its housing's wall) a casemate gun's pivot is: its shield's radius, so the
+    /// shield's face is flush with the side and only the barrel stands out of it.</summary>
+    public static double CasemateInset(TurretType t) => CasemateShieldR(t);
+
+    /// <summary>The barrel's length ahead of its root. A casemate gun shows half of it outside the side, trained abeam.</summary>
+    public static double BarrelShown(TurretType t) => BarrelShown(t.Shape, t.R, t.Barrels, t.BarrelLen, t.BarrelW, t.Spacing);
+
+    static double BarrelShown(string shape, double r, long n, double bl, double bw, double sp) =>
+        bl * (BarrelShownK.TryGetValue(shape, out var k) ? k : 1.0) + (shape == "casemate" && bl > 0 ? CasemateShieldR(r, n, sp, bw) : 0);
 
     /// <summary>How far ahead of the mount's pivot its muzzles are, as drawn (the barrels' polygons' far end): where a
     /// gun's flash starts (docs/visuals/muzzle-flashes.md). 0 for torpedo mounts.</summary>
@@ -372,7 +380,7 @@ public static class Geometry
     static TurretShapes MakeShapes(string shape, double r, long n, double bl, double bw, double sp, double rf = 0)
     {
         var result = new TurretShapes();
-        double shown = bl * (BarrelShownK.TryGetValue(shape, out var kk) ? kk : 1.0);
+        double shown = BarrelShown(shape, r, n, bl, bw, sp);
 
         List<List<Pt>> BarrelPolys(double x0)
         {

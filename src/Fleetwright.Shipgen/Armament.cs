@@ -69,7 +69,7 @@ public static class Armament
     }
 
     /// <summary>One mount: footprint, weights and the mount record, for every style. A side mount also claims the space
-    /// its barrels take at rest.</summary>
+    /// its barrels take at rest; a casemate gun claims none: it stands under the deck, or in a housing that has its own.</summary>
     public static Mount AddMount(Layout lay, List<Mount> mounts, ComponentKind kind, string tId, TurretType t, string mid, double x, double y,
         double bse, double rest, long level = 0, double armourMm = 0.0, double depth = 10.0, double? top = null,
         double? footprintR = null, string label = "Mount", double deck = 0.0, bool sideMount = false, string? material = null)
@@ -87,7 +87,7 @@ public static class Armament
             m.Fixed = rest;
             lay.Occupy(TubeFootprint(t, x, y, rest), bse, tp, mid);
         }
-        else
+        else if (t.Shape != "casemate")
         {
             double r = footprintR ?? (kind != ComponentKind.Torpedo ? BodyReach(t) : t.BarrelLen / 2 + 0.3);
             lay.Occupy(Footprint.Circle(x, y, r), bse, tp, mid);

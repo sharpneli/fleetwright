@@ -138,11 +138,11 @@ public static class TurretArt
         }
         else if (shape == "casemate")   // the gun stands inside: its barrel out of the side through a sleeve, which runs back in under the deck
         {
-            double rc = Geometry.CasemateShieldR(r, n, sp, bw), out_ = rc + 0.55;
+            double side = Geometry.CasemateInset(t), out_ = side + 0.6 * (Geometry.BarrelTip(t) - side);   // the side, trained abeam; the sleeve's end, still outside at rest
             for (int i = 0; i < n; i++)
             {
                 Barrel(0, Geometry.BarrelTip(t), Gy(i), 0.5 * th, TurretShape.Gun.Plain);
-                Bar(-Math.Max(1.6 * rc, 2.2), out_, Gy(i), 2.1 * rad, 1.75 * rad, 0.5 * th, P.C("hull"));
+                Bar(-0.6 * side, out_, Gy(i), 2.1 * rad, 1.75 * rad, 0.5 * th, P.C("hull"));
                 Bar(out_ - 0.05, out_ + 0.2, Gy(i), 1.5 * rad, 1.5 * rad, 0.5 * th, Shade(gun, 0.6));
             }
         }

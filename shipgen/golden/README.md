@@ -265,6 +265,8 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
   308 SVG cases; design and sprite.json records unchanged. capture.json's `clutter` count is now `gear`.
 - 2026-12-23, the deck gear by navy (docs/visuals/sprite-rework.md R6b), on purpose: `navy_gear`; 300 SVG cases; then the Great War kits toned down a little.
 - 2026-12-23, casemate guns (docs/visuals/sprite-rework.md R6c), on purpose: the barrel and its sleeve, no shield; 84 cases.
+- 2026-12-23, casemate guns pivot inside the hull (docs/shipgen/DECISIONS.md, Version 67), on purpose: 84 design, 84 SVG and 19 sprite.json
+  records.
 
 ## Layout
 

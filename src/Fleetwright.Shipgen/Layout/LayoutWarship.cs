@@ -84,7 +84,7 @@ public sealed partial class Layout
         return result;
     }
 
-    /// <summary>The casemate batteries: single guns at the hull side, in two tiers (lower in the hull side, upper in
+    /// <summary>The casemate batteries: single guns just inside the hull's side (Geometry.CasemateInset), in two tiers (lower in the hull side, upper in
     /// housings on the main deck).</summary>
     static void PlaceCasemates(Layout lay, List<Mount> mounts, OrderedDictionary<string, TurretType> turretTypes, List<Block> blocks,
         List<(BatteryInput Sec, string Prefix)> secs, Hull hull, double depth)
@@ -107,15 +107,15 @@ public sealed partial class Layout
         // the side where a casemate's gun ports are: half a deck below the main deck, or above it in a raised stretch;
         // a housing on the main deck keeps inside the deck's edge
         Planform lowSide = lay.Side(-LevelH / 2), highSide = lay.Side(LevelH / 2), deckEdge = lay.Side(0.0);
-        var barbettes = mounts.Where(m => m.Kind == ComponentKind.Main && m.T.HasBarbette).ToList();
+        var barbettes = mounts.Where(m => m.T.HasBarbette).ToList();
+        bool OffBarbettes(Footprint fp) => !barbettes.Any(m => Overlap(fp, Footprint.Circle(m.X, m.Y, Geometry.BarbetteR(m.T)), 0.3));
 
         bool SideOk(Planform side, double x, double rc)
         {
             double hw = side.HalfWidth(x);
             if (hw < CasemateBeam * B / 2 || hw - 2 * rc < 0.5)
                 return false;
-            var boxes = new[] { Footprint.Rect(x - rc, hw - 2 * rc, x + rc, hw), Footprint.Rect(x - rc, -hw, x + rc, -hw + 2 * rc) };
-            return !boxes.Any(bx => barbettes.Any(m => Overlap(bx, Footprint.Circle(m.X, m.Y, Geometry.BarbetteR(m.T)), 0.3)));
+            return OffBarbettes(Footprint.Rect(x - rc, hw - 2 * rc, x + rc, hw)) && OffBarbettes(Footprint.Rect(x - rc, -hw, x + rc, -hw + 2 * rc));
         }
 
         (double Yo, double D) Housing(double x0, double x1, double rc)
@@ -141,7 +141,7 @@ public sealed partial class Layout
                 var fp = side > 0 ? Footprint.Rect(x0, yo - d, x1, yo) : Footprint.Rect(x0, -yo, x1, -yo + d);
                 if (lay.Footprints.Any(o => o.Owner != "Deckhouse" && o.Base < LevelH - 0.01 && o.Top > 0.01 && Overlap(fp, o.Fp, 0.3)))
                     return false;
-                if (!lay.Clear(fp, LevelH))
+                if (!lay.Clear(fp, LevelH) || !OffBarbettes(fp))
                     return false;
             }
             return true;
@@ -267,9 +267,9 @@ public sealed partial class Layout
                 foreach (int side in new[] { 1, -1 })
                 {
                     string mid = $"{sec.Prefix}{i + 1}{(side > 0 ? "S" : "P")}";
-                    var m = Armament.AddMount(lay, mounts, ComponentKind.Secondary, tId, t, mid, x, side * yo, bse,
+                    var m = Armament.AddMount(lay, mounts, ComponentKind.Secondary, tId, t, mid, x, side * (yo - Geometry.CasemateInset(t)), bse,
                         Armament.StowBearing(x, side, Arcs.CasemateHalf(t)), armourMm: arm, depth: depth, top: top,
-                        footprintR: Geometry.CasemateShieldR(t), material: sec.Sec.Material);
+                        material: sec.Sec.Material);
                     (m.Battery, m.Casemate, m.Material) = (sec.Prefix, true, sec.Sec.Material);
                 }
             }

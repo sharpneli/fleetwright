@@ -505,8 +505,8 @@ public class GunneryTests(ITestOutputHelper output)
     /// and never converges ("straight-line machines never converge on a circle", fire-control-research.md §5.6), where the
     /// 1950s curved-course analog carries a decaying acceleration and projects along her curve. Her circle at 16 km, 18 kn
     /// and 15° of helm (some 0.96°/s, her speed falling to 15 kn), the salvos from a minute after the helm went over; the
-    /// readings' rung (24 duels, measured): the falls 312 m rms over or short of her against 129; every error on, hits 1.6
-    /// against 6.0% (steady 16.9 and 18.3). Steady alike, on the readings' rung 98.5 and 98.9% (the research: a little worse
+    /// readings' rung (24 duels, measured): the falls 312 m rms over or short of her against 129; every error on, hits 2.1
+    /// against 6.3% over 240 (96 here: 24 scatter it from 2 to 4 times; steady 16.9 and 18.3). Steady alike, on the readings' rung 98.5 and 98.9% (the research: a little worse
     /// for the extra states, not seen here); her zigzag (20° either side every 75 s at 14 km) 25.7 against 32.9. The digital
     /// turn filter (FL10's) and both behind the auto-track stand-in, printed.</summary>
     [Fact]
@@ -521,8 +521,8 @@ public class GunneryTests(ITestOutputHelper output)
         var byCurved = Refit("super_dreadnought", o4, curved, vertical);
         var (_, circleM) = Falls(byMk8, qe, 16_000, readings, 24, rudderDeg: 15);
         var (_, circleC) = Falls(byCurved, qe, 16_000, readings, 24, rudderDeg: 15);
-        var (hitM, _) = Falls(byMk8, qe, 16_000, all, 24, rudderDeg: 15);
-        var (hitC, _) = Falls(byCurved, qe, 16_000, all, 24, rudderDeg: 15);
+        var (hitM, _) = Falls(byMk8, qe, 16_000, all, 96, rudderDeg: 15);
+        var (hitC, _) = Falls(byCurved, qe, 16_000, all, 96, rudderDeg: 15);
         var (steadyM, _) = Falls(byMk8, qe, 16_000, readings, 24);
         var (steadyC, _) = Falls(byCurved, qe, 16_000, readings, 24);
         var (zigM, _) = Falls(byMk8, qe, 14_000, readings, 24, zig: 20, countS: 0);

@@ -6,7 +6,7 @@ public static class ShipDesign
 {
     /// <summary>The generator's version: bumped whenever its output changes on purpose (each `golden-update` commit), so
     /// anything compiled from a build (a ShipClass, a cache entry) knows it's stale.</summary>
-    public const int Version = 66;
+    public const int Version = 67;
 
     /// <summary>Input errors. limits false skips the numeric ranges (--no-limits); structural checks stay.</summary>
     public static List<string> Validate(Design design, bool limits = true)
@@ -409,6 +409,14 @@ public static class ShipDesign
             r.Lcb, lay.Topside);
     }
 
+    /// <summary>The casemate guns in the hull's sides, flush with the side as it is at their ports' height: under a flared
+    /// deck's edge the hull is narrower than the layout's outline.</summary>
+    static void SeatCasemates(Layout lay, HullForm form, double D)
+    {
+        foreach (var m in lay.Mounts.Where(m => m.Casemate && m.Top <= 0.01))
+            m.Y = Math.Sign(m.Y) * (form.HalfWidth(m.X, D + (m.Base + m.Top) / 2) - Geometry.CasemateInset(m.T));
+    }
+
     static Interior InteriorOf(Layout lay, Design design, Navarch.Result r)
     {
         double D = r.Depth, T = r.Draught;
@@ -416,6 +424,7 @@ public static class ShipDesign
         double cb = design.BlockCoefficient;
         var gear = Propulsion.Gear(lay, design, r);
         var form = FormOf(lay, design, r, gear);
+        SeatCasemates(lay, form, D);
         var sub = Subdivision.Build(lay, design, r, ag, ag.Armoured, form);
         var plating = HullPlating(lay, design, r);
         var planked = Subdivision.DeckPlates(sub, plating, design, lay);

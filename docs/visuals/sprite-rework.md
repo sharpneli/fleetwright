@@ -346,7 +346,8 @@ Steps:
   sides, each jib over its own side's boats and clear of guns, funnels and masts.
 - **R6c. Casemate batteries.** Done 2026-12-23 (`img/r6c-done.jpg`). The half ball on the ship's side is gone (user): the gun stands
   inside, its barrel out of the side through a sleeve that runs back under the deck, so no angle shows water behind it. The user
-  picked it from `img/r6c-casemates.jpg` (option A; bays over the guns scalloped the ship's edge from afar). The hitbox is as it was.
+  picked it from `img/r6c-casemates.jpg` (option A; bays over the guns scalloped the ship's edge from afar). Then the pivot itself moved
+  inside, in the ship's model (user; docs/shipgen/DECISIONS.md, Version 67): a trained gun leaves the side at its own spot.
 - **R6d. The ship card as an aerial photograph.** Done 2026-12-23 (`img/r6d-card.jpg`, `img/r6d-photos.jpg`): `AerialPhoto` prints the
   lit sprite, her shadows with it, on a sea and wake of its own shader (`aerial.frag`), as a vertical photograph of her under way: film
   that sees blue and not red (Kure's linoleum goes dark), a soft lens, grain, dust, fiducial marks, a white border. It is to scale
