@@ -8,7 +8,7 @@ namespace Fleetwright.Shipgen.Render.Bake;
 
 /// <summary>A scene baked: its colour (straight alpha), its normal + AO (docs/visuals/ship-lighting.md: biased xyz in the
 /// sprite's frame, x to the bow, y to starboard, z up; AO in a, 1 open), its material (straight: roughness, metallic, and
-/// where wear shows, dirt and rust: Include/shipwear.glsl) and its height map (one channel, <see cref="HeightMap.HeightStepM"/>
+/// where wear shows, dirt and rust: Include/shipwear.glsl) and its height map (two channels, the tallest solid and what hangs clear over it, <see cref="HeightMap.HeightStepM"/>
 /// a level).</summary>
 public sealed record BakedLayers(Image8 Colour, Image8 Normal, Image8 Material, Image8 Height);
 
@@ -54,7 +54,7 @@ public sealed unsafe class GpuBaker : IDisposable
     static readonly SDL_GPUTextureFormat[] ResultFormats =
     [
         SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-        SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM,
+        SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8_UNORM,
     ];
 
     SDL_GPUBuffer* ebuf;
@@ -133,7 +133,7 @@ public sealed unsafe class GpuBaker : IDisposable
         var di = new SDL_GPUTransferBufferCreateInfo
         {
             usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD,
-            size = OutTile * OutTile * 13,
+            size = OutTile * OutTile * 14,
         };
         down = SDL_CreateGPUTransferBuffer(dev, &di);
     }
@@ -329,7 +329,7 @@ public sealed unsafe class GpuBaker : IDisposable
         int w = sc.WidthPx, h = sc.HeightPx;
         double pxPerM = sc.Scale;
         Upload(dl);
-        var o = new BakedLayers(new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 1));
+        var o = new BakedLayers(new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 2));
         Image8[] layers = [o.Colour, o.Normal, o.Material, o.Height];
         int border = (int)Math.Ceiling(ReachM * pxPerM) + 2, step = Tile / Samples - 2 * border;
         if (w <= Tile / Samples && h <= Tile / Samples)   // one tile holds it all: nothing past its edges to miss

@@ -1,6 +1,8 @@
 // Ship shadows, shared by the map's and the viewer's sprite and shadow shaders (docs/visuals/ship-lighting.md, step
-// S): the hull's shadow from its height map, and where a turret's roof shades a point. Grey x 0.25 m in the height
-// map is the height above the waterline. The shadows' light (the stronger of sun and moon) comes as toLight, a unit
+// S): the hull's shadow from its height map, and where a turret's roof shades a point. The height map's red x 63.75 m is
+// the height above the waterline of the tallest solid, a column up from the sea; its green the top of what hangs clear
+// over it (a yard, a mast's legs and top, a rangefinder's arms: docs/visuals/sprite-rework.md R5), 0 for nothing, with
+// light under it. The shadows' light (the stronger of sun and moon) comes as toLight, a unit
 // vector toward it on the deck (ship-local), and tanEl, the tangent of its elevation. A ship settled, heeled or
 // trimmed (sea: the sea's plane over its waterline in its own frame, z at the origin and the slopes along and across;
 // w the tallest column over the waterline, m, when on, 0 when off) casts and takes its shadows by the heights over
@@ -43,6 +45,32 @@ float shadowHeight(sampler2D heightTex, vec4 hmap, vec2 q, float lod)
     if (any(lessThan(huv, vec2(0.0))) || any(greaterThan(huv, vec2(1.0))))
         return 0.0;
     return textureLod(heightTex, huv, lod).r * 63.75;
+}
+
+// How thick what hangs is taken to be, and how wide: the sun's half degree washes a thin thing's shadow out as it falls
+// further. Metres.
+const float HangThick = 0.5, HangWide = 1.0;
+
+// What hangs clear at ship-local metres q, its top over the waterline, 0 for nothing: the texel itself, as a height between
+// a yard's and nothing's would be a thing that isn't there.
+float hangHeight(sampler2D heightTex, vec4 hmap, vec2 q, float lod)
+{
+#ifdef SHIP_CLIP
+    if (clipInside(q) < 0.0)
+        return 0.0;
+#endif
+    vec2 huv = q * hmap.xy + hmap.zw;
+    if (any(lessThan(huv, vec2(0.0))) || any(greaterThanEqual(huv, vec2(1.0))))
+        return 0.0;
+    int k = clamp(int(lod + 0.5), 0, textureQueryLevels(heightTex) - 1);
+    return texelFetch(heightTex, ivec2(huv * vec2(textureSize(heightTex, k))), k).g * 63.75;
+}
+
+// The height of what shows at q: what hangs there, or the solid.
+float surfaceHeight(sampler2D heightTex, vec4 hmap, vec2 q, float lod)
+{
+    float hang = hangHeight(heightTex, hmap, q, lod);
+    return hang > 0.0 ? hang : shadowHeight(heightTex, hmap, q, lod);
 }
 
 // The sea's plane over the waterline at ship-local q (0 when off).
@@ -126,7 +154,7 @@ vec2 shownAt(sampler2D heightTex, vec4 hmap, vec2 q, vec4 sea, float stepM)
 }
 
 // How much the hull shades a point q standing hp over the waterline: marching from it toward the light, a column
-// standing higher than the light's ray, both over the sea's plane. march: x step, m; y steps; z softness, m; w the
+// standing higher than the light's ray, or something hanging that the ray meets, all over the sea's plane. march: x step, m; y steps; z softness, m; w the
 // height map's mip level. Only the steps where the ray crosses the height map are taken (off it, nothing stands).
 float hullShadow(sampler2D heightTex, vec4 hmap, vec2 q, float hp, vec2 toLight, float tanEl, vec4 march, vec4 sea)
 {
@@ -144,7 +172,15 @@ float hullShadow(sampler2D heightTex, vec4 hmap, vec2 q, float hp, vec2 toLight,
         float t = float(i) * march.x;
         vec2 at = q + toLight * t;
         float occ = overSea(sea, at, shadowHeight(heightTex, hmap, at, march.w));
-        shade = max(shade, clamp((occ - (over + t * tanEl)) / march.z, 0.0, 1.0));
+        float ray = over + t * tanEl;
+        shade = max(shade, clamp((occ - ray) / march.z, 0.0, 1.0));
+        float hang = overSea(sea, at, hangHeight(heightTex, hmap, at, march.w));
+        if (hang > 0.0)
+        {
+            float foot = hang - max(HangThick, march.x * tanEl);
+            float met = min(clamp((hang - ray) / march.z, 0.0, 1.0), clamp((ray - foot) / march.z + 1.0, 0.0, 1.0));
+            shade = max(shade, met * HangWide / (HangWide + 0.0093 * t * sqrt(1.0 + tanEl * tanEl)));
+        }
     }
     return shade;
 }

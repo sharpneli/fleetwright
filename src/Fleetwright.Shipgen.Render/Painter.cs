@@ -133,7 +133,7 @@ public sealed class Painter
         for (int i = 0; i < n; i++)
         {
             double yy = (i - (n - 1) / 2.0) * sp, w = Math.Max(bw, 0.12);
-            g.Items.Add(new RectNode(0, yy - w / 2, ln, w).Fill(C("barrel")).Profile(Relief.Cylinder(0, yy, ln, yy, w / 2, z)));
+            g.Items.Add(new RectNode(0, yy - w / 2, ln, w).Fill(C("barrel")).Profile(Relief.Cylinder(0, yy, ln, yy, w / 2, z)).Hang());
         }
         o.Add(g);
     }
@@ -143,11 +143,11 @@ public sealed class Painter
     {
         double x = l.X, y = l.Y, r = l.R;
         double a = Math.Abs(y) < 0.5 ? 0 : y > 0 ? 35 : -35;   // turned out from the side
-        o.Add(new CircleNode(x, y, r * 1.12).Fill(Level(1)).Plateau(z - r * 1.5).Bevel(0.08, 0.08));
+        o.Add(new CircleNode(x, y, r * 1.12).Fill(Level(1)).Plateau(z - r * 1.5).Bevel(0.08, 0.08).Hang(l.Aloft));
         var g = new Group().Tr(new Translate(x, y), new Rotate(a));
         g.Items.Add(new RectNode(-0.55 * r, -0.62 * r, 1.1 * r, 1.24 * r, 0.25 * r).Fill(Shade(C("fitting"), 1.3))
-            .Profile(Relief.Cylinder(0, 0, 1, 0, 0.64 * r, z)));
-        g.Items.Add(new RectNode(0.5 * r, -0.56 * r, 0.2 * r, 1.12 * r).Fill("#cfd6d2").Mat("glass").Profile(Relief.Cylinder(0, 0, 1, 0, 0.58 * r, z - 0.1)));
+            .Profile(Relief.Cylinder(0, 0, 1, 0, 0.64 * r, z)).Hang(l.Aloft));
+        g.Items.Add(new RectNode(0.5 * r, -0.56 * r, 0.2 * r, 1.12 * r).Fill("#cfd6d2").Mat("glass").Profile(Relief.Cylinder(0, 0, 1, 0, 0.58 * r, z - 0.1)).Hang(l.Aloft));
         o.Add(g);
     }
 
@@ -169,6 +169,13 @@ public sealed class Painter
         double rr = r ?? Math.Min(l, w) * 0.2;
         var n = Ln(new PathNode(RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, rr, rr)).Fill(P.Or(colour, colour)), 0.8);
         o.Add(z is { } top ? n.Plateau(top).Bevel(0.12, 0.12) : n);
+    }
+
+    /// <summary>A guardrail round an outline: its wire, faint, and the stanchions. Too thin to throw a shadow worth its pixels.</summary>
+    public void Rail(List<Node> o, PathData d, double step)
+    {
+        o.Add(new PathNode(d).Fill("none").Stroke(C("mast"), 0.05).StrokeOp(0.5));
+        o.Add(new PathNode(d).Fill("none").Stroke(Shade(C("mast"), 1.4), 0.12).Dash(0.12, step));
     }
 
     /// <summary>The splinter bulwark round an open platform, metres high.</summary>
@@ -239,10 +246,10 @@ public sealed class Painter
             if (parts.Tube != null)
             {
                 double th = (parts.Tube.Max(p => p.X) - parts.Tube.Min(p => p.X)) / 2, tx = (parts.Tube.Max(p => p.X) + parts.Tube.Min(p => p.X)) / 2;
-                o.Add(new PathNode(Poly(parts.Tube)).Fill(col).Profile(Relief.Cylinder(tx, 0, tx, 1, th, z - 0.55)));
+                o.Add(new PathNode(Poly(parts.Tube)).Fill(col).Profile(Relief.Cylinder(tx, 0, tx, 1, th, z - 0.55)).Hang());
             }
             foreach (var e in parts.Ends)
-                o.Add(new PathNode(Poly(e)).Fill(col).Plateau(z - 0.3).Bevel(0.14, 0.14));
+                o.Add(new PathNode(Poly(e)).Fill(col).Plateau(z - 0.3).Bevel(0.14, 0.14).Hang());
             o.Add(new PathNode(hood).Fill(col).Plateau(z).Bevel(Math.Min(0.4, 0.14 * l), 0.4));
             Add(o, Dazzled(hood, Shapes.DazzleUpperworks ?? 1.0));
             double hw = parts.Hood.Select(p => p.Y).Max() - y;
@@ -251,7 +258,7 @@ public sealed class Painter
             {
                 double ax = xc + 0.22 * l, aw = 1.5 * hw;
                 o.Add(new LineNode(xc, y, ax, y).Stroke(C("mast"), Math.Max(Sw * 1.2, 0.18)).Plateau(z + 0.5));
-                o.Add(new PathNode(RrectPath(ax - 0.18, y - aw / 2, ax + 0.18, y + aw / 2, 0.12, 0.12)).Fill(Shade(C("mast"), 1.3)).Plateau(z + 1.2).Bevel(0.1, 0.2));
+                o.Add(new PathNode(RrectPath(ax - 0.18, y - aw / 2, ax + 0.18, y + aw / 2, 0.12, 0.12)).Fill(Shade(C("mast"), 1.3)).Plateau(z + 1.2).Bevel(0.1, 0.2).Hang());
             }
         }
         else   // a gyro sight in its tub
@@ -263,26 +270,41 @@ public sealed class Painter
         }
     }
 
-    public void Funnel(List<Node> o, TopView.Funnel fn, double z)
+    /// <summary>A funnel from above, its top at z: the casing's skirt round its foot (floor: the roof it stands on), steam pipes up
+    /// its sides, and the top in the look's shape and cap.</summary>
+    public void Funnel(Parts parts, TopView.Funnel fn, double z, double floor)
     {
+        var o = parts.At(z);
         double x = fn.X, y = fn.Y, l = fn.L, w = fn.W;
         var mode = Shapes.Funnel;
         double r = w / 2 * (Shapes.FunnelRound ?? (mode == "box" ? 0.44 : 1.0));
         var d = RrectPath(x - l / 2, y - w / 2, x + l / 2, y + w / 2, r, r);
-        if (mode == "oval")       // a smooth superellipse, fuller than an ellipse
+        PathData Sup(double a, double b_)
         {
-            double n = Shapes.FunnelSquareness ?? 2.6;
             const int k = 48;
-            PathData Sup(double a, double b_) => Poly(Enumerable.Range(0, k).Select(i =>
+            double n = Shapes.FunnelSquareness ?? 2.6;
+            return Poly(Enumerable.Range(0, k).Select(i =>
             {
                 double t = 2 * Math.PI * i / k, c = Math.Cos(t), s = Math.Sin(t);
-                return new Pt(x + a * Math.CopySign(Math.Pow(Math.Abs(c), 2 / n), c),
-                    y + b_ * Math.CopySign(Math.Pow(Math.Abs(s), 2 / n), s));
+                return new Pt(x + a * Math.CopySign(Math.Pow(Math.Abs(c), 2 / n), c), y + b_ * Math.CopySign(Math.Pow(Math.Abs(s), 2 / n), s));
             }));
+        }
+        if (mode == "oval")       // a smooth superellipse, fuller than an ellipse
+        {
             d = Sup(l / 2, w / 2);
         }
         PathData Inset(double by) => Poly(Clutter.InsetPolygon(mode == "oval" ? d.Segs.Where(s => s.Kind != SegKind.Z).Select(s => new Pt(s.A, s.B)).ToList()
             : Geometry.RrectPolygon(x - l / 2, y - w / 2, x + l / 2, y + w / 2, r, r), by));
+        PathData Out(double by) => mode == "oval" ? Sup(l / 2 + by, w / 2 + by) : RrectPath(x - l / 2 - by, y - w / 2 - by, x + l / 2 + by, y + w / 2 + by, r + by, r + by);
+        if (z - floor > 3)
+            parts.At(floor + 1.1).Add(new PathNode(Out(0.45)).Fill(Level(1)).Plateau(floor + 1.1).Bevel(0.35, 0.6));
+        if (w > 2)
+            foreach (int s in new[] { -1, 1 })
+                foreach (double u in new[] { -0.18, 0.02, 0.22 })
+                {
+                    double px = x - (Shapes.FunnelRake ?? 0) + u * l, py = y + s * (w / 2 + 0.16);
+                    parts.At(z - 1.2).Add(new CircleNode(px, py, 0.17).Fill(C("funnel")).Profile(Relief.Dome(px, py, 0.17, 0.17, z - 1.2, 0.15)));
+                }
         double rake = Shapes.FunnelRake ?? 0.0;   // a raked funnel: the top seen displaced aft of its foot
         var top = o;
         if (rake != 0)   // the foot, then the casing's forward face sloping back to the top
@@ -330,7 +352,7 @@ public sealed class Painter
         {
             double pl = l * 0.8, pw = w * 1.08, px = x - l * 0.22;
             top.Add(Ln(new PathNode(RrectPath(px - pl / 2, y - pw / 2, px + pl / 2, y + pw / 2, pw * 0.3, pw / 2))
-                .Fill(Shade(C("funnel"), 0.8)), 0.9).Plateau(z + 0.7).Bevel(0.2, 0.15));
+                .Fill(Shade(C("funnel"), 0.8)), 0.9).Plateau(z + 0.7).Bevel(0.2, 0.15).Hang());
             for (int i = 1; i < 4; i++)   // the plate's stiffeners
             {
                 double gx = px - pl / 2 + pl * i / 4;
@@ -352,68 +374,87 @@ public sealed class Painter
         }
     }
 
-    /// <summary>A mast from above, several parts at their own heights: its legs, struts and booms under its lowest tier,
-    /// the tiers of its top, its yard a metre under the masthead (a cylinder hanging clear), and the head, a dome.</summary>
-    public void Mast(Parts parts, TopView.Mast m, double deckM)
+    /// <summary>A bar that hangs clear from (x0, y0) at height z0 to (x1, y1) at z1, w wide: a leg, a strut, a boom.</summary>
+    static Node Bar(double x0, double y0, double z0, double x1, double y1, double z1, double w, string col)
     {
-        double x = m.X, y = m.Y;
-        double span = m.Yard, head = deckM + m.Top;
-        string mast = C("mast");
-        if (span != 0)
+        double dx = x1 - x0, dy = y1 - y0, l2 = Math.Max(dx * dx + dy * dy, 1e-9), k = (z1 - z0) / l2;
+        return new LineNode(x0, y0, x1, y1).Stroke(col, w).Cap("round").Profile(Relief.Slope(x0, y0, z0, k * dx, k * dy)).Hang();
+    }
+
+    /// <summary>A mast from above, its parts at their own heights and all but the pole hanging clear: its yard a metre under the
+    /// masthead, tapered to its arms; a tripod's legs, a cage's or a lattice's struts from the deck (floor: how high it is at a
+    /// point); its booms; the tiers of its top. The pole stands on the deck, its topmast thinner.</summary>
+    public void Mast(Parts parts, TopView.Mast m, double deckM, Func<double, double, double> floor)
+    {
+        double x = m.X, y = m.Y, head = deckM + m.Top, foot = floor(x, y), up = head - foot;
+        string mast = Shade(C("mast"), 1.35);
+        if (m.Yard != 0)
+            foreach (int s in new[] { -1, 1 })
+                parts.At(head - 1.0).Add(new PathNode(Poly([new(x - 0.2, y), new(x + 0.2, y), new(x + 0.1, y + s * m.Yard / 2), new(x - 0.1, y + s * m.Yard / 2)])).Fill(mast)
+                    .Profile(Relief.Cylinder(x, y, x, y + s, 0.2, head - 1.0)).Hang());
+        double under = m.Tops.Count > 0 ? deckM + m.Tops[0].Base : foot + 0.8 * up;   // where what holds it up ends
+        var o = parts.At(under - 0.01);
+        foreach (var b in m.Booms ?? [])   // cargo derricks, heel at the mast, lowered level for sea
         {
-            double w = Math.Max(Sw * 1.6, 0.35);
-            parts.At(head - 1.0).Add(new LineNode(x, y - span / 2, x, y + span / 2).Stroke(mast, w).Cap("round")
-                .Profile(Relief.Cylinder(x, y - span / 2, x, y + span / 2, w / 2, head - 1.0) with { Hangs = true }));
-        }
-        var o = parts.At((m.Tops.Count > 0 ? Math.Min(head, deckM + m.Tops[0].Top) : head) - 0.01);
-        foreach (var bo in m.Booms ?? [])   // cargo derricks, heel at the mast
-        {
-            var (bx, by) = (bo[0], bo[1]);
-            o.Add(new LineNode(x, y, bx, by).Stroke(mast, Math.Max(Sw * 1.4, 0.3)).Cap("round"));
-            o.Add(new CircleNode(bx, by, 0.3).Fill(mast));
+            double z = Math.Max(floor(b[0], b[1]), foot) + 3.5;
+            o.Add(Bar(x, y, z, b[0], b[1], z, 0.3, Shade(mast, 1.15)));
         }
         if (m.Kind == "tripod")   // the legs, spread aft
-            foreach (int ang in new[] { 150, 210 })
+            foreach (int s in new[] { -1, 1 })
             {
-                double lx = x + 4.0 * MastLegs * Math.Cos(double.DegreesToRadians(ang));
-                double ly = y + 3.0 * MastLegs * (ang == 150 ? 1 : -1);
-                o.Add(new LineNode(x, y, lx, ly).Stroke(mast, Math.Max(Sw * 1.3, 0.3)).Cap("round"));
+                double lx = x - 4.0 * MastLegs * Math.Cos(Math.PI / 6), ly = y + s * 3.0 * MastLegs;
+                o.Add(Bar(x, y, under, lx, ly, floor(lx, ly), 0.62, mast));
             }
-        double cage = m.Kind == "cage" ? CageR : 0.0;
-        if (cage != 0)   // a cage mast from above: twisted struts from a wide foot to a narrow head
+        if (m.Kind == "cage")   // twisted struts from a wide foot to a narrow head, a platform on them
         {
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 24; i++)
             {
-                double a0 = double.DegreesToRadians(i * 30), a1 = double.DegreesToRadians(i * 30 + 75);
-                o.Add(new LineNode(x + cage * Math.Cos(a0), y + cage * Math.Sin(a0), x + 0.4 * cage * Math.Cos(a1),
-                    y + 0.4 * cage * Math.Sin(a1)).Stroke(mast, Math.Max(Sw * 0.8, 0.15)));
+                double a0 = 2 * Math.PI * (i / 2) / 12, a1 = a0 + (i % 2 == 0 ? 1 : -1) * 1.25;
+                double fx = x + CageR * Math.Cos(a0), fy = y + CageR * Math.Sin(a0);
+                o.Add(Bar(fx, fy, floor(fx, fy), x + 0.4 * CageR * Math.Cos(a1), y + 0.4 * CageR * Math.Sin(a1), under, 0.13, mast));
             }
-            o.Add(new CircleNode(x, y, cage).Fill("none").Stroke(mast, Math.Max(Sw * 0.8, 0.15)));
-            o.Add(Ln(new CircleNode(x, y, 0.45 * cage).Fill(Shade(mast, 0.85)), 0.6));
+            Platform(0.5 * CageR, under + 0.9);
         }
-        double lat = m.Kind == "lattice" ? LatticeR : 0.0;
-        if (lat != 0)   // a lattice mast: a square braced truss narrowing to a radar platform
+        if (m.Kind == "lattice")   // four legs leaning in, braced, to a platform
         {
-            foreach (double k in new[] { 1.0, 0.55 })
+            double t = 0.45 * LatticeR;
+            Pt[] at = [new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)];
+            for (int i = 0; i < 4; i++)
             {
-                double q = lat * k;
-                o.Add(new RectNode(x - q, y - q, 2 * q, 2 * q).Fill("none").Stroke(mast, Math.Max(Sw * 0.9, 0.18)));
+                var (p, q) = (at[i], at[(i + 1) % 4]);
+                double fz = floor(x + p.X * LatticeR, y + p.Y * LatticeR);
+                o.Add(Bar(x + p.X * LatticeR, y + p.Y * LatticeR, fz, x + p.X * t, y + p.Y * t, under, 0.26, mast));
+                for (int k = 0; k < 3; k++)   // the braces between two legs, zigzag up them
+                {
+                    double u0 = k / 3.0, u1 = (k + 1) / 3.0, r0 = LatticeR + (t - LatticeR) * u0, r1 = LatticeR + (t - LatticeR) * u1;
+                    o.Add(Bar(x + p.X * r0, y + p.Y * r0, fz + (under - fz) * u0, x + q.X * r1, y + q.Y * r1, fz + (under - fz) * u1, 0.13, mast));
+                }
             }
-            foreach (var (sx, sy) in new[] { (1, 1), (1, -1), (-1, 1), (-1, -1) })
-                o.Add(new LineNode(x + sx * lat, y + sy * lat, x - sx * 0.55 * lat, y + sy * 0.55 * lat)
-                    .Stroke(mast, Math.Max(Sw * 0.7, 0.14)));
-            o.Add(Ln(new RectNode(x - 0.4 * lat, y - 0.4 * lat, 0.8 * lat, 0.8 * lat).Fill(Shade(mast, 1.3)), 0.6));
-            o.Add(new LineNode(x, y - 1.3 * lat, x, y + 1.3 * lat).Stroke(Shade(mast, 0.8), Math.Max(Sw * 1.6, 0.35)));
+            Platform(1.25 * t, under + 0.3);
         }
-        for (int i = 0; i < m.Tops.Count; i++)   // its top, tier on tier (a pagoda's)
+        bool tower = m.Kind == "tower";   // a tower mast's tiers stand on one another from the deck
+        foreach (var tier in m.Tops)   // its top, tier on tier: a roofless one's wall and floor
         {
-            double r = m.Tops[i].R, z = deckM + m.Tops[i].Top;
+            double z = deckM + tier.Top;
             o = parts.At(z);
-            o.Add(new CircleNode(x, y, r).Fill(Level(1)).Plateau(z).Bevel(0.05, 0.05));   // a roofless top: its wall, its floor
-            o.Add(new CircleNode(x, y, r - 0.16).Fill(RoofDeck(1)).Finish(Finish.Roof).Plateau(z - 0.9));
+            o.Add(new CircleNode(x, y, tier.R).Fill(Level(1)).Plateau(z).Bevel(0.05, 0.05).Hang(!tower));
+            o.Add(new CircleNode(x, y, tier.R - 0.16).Fill(RoofDeck(1)).Finish(Finish.Roof).Plateau(z - 0.9).Hang(!tower));
         }
-        double pr = m.Kind == "tower" ? m.R : 0.7;   // the pole's head, or a tower mast's column
-        parts.At(head).Add(Ln(new CircleNode(x, y, pr).Fill(mast), 0.6).Profile(Relief.Dome(x, y, pr, pr, head, 0.5)));
+        if (tower)
+            parts.At(head).Add(new CircleNode(x, y, m.R).Fill(mast).Profile(Relief.Dome(x, y, m.R, m.R, head, 0.5)));
+        else
+        {
+            double r = m.R - 0.2;   // the leeway of small parts
+            parts.At(Math.Min(under, foot + 0.6 * up)).Add(new CircleNode(x, y, r).Fill(mast).Plateau(Math.Min(under, foot + 0.6 * up)).Bevel(0.12, 0.12));
+            parts.At(head).Add(new CircleNode(x, y, 0.6 * r).Fill(mast).Profile(Relief.Dome(x, y, 0.6 * r, 0.6 * r, head, 0.3)));
+        }
+
+        void Platform(double r, double z)
+        {
+            var on = parts.At(z);
+            on.Add(new CircleNode(x, y, r).Fill(Level(1)).Plateau(z).Bevel(0.05, 0.05).Hang());
+            on.Add(new CircleNode(x, y, r - 0.16).Fill(RoofDeck(1)).Finish(Finish.Roof).Plateau(z - 0.9).Hang());
+        }
     }
 
     /// <summary>The dressing of a mast's kind (no hitbox of their own: the mast's pole is the part): a tripod's legs'
@@ -428,9 +469,13 @@ public sealed class Painter
         double jx = x + c.Jib * Math.Cos(a), jy = y + c.Jib * Math.Sin(a);
         string col = C("crane");
         o.Add(Ln(new CircleNode(x, y, r).Fill(Shade(col, 1.3))).Plateau(z).Bevel(0.15, 0.15));
-        o.Add(new LineNode(x, y, jx, jy).Stroke(col, Math.Max(0.45, r * 0.4)).Cap("round"));
-        o.Add(new CircleNode(jx, jy, 0.35).Fill(col));
-        o.Add(Ln(new CircleNode(x, y, r * 0.55).Fill(Shade(col, 1.6)), 0.6));
+        double w = Math.Max(0.45, r * 0.4);
+        o.Add(Bar(x, y, z, jx, jy, z, w, col));   // the jib, its lacing and its head
+        for (double u = 0.9; u < c.Jib - 0.5; u += 0.9)
+            o.Add(new LineNode(x + (u - 0.3) * Math.Cos(a) - 0.4 * w * Math.Sin(a), y + (u - 0.3) * Math.Sin(a) + 0.4 * w * Math.Cos(a),
+                x + (u + 0.3) * Math.Cos(a) + 0.4 * w * Math.Sin(a), y + (u + 0.3) * Math.Sin(a) - 0.4 * w * Math.Cos(a)).Stroke(Shade(col, 1.7), 0.1));
+        o.Add(new CircleNode(jx, jy, 0.35).Fill(col).Plateau(z + 0.1).Hang());
+        o.Add(new CircleNode(x, y, r * 0.55).Fill(Shade(col, 1.6)).Plateau(z + 0.4).Bevel(0.12, 0.12));
     }
 
     /// <summary>Cargo hatch: coaming, tarpaulin cover and the battens across it.</summary>

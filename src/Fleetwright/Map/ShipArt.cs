@@ -191,7 +191,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
 }
 
 /// <summary>A mip chain into a sampled GPU texture, its format by the images' channels: RGBA (premultiplied colour, or a
-/// normal + AO), two (a material) or one (a height map).</summary>
+/// normal + AO, or a material), two (a height map) or one.</summary>
 public static unsafe class SpriteTextures
 {
     public static SDL_GPUTexture* Upload(SDL_GPUDevice* device, Image8[] levels)

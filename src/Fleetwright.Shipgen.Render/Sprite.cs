@@ -2,7 +2,8 @@ namespace Fleetwright.Shipgen.Render;
 
 /// <summary>The height map: the static part of the ship as metres above the waterline, grey x HeightStepM (0 = sea),
 /// taken from the hull drawing's own relief (<see cref="Relief"/>, <see cref="Bake.GpuBaker.RenderHeight"/>), so what
-/// is seen and what casts the shadow are one thing. Every pixel is a solid column from the sea up to its height.</summary>
+/// is seen and what casts the shadow are one thing. Red: a solid column from the sea up to its height; green: the top of
+/// what hangs clear over it, 0 for nothing.</summary>
 public static class HeightMap
 {
     public const double HeightStepM = 0.25;      // one grey level = 0.25 m; 255 = 63.75 m above the waterline
@@ -90,7 +91,7 @@ public sealed class ShipSprites
                 "each layer has <name>_mips.png with level k at mip_rects[k] = [x, y, w, h]; " +
                 "within level k, size, origin_px, pivot_px and mount px are the level-0 values / 2^k"),
             Shadow = new SpriteShadow("height.png", HeightMap.HeightStepM, Math.Round(deckM, 2), Math.Round(maxH, 2),
-                "height map grey value x height_step_m = metres above the waterline (0 = sea); " +
+                "height map value x height_step_m = metres above the waterline (0 = sea): grey the tallest solid, alpha what hangs clear over it (0 = nothing); " +
                 "mount top_m is the turret roof above the waterline; see shadow.py", MipsFile("height.png")),
             Mounts = mounts, MipRects = MipRects(W, H, mips),
         };

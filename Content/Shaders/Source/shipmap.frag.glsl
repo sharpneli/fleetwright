@@ -171,7 +171,7 @@ void main()
         vec2 gx = dFdx(own), gy = dFdy(own);
         vec2 at = shownAt(heightTex, fragHmap, fragShip, fragSea, pxM);
         vec4 frame = vec4(fragTint.xy - fragMode.z * fragSea.yz, fragTint.zw);
-        float h = shadowHeight(heightTex, fragHmap, at, fragMarch.w);
+        float h = surfaceHeight(heightTex, fragHmap, at, fragMarch.w);
         vec2 mid = frame.xy + 0.5 * (frame.zw + vec2(-frame.w, frame.z));
         float over = overSea(fragSea, at, h), roof = fragMode.z - seaAt(fragSea, mid);
         if (over >= roof)

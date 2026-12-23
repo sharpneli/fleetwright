@@ -194,7 +194,7 @@ public static class Preview
         var o = new double[W * H];
         for (int y = 0; y < h.Height; y++)
             for (int x = 0; x < h.Width; x++)
-                o[(y + pad) * W + x + pad] = h.Data[y * h.Width + x] * HeightMap.HeightStepM;
+                o[(y + pad) * W + x + pad] = h.Data[(y * h.Width + x) * h.Channels] * HeightMap.HeightStepM;
         return o;
     }
 

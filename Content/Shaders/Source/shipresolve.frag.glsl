@@ -4,7 +4,8 @@
 // averaged down to the sprite's textures. The colour averages in linear light by coverage; the normal is each sample's
 // own, from the heights round it, averaged and not renormalised (its length is the roughness's input: Toksvig, in
 // shiplight.glsl), so a chamfer or a rail thinner than a pixel still tilts it; ambient occlusion looks round from every
-// sample; the height map takes the tallest. Hollows gather dirt here, where they are known.
+// sample; the height map takes the tallest solid and, apart, what hangs clear of it (a yard, a mast's top), which shuts
+// no light from what is under it here: the shadows' march does that. Hollows gather dirt here, where they are known.
 layout(set = 2, binding = 0) uniform sampler2D colourTex;
 layout(set = 2, binding = 1) uniform sampler2D materialTex;
 layout(set = 2, binding = 2) uniform sampler2D wearTex;
@@ -20,7 +21,7 @@ layout(set = 3, binding = 0) uniform Params
 layout(location = 0) out vec4 outColour;     // sRGB-coded, not premultiplied
 layout(location = 1) out vec4 outNormal;     // biased xyz, AO
 layout(location = 2) out vec4 outMaterial;   // roughness, metallic, dirt, rust, not premultiplied
-layout(location = 3) out float outHeight;
+layout(location = 3) out vec2 outHeight;     // the tallest solid; what hangs clear over it, 0 for nothing
 
 #include "Include/shipwear.glsl"
 
@@ -28,7 +29,8 @@ vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)
 vec3 toSrgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 
 ivec2 size;
-float H(ivec2 q) { return texelFetch(heightTex, clamp(q, ivec2(0), size - 1), 0).r; }
+bool hung = false;   // the sample is of something that hangs: it sees the surfaces, what's under them only the solids
+float H(ivec2 q) { vec2 h = texelFetch(heightTex, clamp(q, ivec2(0), size - 1), 0).rg; return hung ? h.r : h.g; }
 
 const float Reach[6] = float[](0.2, 0.45, 0.9, 1.6, 2.6, 4.0);   // how far AO looks, metres
 
@@ -39,8 +41,8 @@ void main()
     ivec2 o = ivec2(at.xy + 0.5) + ivec2(gl_FragCoord.xy) * S;
     vec3 rgb = vec3(0.0), n = vec3(0.0);
     vec2 mat = vec2(0.0), wear = vec2(0.0);
-    float cover = 0.0, open = 0.0, top = 0.0;
-    int dir = 0;
+    float cover = 0.0, open = 0.0, top = 0.0, hang = 0.0;
+    int dir = 0, hangs = 0;
     for (int j = 0; j < S; j++)
         for (int i = 0; i < S; i++, dir++)
         {
@@ -48,6 +50,12 @@ void main()
             vec4 c = texelFetch(colourTex, q, 0);
             vec2 h = texelFetch(heightTex, q, 0).rg;
             top = max(top, h.g);
+            hung = h.r > h.g + 0.01;
+            if (hung)
+            {
+                hang = max(hang, h.r);
+                hangs++;
+            }
             if (c.a <= 0.0)
                 continue;
             rgb += toLinear(c.rgb / c.a) * c.a;
@@ -76,7 +84,7 @@ void main()
             }
             open += (1.0 - params.y * shut / 4.0) * c.a;
         }
-    outHeight = top * params.z;
+    outHeight = vec2(top, hangs * 3 >= S * S ? hang : 0.0) * params.z;   // a third of the pixel at least
     if (cover <= 0.0)
     {
         outColour = outMaterial = vec4(0.0);

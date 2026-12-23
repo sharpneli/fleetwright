@@ -39,7 +39,9 @@ game does none of these, so judge a step by captures from the game, never agains
 Captures from the ship viewer after R2 and R3 (2026-12-23): `r2-before-after.jpg`, `r2-fleet.jpg` (the destroyer at the
 foot at wear 1), `r2-wear.jpg` (0, 0.3, 0.6, 1). After R2b: `r2b-fleet.jpg` (eight navies' hulls: Iron Duke, Derfflinger,
 Courbet, Kongo, Bismarck, Richelieu, Iowa, Yamato), `r2b-1px.jpg` (the same at 1 px/m). After R4: `r4-turrets.jpg` (the shapes close up),
-`r4-navies.jpg` (seven navies' ships to 1918 at 3 and 1 px/m), `r4-fleet.jpg` (R2b's eight again).
+`r4-navies.jpg` (seven navies' ships to 1918 at 3 and 1 px/m), `r4-fleet.jpg` (R2b's eight again). After R5: `r5-masts.jpg` (a tripod,
+a cage, a lattice, a merchant's derricks), `r5-funnels.jpg`, `r5-game.jpg` (Dreadnought on the map, listing, her masts' shadows
+on the sea).
 
 **The mockups are a direction, not a specification** (user, 2026-12-23). They were made without our source, on purpose, so
 that today's drawing wouldn't anchor the style, and checked against the code once. What fits the game best wins as we
@@ -92,7 +94,7 @@ small ones stay strict.
 | The deck's ends | 1.8% of the length, at most 4 m |
 | The waterline | nothing: it never moves |
 | Superstructure, funnels | 0.5 m |
-| Directors, AA, masts, casemates, small gear | 0.2 m |
+| Directors, AA, masts, casemates, small gear | 0.2 m (a topmast tapers inside its hitbox by more) |
 
 Positions, pivots, heights, barrels' lengths and the number of things never change. The hitbox doesn't move for a drawing. (Limits set here on 2026-12-23.)
 
@@ -203,18 +205,19 @@ coal burner at 0.6.
 | Hollows | dark fills | a **well**: a fill that lowers the relief (funnels, tubs, boats, bulwarks) |
 | Decks and plates | vector lines, planks 1.25 m wide | a **finish** worked out per pixel in `shipbake.frag`: planks, plates, linoleum, canvas |
 | Wear | none | marks of dirt, soot and rust drawn with the parts, hollows from the AO, scaled in the ship shader ("Wear") |
-| Height map | R8, a solid column under every pixel | RG8: the top, and the **underside** of what hangs clear (yards, tripod legs, rails, jibs, barrels) |
+| Height map | R8, a solid column under every pixel | RG8: the tallest solid, and the top of what **hangs clear** over it (yards, a mast's legs, struts and tops, derricks, jibs, a director's arms) |
 | Sampling | colour 8x MSAA, but its shader runs once a pixel; relief one sample a pixel | every layer baked at 2-3x and averaged down: a rail or a chamfer under a pixel wide survives, and a plank's seam (0.4 px at 10 px/m) doesn't shimmer |
 
-**The underside** is what makes masts, yards and rails throw thin shadows with light under them instead of walls. In
-`hullShadow`'s march a sample then blocks the ray only when the ray is between the two heights. That's one more compare
-a step. If the march ever costs too much: the bench keeps the tallest height of each 16 x 16 block and
+**What hangs** (built in R5) is what makes masts and yards throw thin shadows with light under them instead of walls. In
+`hullShadow`'s march a sample then blocks the ray only when the ray passes within half a metre under its top, and less the further
+the shadow falls (the sun's half degree). That's one more fetch a step. If the march ever costs too much: the bench keeps the tallest height of each 16 x 16 block and
 skips blocks the ray is already over, which made it several times faster.
 
-**Two heights, not three.** The bench keeps the solid's top under what hangs as well; RG8 forgets it, so a ray passing under
-a yard sees no deckhouse there. What hangs is thin, so the next step of the march finds the deckhouse beside it. If light
-does leak, a third channel is the fix. In the mips the top keeps the tallest and the underside must keep the **lowest**
-(`Mips.Half` takes the maximum of both today).
+**Two heights, not three.** The first plan kept the top and the underside and forgot the deck under a yard. Built, the first
+channel is the solid as it always was, so the damage, the drowning and a heeled hull read what they read before, and the
+underside is taken as a fixed thickness: everything that hangs is thin. In the mips the solid keeps the tallest and what hangs goes
+once it fills less than half a pixel (`Mips.Heights`), or a yard would grow to a pixel's width. Heights come in 0.25 m steps,
+which shows as teeth in the shadow of something that slopes gently, so derricks and jibs lie level.
 
 **Cost to check, not yet measured.** Bismarck's bake is 0.19 s (2026-12-23, DevRelease); at 3x every layer has nine times the
 pixels, and the normals and AO are made on the CPU. The load must not grow by much: measure in R2, and move the averaging, normals
@@ -285,8 +288,21 @@ The step as planned: the turret shapes with `fit` and the room cap, the looks' n
 torpedo tubes. The profile and the ship card keep their own drawing. *Done when* a test over every design finds no
 turret past its leeway or its room, and `navies.jpg` made from game captures still tells the navies apart.
 
-**R5. Upperworks.** Bulwarks, guardrails, funnels (four shapes, two caps), mast kinds, directors, searchlights, AA. The
+**R5. Upperworks.** Done 2026-12-23. The height map's second channel for what hangs clear ("What hangs"), and the march's test. Masts
+redrawn: a pole with a thinner topmast (1 m thick for 1.4), tapered yards, a tripod's sloping legs, a cage's crossed struts, a
+lattice's braced legs, tops you can see light under. Funnels stand in a skirt of casing with steam pipes up their sides, in all four
+shapes and both caps. Derricks and jibs with their lacing, guardrails round the decks (paint only: too thin for a shadow).
+AO and normals no longer see what hangs, so the deck under a yard isn't outlined. Bulwarks, directors, searchlights and AA tubs
+came with R2. *Measured:* no GPU time that shows (nine Dreadnoughts, medians 1.6-2.2 ms before and after); Jutland's art 16.7 s of
+thread time, as before; the height map's second byte is about 60 MB more there, by the sum of the layers. The step as planned: bulwarks, guardrails, funnels (four shapes, two caps), mast kinds, directors, searchlights, AA. The
 underside channel and the march go in here.
+
+**R5b. Shadows on and by the turrets.** Asked for by the user on R4's pictures (2026-12-23), to do right after R5: the shadows
+make the turrets look fully flat. A turret's shadow falls as one even dark shape beside a roof that is one even tone, and
+nothing on the turret itself shades anything: not its hoods and cupolas, not its own sloped sides away from the sun, not the turret
+or bridge above it. To look at: the turrets' self-shadow and the shadow of what stands on their roofs, turrets shading each
+other ("Seen on the way"), how dark and how sharp-edged the cast shadow is, the contrast between a plate in the sun and one away
+from it. *Done when* `r4-turrets.jpg` taken again reads as solid gun houses at a glance, and the user says so.
 
 **R6. Gear and boats.** All 17 clutter kinds, the seven boats, ground tackle, breakwaters.
 

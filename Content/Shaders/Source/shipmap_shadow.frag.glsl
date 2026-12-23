@@ -27,7 +27,7 @@ void main()
     shipClip = fragClip;
     vec2 px = fwidth(fragShip);
     vec2 at = shownAt(heightTex, fragHmap, fragShip, fragSea, max(px.x, px.y));
-    float hp = shadowHeight(heightTex, fragHmap, at, fragMarch.w);
+    float hp = surfaceHeight(heightTex, fragHmap, at, fragMarch.w);
     float shade = hullShadow(heightTex, fragHmap, at, hp, fragSun.xy, fragSun.z, fragMarch, fragSea);
     outColour = hazePremul(vec4(0.0, 0.0, 0.0, shade * fragSun.w * fragMode.y));   // the haze over it (docs/visuals/haze.md)
 }

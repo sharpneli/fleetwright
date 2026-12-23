@@ -25,7 +25,7 @@ public static class Png
         BinaryPrimitives.WriteInt32BigEndian(ihdr, im.Width);
         BinaryPrimitives.WriteInt32BigEndian(ihdr.AsSpan(4), im.Height);
         ihdr[8] = 8;
-        ihdr[9] = (byte)(im.Channels == 4 ? 6 : 0);
+        ihdr[9] = (byte)(im.Channels switch { 4 => 6, 2 => 4, _ => 0 });   // two channels: grey and alpha
         Chunk(fs, "IHDR", ihdr);
         int stride = im.Width * im.Channels;
         using var raw = new MemoryStream();
@@ -179,6 +179,27 @@ public static class Mips
         return o;
     }
 
+    /// <summary>A height map at half the size: the tallest solid of the four, so a coarser level never lowers a column; and what
+    /// hangs clear over it where at least two of them have it, so a yard goes with its colour rather than growing to a
+    /// pixel's width.</summary>
+    public static Image8 Heights(Image8 im)
+    {
+        if (im.Channels != 2)
+            throw new ArgumentException("a height map has two channels");
+        var o = Half(im, max: true);
+        int row = im.Width * 2;
+        for (int y = 0; y < o.Height; y++)
+            for (int x = 0; x < o.Width; x++)
+            {
+                int i = 2 * y * row + 4 * x + 1, n = 0;
+                foreach (int k in (ReadOnlySpan<int>)[i, i + 2, i + row, i + row + 2])
+                    n += im.Data[k] > 0 ? 1 : 0;
+                if (n < 2)
+                    o.Data[(y * o.Width + x) * 2 + 1] = 0;
+            }
+        return o;
+    }
+
     /// <summary>Half the size, every channel the mean of its four pixels.</summary>
     public static Image8 Mean(Image8 im)
     {
@@ -205,7 +226,7 @@ public static class Mips
         {
             var r = rects[k];
             if (k > 0)
-                level = Half(level, max);
+                level = max ? Heights(level) : Half(level, max);
             int x0 = (int)r[0], y0 = (int)r[1];
             if (level.Width != r[2] || level.Height != r[3])
                 throw new InvalidOperationException($"mip {k}: {level.Width}x{level.Height} vs rect [{string.Join(", ", r)}]");

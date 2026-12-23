@@ -19,7 +19,7 @@ public sealed class Parts
 
     public IEnumerable<Node> LowestFirst() => parts.Where(p => p.G.Items.Count > 0).OrderBy(p => p.Z).Select(p => p.G);   // stable
 
-    /// <summary>The tallest solid's top among some nodes, metres; what hangs clear isn't in the height map, and isn't here.</summary>
+    /// <summary>The tallest top among some nodes, metres, what hangs clear too: how far a shadow's march has to look.</summary>
     public static double Tallest(IEnumerable<Node> nodes) => nodes.Select(n =>
-        Math.Max(n.S.Relief is { Hangs: false } r ? r.TopM : 0, n is Group g ? Tallest(g.Items) : 0)).DefaultIfEmpty(0).Max();
+        Math.Max(n.S.Relief is { } r ? r.TopM : 0, n is Group g ? Tallest(g.Items) : 0)).DefaultIfEmpty(0).Max();
 }

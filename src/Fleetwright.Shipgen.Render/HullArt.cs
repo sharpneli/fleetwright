@@ -286,6 +286,7 @@ public static class HullArt
         var finish = FinishOf(wood ? sh.WoodFinish : sh.SteelFinish, wood ? Finish.Planks : Finish.Plates);
         // a deck: a steel waterway round it at the hull's edge, a margin plank, then what it is laid with
         var deckD = Painter.HullPath(hull, inset: inset);
+        bool guard = v.FlightDeck == null && Clutter.Kit(sh.Clutter) is { } ck && (sh.RoofRails ?? ck.RoofRails);
         void Deck(List<Node> o, PathData edge, PathData d, PathData margin, double z)
         {
             string way = Looks.AdjustColour(Rgb.Plain(P.C("hull")), new Looks.Adjust(Tint: (Rgb.Plain(P.Level(1)), 0.35)));
@@ -295,6 +296,8 @@ public static class HullArt
             Add(o, P.Dazzled(d, DeckDazzle));
             o.Add(new PathNode(margin).Fill(deckCol).Finish(finish));
             Add(o, P.Dazzled(margin, DeckDazzle, finish));
+            if (guard)
+                P.Rail(o, edge, 2.2);
         }
         const double margin = 0.35;
         Deck(low, Painter.HullPath(hull, inset: 0.14), deckD, Painter.HullPath(hull, inset: inset + margin), deckM);
@@ -458,11 +461,11 @@ public static class HullArt
 
         // --- tall stuff ----------------------------------------------------------
         foreach (var fn in v.Funnels)
-            P.Funnel(parts.At(deckM + fn.Top), fn, deckM + fn.Top);
+            P.Funnel(parts, fn, deckM + fn.Top, v.FloorAt(fn.X + fn.L / 2 + 0.6, fn.Y));
         foreach (var fn in v.Funnels)   // soot aft of each, over whatever stands there
             parts.At(deckM + fn.Top - 0.5).Add(new RectNode(fn.X - fn.L / 2 - 40, fn.Y - 9, 42, 18).Fill("#000").Soot(fn.X - 0.3 * fn.L, fn.Y, 14, 0.9 * fn.W));
         foreach (var m in v.Masts)
-            P.Mast(parts, m, deckM);
+            P.Mast(parts, m, deckM, v.FloorAt);
         foreach (var c in spec.Cranes ?? [])
             P.Crane(parts.At(deckM + c.Top), c, deckM + c.Top);
 

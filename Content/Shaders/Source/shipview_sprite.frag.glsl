@@ -38,7 +38,7 @@ void main()
         // a turret's shadow: the quad is a box down-light of it; the mip by the turret's own uv
         vec2 own = turretUv(fragShip, frame);
         vec2 gx = dFdx(own), gy = dFdy(own);
-        float h = shadowHeight(heightTex, hmap, fragShip, march.w);
+        float h = surfaceHeight(heightTex, hmap, fragShip, march.w);
         if (h >= p.w)
             discard;
         vec2 tuv = turretShadowUv(fragShip, h, p.w, shadow.xy, shadow.z, frame);

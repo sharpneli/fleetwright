@@ -256,6 +256,9 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
 - 2026-12-23, guns by navy (docs/visuals/sprite-rework.md R4), on purpose: armoured turrets in 18 shapes (`TurretShape`), stepped
   barrels, the other mounts redrawn; Pola's, Ferrol's, Tersane's and Weihaiwei's hulls from 1920 without rams. 319 cases' SVGs, one
   sprite.json (`impetuoso`, a larger turret canvas). The profile is as it was.
+- 2026-12-23, upperworks (docs/visuals/sprite-rework.md R5), on purpose: masts, funnels' skirts and pipes, derricks, guardrails; what
+  hangs clear marked so in `data-relief`. Every case's hull SVG (328); every sprite.json (73: the height map's note, now two
+  channels).
 
 ## Layout
 

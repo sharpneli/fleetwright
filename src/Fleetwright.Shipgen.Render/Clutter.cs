@@ -811,9 +811,7 @@ public static class Clutter
         }
         if (rails && Geometry.PolygonArea(pts) >= 12.0)
         {
-            var rl = Painter.Poly(InsetPolygon(pts, 0.2));   // its wires, and the stanchions, which stand clear
-            o.Add(new PathNode(rl).Fill("none").Stroke(P.C("mast"), 0.05).StrokeOp(0.5));
-            o.Add(new PathNode(rl).Fill("none").Stroke(Painter.Shade(P.C("mast"), 1.4), 0.12).Dash(0.12, 1.5).Profile(Relief.Plateau(floor + 1) with { Hangs = true }));
+            P.Rail(o, Painter.Poly(InsetPolygon(pts, 0.2)), 1.5);
         }
     }
 }

@@ -76,12 +76,16 @@ public class BakeTests
         sc.Root.Items.Add(new RectNode(0, 5, 4, 2).Fill("#808080").Profile(Relief.Cylinder(0, 6, 1, 6, 1, 4)));
         using var gpu = new GpuBaker();
         var h = gpu.Bake(sc, Materials.None).Height;
-        double H(double x, double y) => h.Data[(int)(y * Px) * h.Width + (int)(x * Px)] * HeightMap.HeightStepM;
+        double At(double x, double y, int k) => h.Data[((int)(y * Px) * h.Width + (int)(x * Px)) * h.Channels + k] * HeightMap.HeightStepM;
+        double H(double x, double y) => At(x, y, 0);
         Assert.Equal(3, H(1.5, 1.5));   // under the paint
         Assert.Equal(0, H(5.5, 1.5));   // paint alone has none
         Assert.Equal(6, H(5.5, 5.5));
         Assert.Equal(2, H(6.5, 6.5));
         Assert.Equal(3, H(1.5, 2.25));  // under what hangs
+        Assert.Equal(20, At(1.5, 2.25, 1));   // and its own top, apart
+        Assert.Equal(20, At(3.5, 2.25, 1));   // over nothing too
+        Assert.Equal(0, At(1.5, 1.5, 1));
         Assert.Equal(4, H(2, 6.02));    // on the barrel's axis
         Assert.Equal(3 + Math.Sqrt(1 - 0.6 * 0.6), H(2, 6.62), tolerance: 0.15);
     }
@@ -144,6 +148,34 @@ public class BakeTests
         var back = Png.Load(path);
         File.Delete(path);
         Assert.Equal(im.Data, back.Data);
+    }
+
+    /// <summary>What hangs clear shuts no light from the deck under it (the shadows' march does that), nor walls it round.</summary>
+    [Fact]
+    public void What_hangs_leaves_the_deck_under_it_alone()
+    {
+        var sc = new Scene(0, 0, 12, 12, Px);
+        sc.Root.Items.Add(new RectNode(0, 0, 12, 12).Fill("#808080").Plateau(5));
+        sc.Root.Items.Add(new RectNode(5.8, 0, 0.4, 12).Fill("#808080").Plateau(25).Hang());
+        using var gpu = new GpuBaker();
+        var n = gpu.Bake(sc, Materials.None).Normal;
+        foreach (double x in new[] { 5.55, 6.45, 3.0 })
+        {
+            int i = ((int)(6 * Px) * n.Width + (int)(x * Px)) * 4;
+            Assert.True(n.Data[i + 2] > 250 && n.Data[i + 3] > 250, $"at {x}: up {n.Data[i + 2]}, open {n.Data[i + 3]}");
+        }
+    }
+
+    /// <summary>A coarser level keeps the tallest solid, and what hangs only while it fills half a pixel.</summary>
+    [Fact]
+    public void Coarser_heights_drop_what_hangs_as_it_thins()
+    {
+        var im = new Image8(4, 2, 2);
+        im.Data[0] = 40;                            // a solid in one of the first four
+        (im.Data[1], im.Data[9]) = (200, 180);      // a yard down the first two rows' first column
+        im.Data[5] = 200;                           // a speck in the second four
+        var half = Mips.Heights(im);
+        Assert.Equal(new byte[] { 40, 200, 0, 0 }, half.Data);
     }
 
     /// <summary>The height map's mips take the max, so a coarser level never lowers a column.</summary>

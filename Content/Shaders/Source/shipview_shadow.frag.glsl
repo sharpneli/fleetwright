@@ -20,6 +20,6 @@ layout(location = 0) out vec4 outColour;
 
 void main()
 {
-    float hp = shadowHeight(heightTex, hmap, fragShip, march.w);
+    float hp = surfaceHeight(heightTex, hmap, fragShip, march.w);
     outColour = vec4(0.0, 0.0, 0.0, hullShadow(heightTex, hmap, fragShip, hp, sun.xy, sun.z, march) * sun.w);
 }

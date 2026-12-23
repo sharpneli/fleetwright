@@ -33,7 +33,8 @@ units where looks say otherwise.
 
 - The bake (`Fleetwright.Shipgen.Render`) draws display lists (`Scene`, from `HullArt`, `TurretArt`, `Clutter`,
   `Painter`), lowered to triangles (`Lower`) and stencil-then-covered in **flat colours** (`GpuBaker`,
-  `shipbake.frag`). Per class: the hull RGBA, each turret type's RGBA, and the hull's height map (R8, 0.25 m a step),
+  `shipbake.frag`). Per class: the hull RGBA, each turret type's RGBA, and the hull's height map (0.25 m a step; since
+  sprite-rework.md R5 two channels, the solids and what hangs clear over them),
   mipmapped (`SpriteImages.Chain`), uploaded by `ShipArtLibrary`.
 - **The lighting was painted in** (until L3). `Painter.Shade` faked it: the lighter 1.12 inset on turret roofs, the highlight
   stroke along each barrel's port side, darker sloped face plates, the dark ink outlines (`Painter.Ln`). A turret

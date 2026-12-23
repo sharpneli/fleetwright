@@ -41,7 +41,7 @@ public sealed class DesignResult
 }
 
 /// <summary>A sprite's baked layers as mip chains: colour premultiplied (so filtering doesn't bleed the transparent
-/// border's black in), the height map reduced by max, the normal + AO layers averaged by coverage
+/// border's black in), the height map reduced by its own rule (<see cref="Mips.Heights"/>), the normal + AO layers averaged by coverage
 /// (<see cref="ReliefMaps.Chain"/>), the material layers (roughness, metallic, and where dirt and rust show) premultiplied by
 /// the colour's coverage, which they share: the shader divides by the colour's alpha.</summary>
 public sealed class SpriteImages
@@ -89,7 +89,7 @@ public sealed class SpriteImages
     {
         var chain = new List<Image8> { level0 };
         while (chain.Count <= levels && chain[^1].Width % 2 == 0 && chain[^1].Height % 2 == 0)
-            chain.Add(Mips.Half(chain[^1], max: height));
+            chain.Add(height ? Mips.Heights(chain[^1]) : Mips.Half(chain[^1], max: false));
         if (!height)
             foreach (var l in chain)
             {

@@ -94,8 +94,8 @@ public enum Finish : byte
 /// searchlights, boats, a drum turret's roof.</item>
 /// <item>Slope: a plane, TopM at (X0, Y0) and rising X1 metres a metre along x, Y1 along y: face plates.</item>
 /// </list>
-/// The hull drawing's profiles are the ship's height map too (<see cref="HeightMap"/>), all but those that hang clear of
-/// what is under them (Hangs: a yard), which would cast the shadow of a wall.</summary>
+/// The hull drawing's profiles are the ship's height map too (<see cref="HeightMap"/>): solids, columns up from the sea, and
+/// what hangs clear of what is under it (Hangs: a yard, a mast's legs) in a channel of its own, with light under it.</summary>
 public readonly record struct Relief(ReliefKind Kind, double TopM, double X0 = 0, double Y0 = 0, double X1 = 0,
     double Y1 = 0, double R = 0, double R2 = 0, double H = 0)
 {
@@ -270,6 +270,8 @@ public static class NodeStyle
     public static T Plateau<T>(this T n, double topM) where T : Node { n.S.Relief = Relief.Plateau(topM); return n; }
     /// <summary>Any relief profile (<see cref="Relief"/>).</summary>
     public static T Profile<T>(this T n, Relief r) where T : Node { n.S.Relief = r; return n; }
+    /// <summary>The profile it has, hanging clear of what is under it.</summary>
+    public static T Hang<T>(this T n, bool hangs = true) where T : Node { n.S.Relief = n.S.Relief!.Value with { Hangs = hangs }; return n; }
     /// <summary>A chamfer round the fill's outline, w metres wide, dropping drop, on the profile it has.</summary>
     public static T Bevel<T>(this T n, double w, double drop) where T : Node
     {
