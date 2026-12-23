@@ -309,8 +309,33 @@ the shadow of the nearest whose guns stand over its roof (`ShipArt.CastersOf`), 
 `r5b-over.jpg`, off and on. Only one other, and only a higher one: two on a level don't shade each other. *Still open:* the CLI's
 `Preview` sheet still slides silhouettes.
 
-**R6. Gear and boats.** To be replanned with the user first (2026-12-23): the whole clutter system needs a rework, not only its
-drawing. As first planned: all 17 clutter kinds, the seven boats, ground tackle, breakwaters.
+**R6. Deck gear.** Replanned with the user 2026-12-23: the old clutter (`Clutter.cs`) goes whole, placement and drawings, since it
+reads as bad random numbers: even spacing, mirrored dots, everything one size. Mockups, real bakes from a prototype on the
+local branch `deck-gear` (`GearPlan`, `GearArt`): `img/r6-before-after.jpg` (Iron Duke, Kongo, Iowa), `img/r6-close.jpg`.
+
+Rules:
+- **Drawing only.** No weight, no hitbox, nothing in the design or the damage (user). It keeps off the ship's own parts.
+- **Everything is there for a reason**, placed by what it serves, the biggest first: cowls or intakes round each funnel;
+  skylights over the real engine rooms; the big boats side by side within reach of a derrick or a pair of cranes; sea boats at
+  davits; ready-use lockers behind each light gun; nets, scuttles, bitts, booms and the degaussing cable along the deck's
+  edge; capstan, anchor, reels and the ways below at the ends; lockers and hoses against the walls.
+- **Three sizes.** Boats of 9-15 m and light deckhouses of 4-8 m, then skylights, winches and floats, then vents and lockers.
+- **Free ground is known**: a 0.4 m grid of every surface, its height, what stands on it, and how low a gun trains over it.
+  A group takes the free spot that costs least by its own rule. Chance only varies the rule's wishes, seeded by the design.
+- **Era and navy choose.** Eras: cowls, nets and coal, wooden boats (to 1920); mushroom vents (treaty); trunks, floats,
+  lockers, cable, motor boats (WWII); raft canisters (after). Navies: derrick or cranes so far.
+- **Great War ships are busy amidships, later ones cleaner** (user: a fair start).
+
+Steps:
+- **R6a. In place of the old clutter**: the prototype finished, `Clutter.cs` removed, eras and navies as tables in looks.jsonc,
+  goldens rewritten, the time measured. To mend: Bismarck's cranes come out as stubs among her guns. *Done when* a test over
+  every design finds no gear over another piece, a part of the ship, the deck's edge or in a gun's way, and the art takes no
+  longer to make than it does now.
+- **R6b. Navies**: boat outfits and colours, vents, how boats are hoisted, house shapes.
+- **R6c. The others**: merchants (the prototype gives a tanker a warship's boats and floats), the smallest craft, carriers'
+  edges. The layout's own pair of boats (`Dressing.Boats`) is no longer drawn from above, but still takes room there and
+  shows on the card's profile: the profile should take the same boats.
+- **Later**: a say in the designer (how much, which boats), once the defaults look right (user).
 
 **R7. The rest of the fleet.** Flight decks and their markings, merchants and their hatches, awnings, recognition
 stripes, hull numbers, tumblehome sides. None of these is in the mockups. Then the scorches, shell holes and torn ends
