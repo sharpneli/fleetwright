@@ -25,7 +25,8 @@ public enum TorpedoWhy : byte
 /// will by default, hold fire, or engage a contact) and is the only one who puts its batteries on a target
 /// (<see cref="GunnerySystem.Engage"/>, <see cref="GunnerySystem.Cease"/>), as he's the only one who orders its helm.
 /// <list type="bullet">
-/// <item><b>Fire at will:</b> at each think, for every ship off rails that's in an encounter or has a battery
+/// <item><b>Fire at will:</b> every <see cref="SimSettings.FireThinkS"/>, and at once when something's new (docs/battle/captains-layout.md
+/// CL6; between, each battery holds to its target), for every ship off rails that's in an encounter or has a battery
 /// engaged, each battery picks from its navy's contacts in sight within its reach (<see cref="SimSettings.FireReachShare"/>
 /// of the range table's): one it can fire on now first (she bears, within its guns' reach), then one it can train on,
 /// then the nearest, by the range she'll be at
@@ -108,6 +109,7 @@ public sealed partial class CaptainLayer
             _ => FireOrder.AtWill,
         };
         (cap.FireTarget, cap.FireFrom) = (cap.Fire == FireOrder.Engage ? (int)c.A : 0, from);
+        cap.WeighedMs = 0;   // a new order: every target weighed afresh
         if (cap.Fire == FireOrder.Hold && ctx.Ships.SlotOf(e) is int slot and >= 0 && ctx.Ships.Combat.Engaged(slot) > 0)
             ctx.Issue(GunnerySystem.Cease(e));
     }
@@ -373,6 +375,17 @@ public sealed partial class CaptainLayer
             heldTargets = new int[ownTargets.Length];
         for (int b = 0; b < cls.Batteries.Length; b++)
             heldTargets[b] = ownTargets[b] = ctx.Ships.Combat.Target(slot, b);
+        // every target weighed again now and then; between, each battery holds to its own unless something's new (CL6)
+        int inView = 0;
+        if (pic != null)
+            foreach (int i in seen.Aimable(ctx.World, own.Side, own.Position, reach[^1]))
+                inView += 1 + (int)pic[i].Level + (pic[i].Foe ? 1 : 0);
+        bool weigh = inView > cap.WeighedSeen || ctx.NowMs - cap.WeighedMs >= ctx.Settings.FireThinkS * 1000;
+        cap.WeighedSeen = inView;
+        double fireM = NearestFireM(ctx.Ships, slot, out int under);
+        bool opened = under != 0 && under != cap.WeighedUnder;
+        // a battery that found nobody worth firing on looks again after a while, or when something's new; nobody in view, nobody to find
+        bool look = inView > 0 && (weigh || opened || ctx.NowMs - cap.LookedMs >= ctx.Settings.FireLookS * 1000);
         for (int b = 0; b < cls.Batteries.Length; b++)
         {
             int current = ownTargets[b];
@@ -381,7 +394,7 @@ public sealed partial class CaptainLayer
             {
                 FireOrder.Hold => 0,
                 FireOrder.Engage when cls.Batteries[b].Chief => cap.Holding && cap.FireFrom != 0 ? 0 : cap.FireTarget,
-                _ => cap.Holding ? 0 : Pick(ctx, pic, own, slot, cls, b, reach[b], reach[^1], current),
+                _ => cap.Holding || current == 0 && !look ? 0 : Pick(ctx, pic, own, slot, cls, b, reach[b], reach[^1], current, weigh ? 0 : opened ? fireM : double.PositiveInfinity),
             };
             Shells(ctx, ref cap, own, slot, b, want, pic);
             if (want == current)
@@ -391,6 +404,12 @@ public sealed partial class CaptainLayer
             ctx.Issue(want == 0 ? GunnerySystem.Cease(own.Entity, b) : GunnerySystem.Engage(own.Entity, b, want));
             ownTargets[b] = want;   // a line's next ships see it once it's given: they think on later ticks (W12)
         }
+        if (weigh)
+            cap.WeighedMs = ctx.NowMs;
+        if (look)
+            cap.LookedMs = ctx.NowMs;
+        if (weigh || opened)
+            cap.WeighedUnder = under;
         Torpedoes(ctx, ref cap, own, slot, pic);
         if (pic != null)
             Challenge(ctx, cap, own, pic, reach[^1]);
@@ -402,13 +421,23 @@ public sealed partial class CaptainLayer
     /// holding his fire, nor darkened in the dark (Q9: no lamp).</summary>
     void Challenge(in AiContext ctx, in Captain cap, ShipState own, Picture pic, double widest)
     {
-        if (cap.Fire == FireOrder.Hold || candDark || ctx.World.Challenges.ChallengeOf(own.Entity).Target != 0)
+        if (cap.Fire == FireOrder.Hold || candDark || UnknownsOf(own) != Unknowns.Challenge || ctx.World.Challenges.ChallengeOf(own.Entity).Target != 0)
             return;
-        if (candCount < 0)
-            Candidates(ctx, pic, own, widest);
-        if (candUnknown != 0 && UnknownsOf(own) == Unknowns.Challenge && candUnknownM <= doctrine.Of(own.Entity, own.Side, DoctrineField.ChallengeM) &&
-            !ctx.World.Challenges.Asking(own.Side, candUnknown))
-            ctx.Issue(ChallengeSystem.Challenge(own.Entity, candUnknown));
+        // the nearest in sight he can't tell for a foe or a friend; a known foe costs a glance (CL6)
+        int unknown = 0;
+        double nearest = double.MaxValue;
+        foreach (int i in seen.Aimable(ctx.World, own.Side, own.Position, widest))
+        {
+            if (pic[i].Foe || !pic[i].InSight)
+                continue;
+            var q = seen.Position(own.Side, i);
+            double d = (q - own.Position).LengthSquared;
+            if (d < nearest && !pic[i].TakenForFriend(ctx.NowMs, ctx.Settings) && !Opens(ctx, own, pic[i], q))
+                (unknown, nearest) = (pic[i].Entity, d);
+        }
+        if (unknown != 0 && Math.Sqrt(nearest) <= doctrine.Of(own.Entity, own.Side, DoctrineField.ChallengeM) &&
+            !ctx.World.Challenges.Asking(own.Side, unknown))
+            ctx.Issue(ChallengeSystem.Challenge(own.Entity, unknown));
     }
 
     /// <summary>His answers to the challenges made at him (docs/battle/night.md Q6), each once his navy has seen its
@@ -631,8 +660,12 @@ public sealed partial class CaptainLayer
     bool UnderFire(int slot) => underFireKnown && slot < onChief.Length && onChief[slot] + onOther[slot] > 0;
 
     /// <summary>How near the nearest battery on her is, m (0: none), as of this think.</summary>
-    double NearestFireM(ShipStore store, int slot)
+    double NearestFireM(ShipStore store, int slot) => NearestFireM(store, slot, out _);
+
+    /// <summary>The same, and whose (an entity, 0: none).</summary>
+    double NearestFireM(ShipStore store, int slot, out int whose)
     {
+        whose = 0;
         if (!UnderFire(slot))
             return 0;
         double least = double.MaxValue;
@@ -640,7 +673,11 @@ public sealed partial class CaptainLayer
         var at = store[slot].Position;
         foreach (int s in ShootersOn(slot))
             if (s != last)
-                least = Math.Min(least, Earth.Distance(store[last = s].Position, at));
+            {
+                double m = Earth.Distance(store[last = s].Position, at);
+                if (m < least)
+                    (least, whose) = (m, store[s].Entity);
+            }
         return least;
     }
 
@@ -1057,7 +1094,11 @@ public sealed partial class CaptainLayer
     /// track: the user, 2026-10-27, a casemate side kept on a ship it couldn't reach) or by much in range to come, her
     /// size and the fire on her; else the best in sight; 0 for none. Any battery takes none under doctrine's
     /// <see cref="DoctrineField.HitFloor"/> and <see cref="DoctrineField.RoundFloor"/> (<see cref="WorthOn"/>).</summary>
-    int Pick(in AiContext ctx, Picture? pic, ShipState own, int slot, ShipClass cls, int b, double reach, double widest, int current)
+    /// <param name="ctx">His think.</param>
+    /// <param name="newFireM">Every target is weighed when the one held is further off than this, m (0: always; the range of
+    /// one that has just opened on him; infinite: she's held while she can be).</param>
+    int Pick(in AiContext ctx, Picture? pic, ShipState own, int slot, ShipClass cls, int b, double reach, double widest, int current,
+        double newFireM)
     {
         if (pic == null)
             return 0;
@@ -1065,6 +1106,11 @@ public sealed partial class CaptainLayer
         long now = ctx.NowMs;
         bool secondary = !cls.Batteries[b].Chief;
         var p = own.Position;
+        double guns = reach / s.FireReachShare;   // the guns' own reach: past it she's tracked, not fired on
+        // a ship seen done for: any other target first; with a side ceasing on wrecks, none at all (crew.md N5b)
+        double cease = (WreckFire)(int)doctrine.Of(own.Entity, own.Side, DoctrineField.Wrecks) == WreckFire.Cease ? s.DoneForCease : double.PositiveInfinity;
+        if (current != 0 && newFireM > 0 && Holds(ctx, pic, own, cls, b, current, guns, cease, newFireM))
+            return current;
         if (candCount < 0)
             Candidates(ctx, pic, own, widest);
         var cands = M.Cands.AsSpan(0, candCount);
@@ -1073,13 +1119,9 @@ public sealed partial class CaptainLayer
         // fighting to win, the chief guns are for his heavy ships (docs/battle/balance.md BL5g): a boat not closing to attack
         // is left to the secondaries
         bool heavy = !secondary && (Targets)(int)doctrine.Of(own.Entity, own.Side, DoctrineField.Targets) == Targets.Fight;
-        double guns = reach / s.FireReachShare;   // the guns' own reach: past it she's tracked, not fired on
         // what a round is worth is the gun's and the target's, not the battery's rank (BL1s): main and secondary alike
         double floor = doctrine.Of(own.Entity, own.Side, DoctrineField.RoundFloor), hitFloor = doctrine.Of(own.Entity, own.Side, DoctrineField.HitFloor);
         var gun = floor > 0 || hitFloor > 0 ? GunOf(ctx, slot, b) : null;
-        // a ship seen done for: any other target first; with a side ceasing on wrecks, none at all (crew.md N5b)
-        double cease = (WreckFire)(int)doctrine.Of(own.Entity, own.Side, DoctrineField.Wrecks) == WreckFire.Cease ? s.DoneForCease : double.PositiveInfinity;
-
         int ci = current != 0 ? pic.IndexOf(current) : -1;
         bool keep = ci >= 0 && !pic[ci].Out && now - pic[ci].SeenMs <= s.FireLostMs && Opens(ctx, own, pic[ci], pic[ci].Position);
         pickWhy = ShiftWhy.Lost;
@@ -1143,6 +1185,24 @@ public sealed partial class CaptainLayer
         double left = ctx.Ships.Combat.FiresForEffect(slot, b) ? 0
             : Math.Max(RangingS(ctx, slot, b, curRange) - (now - ctx.Ships.Combat.Ranging(slot, b).StartMs) / 1000.0, 0);
         return bestBy * (h - Math.Min(left, h)) < curBy * (h - fresh) ? best : current;
+    }
+
+    /// <summary>Whether a battery holds to its target between his weighings (docs/battle/captains-layout.md CL6): what he sees at
+    /// a glance is as it was. She's in his navy's picture, one he'd open on, not done for past his firing; the battery can
+    /// fire on her now (one that can't has nothing to lose by looking round), no friend in the way; and nobody nearer than
+    /// her has just opened on him.</summary>
+    bool Holds(in AiContext ctx, Picture pic, ShipState own, ShipClass cls, int b, int current, double guns, double cease,
+        double newFireM)
+    {
+        var s = ctx.Settings;
+        long now = ctx.NowMs;
+        if (pic.IndexOf(current) is not (>= 0 and var ci) || pic[ci].Out || now - pic[ci].SeenMs > s.FireLostMs || pic[ci].DoneFor(now, s) >= cease ||
+            !Opens(ctx, own, pic[ci], pic[ci].Position))
+            return false;
+        var q = pic.EstimateAt(ci, now, s).Position;
+        var p = own.Position;
+        double range = (q - p).Length;
+        return range <= newFireM && range <= guns && Bears(cls, b, Earth.Bearing(p, q) - own.HeadingDeg) && !lines.GunsFoul(ctx, own, q);
     }
 
     /// <summary>The time his battery would take to range a target at a range, s (docs/battle/balance.md BL1ae): its track's
@@ -1341,8 +1401,6 @@ public sealed partial class CaptainLayer
             mind.Cands = new Candidate[Math.Max(near.Length, mind.Cands.Length * 2)];
         var cands = mind.Cands;
         int found = 0, slot = own.Slot;
-        candUnknown = 0;
-        double unknownD = double.MaxValue;
         for (int pass = 0; pass < 2 && (pass == 0 || found == 0); pass++)
         foreach (int i in near)
         {
@@ -1351,14 +1409,7 @@ public sealed partial class CaptainLayer
             var q = seen.Position(own.Side, i);
             int e = pic[i].Entity;
             if (!Opens(ctx, own, pic[i], q))
-            {
-                if (pass > 0)
-                    continue;
-                double d = (q - p).LengthSquared;
-                if (!pic[i].TakenForFriend(ctx.NowMs, ctx.Settings) && d < unknownD)
-                    (candUnknown, unknownD, candUnknownM) = (e, d, Math.Sqrt(d));
                 continue;   // not known for a foe: held (docs/battle/night.md Q6)
-            }
             var v = seen.Velocity(own.Side, i);
             double lead = Lead(own, q, v, ctx.Settings);
             cands[found++] = new Candidate
@@ -1466,7 +1517,7 @@ public sealed partial class CaptainLayer
         var m = call.Result;
         if (cap.DistanceM <= 0 && call.Any && m.BandA > 0)
             band = m.BandA;   // where his unit does best against them (Matchup.Judge), doctrine's where it hardly matters
-        cap.FightBandM = band;
+        Rest(cap).FightBandM = band;
         double c = call.Any ? m.Confidence : double.PositiveInfinity;
         bool away = call.Away && !rearguard && !HoldsReach(own.Entity, own.Side);   // her side's reach held: she covers, she doesn't run
         double fallBack = !away ? double.NaN : call.FallBack != 0 && ctx.Ships.SlotOf(call.FallBack) is int fs and >= 0 ? Earth.Bearing(own.Position, ctx.Ships[fs].Position) : double.NaN;
@@ -1718,7 +1769,7 @@ public sealed partial class CaptainLayer
             if (cap.Reason == cap.HeldFor)
                 cap.Reason = CaptainReason.None;
             if (cap.Order is CaptainOrder.Course or CaptainOrder.None)
-                ctx.Helm.Course(own.Entity, cap.HeldBackDeg);
+                ctx.Helm.Course(own.Entity, Rest(cap).HeldBackDeg);
             else if (cap.Order == CaptainOrder.Route)
                 ctx.Helm.ResumeRoute(own.Entity);   // the comb's course took the helm off it for the moment
         }
@@ -1736,7 +1787,7 @@ public sealed partial class CaptainLayer
         }
         cap.Tracks = 0;
         if (cap.HeldUntilMs == 0)
-            cap.HeldBackDeg = own.CourseOrderDeg;
+            Rest(cap).HeldBackDeg = own.CourseOrderDeg;
         if (cap.Reason == CaptainReason.Lit)
             cap.Reason = CaptainReason.None;   // a torpedo before a light
         (cap.HeldDeg, cap.HeldUntilMs, cap.HeldFor) = (comb, now + (long)((past + ctx.Settings.TorpedoCombAfterS) * 1000), CaptainReason.Combing);

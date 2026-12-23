@@ -223,7 +223,7 @@ public sealed partial class CaptainLayer
             return;
         double away = ((fromDeg + 180) % 360 + 360) % 360;
         if (cap.HeldUntilMs == 0)
-            cap.HeldBackDeg = own.CourseOrderDeg;
+            Rest(cap).HeldBackDeg = own.CourseOrderDeg;
         (cap.HeldDeg, cap.HeldUntilMs, cap.HeldFor) = (away, now + (long)(s.LitTurnAwayS * 1000), CaptainReason.Lit);
         if (cap.Reason == CaptainReason.None)
             cap.Reason = CaptainReason.Lit;

@@ -25,8 +25,6 @@ public sealed partial class CaptainLayer
         public int CandCount;
         public double CandFinish;
         public bool CandWanted;
-        public int CandUnknown;
-        public double CandUnknownM;
         public double[] Reaches = new double[16];
         public int[] OwnTargets = new int[8], HeldTargets = new int[8];
         public readonly MatchupSide ShellTarget = new(), ThreatFrom = new(), ThreatTo = new();
@@ -61,12 +59,9 @@ public sealed partial class CaptainLayer
     }
 
     ref int candCount => ref M.CandCount;
-    // how a ship done fighting counts as a target by her doctrine, as of this think; the nearest unknown in reach she won't fire on
-    // (an entity, 0: none), found with her candidates, for a challenge (docs/battle/night.md Q6)
+    // how a ship done fighting counts as a target by her doctrine, as of this think
     ref double candFinish => ref M.CandFinish;
     ref bool candWanted => ref M.CandWanted;   // whether his side's aim wants any sunk first (AimBook.Wants), as of this think
-    ref int candUnknown => ref M.CandUnknown;
-    ref double candUnknownM => ref M.CandUnknownM;
     ref double[] reaches => ref M.Reaches;
     ref int[] ownTargets => ref M.OwnTargets;   // his batteries' targets as his orders leave them
     ref int[] heldTargets => ref M.HeldTargets;   // and as the world has them
@@ -290,7 +285,7 @@ public sealed partial class CaptainLayer
         // the scratch his methods hand each other, his own from the start (before the workers a ship's think read the
         // doctrine the last ship's guns had left in it, until her own guns' think set hers)
         candFinish = FinishOf(doctrine, own);
-        (candWanted, candDark, candCount, candUnknown) = (Book?.Wants(own.Side) == true, false, -1, 0);
+        (candWanted, candDark, candCount) = (Book?.Wants(own.Side) == true, false, -1);
         int i = Find(own.Entity);
         if (i >= 0)
             Behave(ctx, ref captains[i], own, slot);

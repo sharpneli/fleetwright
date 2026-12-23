@@ -1062,6 +1062,16 @@ public sealed record SimSettings
     public double FireKeepShare { get; init; } = 1.25;
     public long FireLostMs { get; init; } = 30_000;
 
+    /// <summary>How long a captain holds to his batteries' targets before he weighs every target again, s [EST]: as a
+    /// person would (docs/battle/captains-layout.md CL6). Sooner when something's new: another
+    /// contact in reach, one better made out or known for a foe, a ship nearer than his target opening on him; and for a battery whose target
+    /// is gone, fouled, out of reach or off its arcs. 0: every think.</summary>
+    public double FireThinkS { get; init; } = 30;
+
+    /// <summary>How often he looks again for a battery that found nobody worth firing on, s [EST]; sooner when something's new,
+    /// as above.</summary>
+    public double FireLookS { get; init; } = 5;
+
     /// <summary>A shift of target costs the ranging (docs/battle/balance.md BL1ae): the captain weighs each target's fire
     /// over this horizon, s, the new one's less the time to range her [EST: ten minutes, in which the ranges change enough
     /// to choose again]; the time to range her is the battery's own record (its track's settling, its cycles ranging), and

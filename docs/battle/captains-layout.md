@@ -1,10 +1,10 @@
 # The captains: fewer reads
 
-Proposed 2026-12-23, after the cache counters (docs/profiling.md "Cache misses") put the captains first among the sim thread's
+Done 2026-12-23, after the cache counters (docs/profiling.md "Cache misses") put the captains first among the sim thread's
 L2 misses. Follows docs/battle/storage.md: ids and rows, a ship's turn a few big reads, no passes over every ship to look for
-the few with something to do. The steps' table says what's built.
+the few with something to do. All of it is built.
 
-## What a think does today
+## What a think did
 
 Measured on the Jutland (250 ships), its first 269 game minutes, by day: counted in a scratch copy, times from the samples.
 The captains' own methods are 11.5% of our code's cycles and 20% of its L2 misses. Twenty ticks a game second, each captain
@@ -50,12 +50,31 @@ thinking once a second.
 CL1 to CL3 come first: most of the gain, least change. After each: the tests, the three battles, the counters again after CL3 and
 CL5.
 
-**What to expect:** some 3-5% off a Jutland [a guess from the shares above], more with more ships, as the passes grow with all
-of them and the thinks don't share it.
+**What it gave:** the Jutland 343 to 328 s beside the old one, the same battle bit for bit; the captains 89.0 to 71.5 µs a tick,
+the preparation 11.0 to 0.5.
 
-## Open: how often a captain weighs his targets
+## CL6 How often a captain weighs his targets - done 2026-12-23
 
-He weighs every target for every battery once a second. The user's rule (2026-12-23: an AI decides no faster than a person in that
-seat would) says a gunnery officer keeps his target until something's new: she's sunk, gone, out of reach or fouled, a nearer
-one opens on him, or some tens of seconds have passed. Gathering, ranking and picking targets is about 40% of the captains' own
-time, so this would save more than all the steps above. It changes battles: a step of its own, after them, with a light panel.
+The user (2026-12-23): "After all the decision makers are humans and not autonomous computers." Every target was weighed for
+every battery once a second. Now **a battery holds to its target**, and each second its captain looks only at what he'd see
+at a glance: she's still in his navy's picture and one to fire on, the battery can fire on her now, no friend in the way
+(`CaptainLayer.Holds`). He weighs them all again (`Pick`, as before)
+
+- every `FireThinkS` (30 s [EST]),
+- when something's new: another contact in reach, one better made out or known for a foe (a challenge unanswered), or a
+  ship nearer than his target opening on him,
+- at a new fire order,
+- for a battery that can't fire on the one it has: it has nothing to lose by looking round.
+
+A battery that found nobody worth firing on looks again every `FireLookS` (5 s [EST]) or when something's new, and with nobody
+in view there's nothing to weigh. Counted over a Jutland's first stretch, that was most of it: 91% of the guns' thinks had
+nobody in view, and of the weighings with somebody there four in five were for a battery without a target.
+
+`FireThinkS` and `FireLookS` 0 are the old way. A line's fire spreads over the enemy's at its second weighing, some 40 s in, where it was 30.
+
+**The challenge has its own look.** It asked every second for the nearest ship he can't tell for a foe or a friend, by gathering
+and ranking every candidate: more time than the picking itself, and it undid what holding saves. Now it's a glance over the
+contacts, a known foe passed by.
+
+**What it gave:** a guns' think with somebody in reach costs about half (34.5 to 17.8 µs with 1-5, docs/profiling.md). That's little of
+a whole battle: nine thinks in ten have nobody in reach. It's here because it's how a gunnery officer works.

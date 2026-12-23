@@ -158,10 +158,12 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         public long TorpedoDueMs;       // when his last spread is due at its target (its run at its speed; 0: none): in the dark he runs dark till then (docs/battle/night.md Q16)
 
         // his fight, and her end
-        public double FightBandM;       // fighting: the range he keeps (his unit's matchup's best, or ordered), m
         public int FightSide, FightEnemy;  // fighting: the side he keeps the enemy on (0: not chosen yet), and whom
-        public double HeldDeg, HeldBackDeg;   // the course held, and the course ordered before it
-        public double ClearanceM;       // how far off the coast his ship must keep, from above (0: none)
+        public double HeldDeg;          // the course held
+        public long WeighedMs;          // when he last weighed all his batteries' targets (CL6; 0: not yet)
+        public long LookedMs;           // when he last looked for a target for the batteries with none
+        public int WeighedUnder;        // the nearest ship firing on him that he has weighed (an entity, 0: none)
+        public int WeighedSeen;         // how much he saw in reach then: the contacts, how well each was made out and whether for a foe
         public long EndLookMs;          // his last look at her end (0: none yet; docs/battle/striking.md SK2)
         public long HopelessMs, CallMs; // since when she's been hopeless and cornered (0: she isn't), and when his call falls due
     }
@@ -179,6 +181,9 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         public double EndWaterT, EndHeelDeg;  // her water and list at its start
         public double WaterRate, HeelRate, WaterTrend, HeelTrend;   // their rise over the last window, and the lesser of the last two (t/s, °/s from upright)
         public double FleeBackDeg, FleeBackKn;   // the course and speed she had before she fled, for after
+        public double HeldBackDeg;      // the course ordered before the one held
+        public double FightBandM;       // fighting: the range he keeps (his unit's matchup's best, or ordered), m
+        public double ClearanceM;       // how far off the coast his ship must keep, from above (0: none)
         public TorpedoWhy LaunchWhy;    // tools only, never read by the AI: why his last spread was fired, and the hit chance
         public float LaunchChance;      // he saw in it (docs/battle/torpedo-use.md TU0)
     }
@@ -251,7 +256,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
     public double ClearanceOf(int entity)
     {
         int i = Find(entity);
-        return i >= 0 ? captains[i].ClearanceM : 0;
+        return i >= 0 ? rests[i].ClearanceM : 0;
     }
     public bool Active => active > 0 || Fighting || Hurt() || lightsHeld > 0;
 
@@ -311,7 +316,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
     public int FightEnemyOf(int entity) => Find(entity) is int i and >= 0 ? captains[i].FightEnemy : 0;
 
     /// <summary>The range a fighting captain keeps, m (his unit's matchup's best, or ordered; 0 before he's fought).</summary>
-    public double BandOf(int entity) => Find(entity) is int i and >= 0 ? captains[i].FightBandM : 0;
+    public double BandOf(int entity) => Find(entity) is int i and >= 0 ? rests[i].FightBandM : 0;
 
     /// <summary>Whether a ship's captain is combing a torpedo's track his lookouts saw (his admiral reads it: tracks seen).</summary>
     public bool Combing(int entity, long nowMs) => Find(entity) is int i and >= 0 && captains[i].HeldUntilMs > nowMs && captains[i].HeldFor == CaptainReason.Combing;
@@ -441,7 +446,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             case AiCommand.Course:
                 (cap.Order, cap.Target) = (CaptainOrder.Course, 0);
                 if (cap.HeldUntilMs > ctx.NowMs)
-                    cap.HeldBackDeg = c.X;   // a course held (a track combed, a light turned from): steered once it's done
+                    Rest(cap).HeldBackDeg = c.X;   // a course held (a track combed, a light turned from): steered once it's done
                 else
                     ctx.Helm.Course(e, c.X, c.Y);
                 break;
@@ -705,11 +710,11 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         Ring(ctx, cap, own);
     }
 
-    static void SetClearance(in AiContext ctx, ref Captain cap, int entity, double metres)
+    void SetClearance(in AiContext ctx, ref Captain cap, int entity, double metres)
     {
-        if (cap.ClearanceM == metres)
+        if (Rest(cap).ClearanceM == metres)
             return;
-        cap.ClearanceM = metres;
+        Rest(cap).ClearanceM = metres;
         ctx.Issue(ShipSystem.Clearance(entity, metres));
     }
 
@@ -742,7 +747,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             h.Add(c.AbeamM);
             h.Add(c.AskedKn);
             h.Add(c.LimitKn);
-            h.Add(c.ClearanceM);
+            h.Add(rest.ClearanceM);
             h.Add(c.Watch);
             h.Add(c.Asked);
             h.Add((int)c.Fire);
@@ -770,9 +775,13 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             h.Add(c.FitVersion);
             if (c.FitTorpedoes)
                 h.Add(0x7095u);   // only then: worlds without a ship judged on an attack hash as before
+            h.Add(c.WeighedMs);
+            h.Add(c.LookedMs);
+            h.Add(c.WeighedUnder);
+            h.Add(c.WeighedSeen);
             h.Add(c.HeldUntilMs);
             h.Add(c.HeldDeg);
-            h.Add(c.HeldBackDeg);
+            h.Add(rest.HeldBackDeg);
             if (c.HeldFor == CaptainReason.Lit)
                 h.Add(0x117u);   // (only when lit: the hashes of worlds with none as they were)
             if (rest.ZigNextMs != 0)

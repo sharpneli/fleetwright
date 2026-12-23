@@ -251,7 +251,7 @@ public class FireOrderTests(ITestOutputHelper output)
         var (w, _) = Make(new Placed("super_dreadnought", 0, 0, 0, 10, 0), new Placed("super_dreadnought", 0, 700, 0, 10, 0),
             new Placed("super_dreadnought", 180, 700, 0, 10, 0), new Placed("super_dreadnought", 0, 1400, 0, 10, 0),
             new Placed("dreadnought", 70, 7_000, 0, 10, 1), new Placed("dreadnought", 110, 10_000, 0, 10, 1));
-        Run(w, 30);
+        Run(w, 45);   // past their second weighing (FireThinkS): each has seen what the others took
         int[] on = [1, 2, 3, 4];
         var targets = on.Select(e => Target(w, e, 0)).ToArray();
         output.WriteLine($"targets: {string.Join(" ", targets)}");

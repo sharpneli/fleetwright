@@ -322,6 +322,8 @@
   "FireReachShare": 1.1,
   "FireKeepShare": 1.25,
   "FireLostMs": 30000,
+  "FireThinkS": 30,
+  "FireLookS": 5,
   "FireHorizonS": 600,
   "RangingOpenPriorS": 60,
   "RangingCyclesPrior": 3.5,
