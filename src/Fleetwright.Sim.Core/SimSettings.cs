@@ -2940,8 +2940,14 @@ public sealed record SimSettings
 
     /// <summary>The coarse tier's young steps (docs/battle/coarse.md J5): every <see cref="SmokeYoungMs"/> between its
     /// ticks, each ship's smoke since her last laid and the index's young part filed again, so her newest smoke stands on
-    /// the lines as in fine (6 s let the haze duel's rounds drift out of parity).</summary>
-    public int SmokeYoungMs { get; init; } = 3_000;
+    /// the lines as in fine. And what the coarse tier lays and keeps, for the cost (coarse.md "Coarse made coarse"): a trail
+    /// in pieces up to <see cref="SmokeSpacingCoarseM"/>, m, long (<see cref="SmokeSpacingM"/> in fine), waited for up to
+    /// <see cref="SmokeLayMaxCoarseMs"/>, and merged within <see cref="SmokeMergeSigmaCoarse"/> σ
+    /// (<see cref="SmokeMergeSigma"/>): as much light through on its lines as in fine, against the smoke as it is.</summary>
+    public int SmokeYoungMs { get; init; } = 6_000;
+    public double SmokeSpacingCoarseM { get; init; } = 160;
+    public int SmokeLayMaxCoarseMs { get; init; } = 16_000;
+    public double SmokeMergeSigmaCoarse { get; init; } = 3.0;
 
     /// <summary>A puff's spread at birth, m (the plume after the funnels' lee) [EST]; the most of a ship's run through the
     /// air one puff stands for, m: a tick's run is cut into puffs this long or shorter, and a longer one (the coarse tier's)

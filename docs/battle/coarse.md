@@ -561,6 +561,35 @@ and chances go by the step's length (fire.md: 1 s and 15 s agree), and only the 
 - **Fine is the same,** the squadrons bit for bit. A headless "fine" play runs coarse between its fights, so Tsushima's end
   state differs in the hours after the last one, not its losses.
 
+**The smoke in coarse, cheaper, done (2026-12-23)** (rung 2; the user: coarse matches fine statistically, not fully). It was
+the most of the coarse Jutland, 27%: every 3 s every ship's newest smoke was laid, and up to 90 s of everybody's worked out
+and filed again.
+- **Now** a young step every 6 s (`SmokeYoungMs`, 3 s before); a trail laid in pieces up to 160 m (`SmokeSpacingCoarseM`,
+  40 in fine; the puff stretched along its run as before), waited for up to 16 s (`SmokeLayMaxCoarseMs`); trails merged
+  within 3 σ (`SmokeMergeSigmaCoarse`, 2 in fine); and the wind carried on at the young steps (`SmokeSystem.Blow`): held for
+  a minute, a gust put the whole minute's smoke off when the next came.
+- **How it was judged:** whole battles part and say nothing about smoke, so copies of the field ran beside the one played,
+  fed by the same ships and guns and asked the same sight lines, each against smoke filed afresh at every question. The mean
+  light let through, against the fresh smoke's:
+
+  | | squadrons | Tsushima | Dogger Bank |
+  |---|---|---|---|
+  | fine as it plays | +0.050 | +0.051 | +0.017 |
+  | coarse before | -0.014 | -0.007 | -0.019 |
+  | coarse now | +0.042 | +0.011 | +0.041 |
+
+  Fine errs to the clear side (its newest smoke is filed every 3 s, so there's a gap astern of a ship), and coarse now does
+  too. The verdict on a line (under 0.3 through) differs from the fresh smoke's as often as before (16%, 9%, 10%;
+  15%, 10%, 10%). The same battle's field, its questions with it, in the Jutland: 16.9 to 7.3 s (before the wind's part).
+- **A trap:** against the fine field alone, coarse first looked far too thick. The guns' questions fell just before fine's
+  filing every time, 3 s behind: compare with the smoke as it is, not with a copy on its own clock.
+- **Tried, not kept:** the index filed as it will be half-way to its next (+0.007 on a line's light), old smoke filed for
+  good as it ages (0.7 s), pairs held 30 s (less exact), a 10 s step.
+- **Checked:** the duel panel (quick, both ways) 20 ok, 0 FAIL, 16 noisy (18, 0, 18 before), the haze duel's hits 0.411 a gun a
+  minute (0.403 before, fine 0.428); the same on 2 workers and on 4 shuffled; fine the same bit for bit when it stays fine
+  (a headless "fine" play runs coarse till the sides meet, so it parts there). The Jutland, 6 seeds: 50.2 (20-65) v 53.7
+  (31-68), before 46.0 (25-58) v 60.5 (55-67).
+
 ## Decided
 
 The user's, 2026-10-26:

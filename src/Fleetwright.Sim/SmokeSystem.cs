@@ -294,11 +294,12 @@ public sealed partial class SmokeSystem : IWorldSystem
         scheduled = true;
     }
 
-    /// <summary>A young step between the coarse tier's ticks: each ship's smoke since her last laid where it was made (in
-    /// the air's frame as the last tick left it), the wrecks' too, and the index's young part filed again.</summary>
+    /// <summary>A young step between the coarse tier's ticks: the air carried on, each ship's smoke since her last laid where
+    /// it was made, the wrecks' too, and the index's young part filed again.</summary>
     void YoungStep(World world, long t)
     {
         var store = world.Ships.Store;
+        Blow(world, t);
         bool smoking = false;
         for (int s = 0; s < store.Slots; s++)
             smoking |= Emit(world, s, t, settings.SmokeYoungMs);
@@ -330,16 +331,7 @@ public sealed partial class SmokeSystem : IWorldSystem
             for (int s = 0; s < store.Slots && !frameSet; s++)
                 if (store.IsAlive(s) && !store[s].OnRails)
                     (frameAt, frameMs, frameSet) = (store[s].Position, t, true);
-        air = SmokeAir.Of(Wandered(world.Weather.At(frameAt, world.Time), t / 1000.0));
-        if (frameSet)
-            air = air with { WindDir = Earth.Forward(frameAt, air.WindToDeg) };   // the drift's way, once a tick
-        if (frameSet)
-            frame.Advance(frameAt, air.WindToDeg, air.DriftMs, (t - frameMs) / 1000.0);
-        if (frameSet && eddies == null && settings.SmokeEddyStrain > 0)
-            eddies = new SmokeEddies(frame.ToAir(frameAt), settings.SmokeEddyShortM, settings.SmokeEddyLongM, settings.SmokeEddyStrain,
-                settings.SmokeEddySpeedMs, seed);
-        air = air with { Eddies = eddies };
-        frameMs = t;
+        Blow(world, t);
 
         for (int k = 0; k < sources.Count; k++)
         {
@@ -353,7 +345,7 @@ public sealed partial class SmokeSystem : IWorldSystem
         Wrecks(t);
 
         bool over = live > settings.SmokeCap;
-        double mergeSigma = over ? 2 * settings.SmokeMergeSigma : settings.SmokeMergeSigma;
+        double sigma = world.Coarse ? settings.SmokeMergeSigmaCoarse : settings.SmokeMergeSigma, mergeSigma = over ? 2 * sigma : sigma;
         int slices = Math.Max(settings.SmokeMergeEveryMs / step, 1), slice = (int)(t / step % slices);
         long m0 = Probes.Now;
         for (int k = 0; k < sources.Count; k++)
@@ -368,6 +360,27 @@ public sealed partial class SmokeSystem : IWorldSystem
         if (smoking || live > 0 || wrecks.Count > 0)
             Schedule(world);
     }
+
+    /// <summary>The air at a step: the wind as it blows now, and the frame carried on by it since the last (the coarse
+    /// tier's young steps too, docs/battle/coarse.md: a gust held for a minute put the whole minute's smoke off).</summary>
+    void Blow(World world, long t)
+    {
+        air = SmokeAir.Of(Wandered(world.Weather.At(frameAt, world.Time), t / 1000.0));
+        if (frameSet)
+            air = air with { WindDir = Earth.Forward(frameAt, air.WindToDeg) };   // the drift's way, once a tick
+        if (frameSet)
+            frame.Advance(frameAt, air.WindToDeg, air.DriftMs, (t - frameMs) / 1000.0);
+        if (frameSet && eddies == null && settings.SmokeEddyStrain > 0)
+            eddies = new SmokeEddies(frame.ToAir(frameAt), settings.SmokeEddyShortM, settings.SmokeEddyLongM, settings.SmokeEddyStrain,
+                settings.SmokeEddySpeedMs, seed);
+        air = air with { Eddies = eddies };
+        frameMs = t;
+    }
+
+    /// <summary>The longest piece of a trail laid as one puff, m, and the longest wait to lay it, ms: longer in the coarse
+    /// tier (docs/battle/coarse.md).</summary>
+    double SpacingM(World world) => world.Coarse ? settings.SmokeSpacingCoarseM : settings.SmokeSpacingM;
+    int LayMaxMs(World world) => world.Coarse ? settings.SmokeLayMaxCoarseMs : settings.SmokeLayMaxMs;
 
     /// <summary>The weather's wind as the smoke's air has it at a world time, s: its way wandering by up to
     /// <see cref="SimSettings.SmokeWindWanderDeg"/> over some <see cref="SimSettings.SmokeWindWanderS"/>, its speed by
@@ -433,9 +446,9 @@ public sealed partial class SmokeSystem : IWorldSystem
         long last = src.LastMs;
         var drift = Earth.Forward(pos, air.WindToDeg) * air.DriftMs;
         var vAir = vShip - drift;   // her way through the air
-        // laid once she's run a spacing through the air, or every SmokeLayMaxMs at most: a longer piece is as exact (its
+        // laid once she's run a spacing through the air, or every LayMaxMs at most: a longer piece is as exact (its
         // length along her run, Z5b) and lays and merges fewer
-        if (!fresh && src.Rate > 0 && t - last < settings.SmokeLayMaxMs && vAir.Length * (t - last) / 1000.0 < settings.SmokeSpacingM)
+        if (!fresh && src.Rate > 0 && t - last < LayMaxMs(world) && vAir.Length * (t - last) / 1000.0 < SpacingM(world))
         {
             sources[k] = src;
             return true;
@@ -464,7 +477,7 @@ public sealed partial class SmokeSystem : IWorldSystem
         }
         // laid oldest first, so the trail's links run oldest to newest
         for (int j = chunks - 1; j >= 0; j--)
-            Lay(k, starts[j], j > 0 ? starts[j - 1] : t, t, at, vAir, rate, baseM, rise, riseS, spread2, tint, leeZ, leeY);
+            Lay(k, starts[j], j > 0 ? starts[j - 1] : t, t, at, vAir, SpacingM(world), rate, baseM, rise, riseS, spread2, tint, leeZ, leeY);
         return true;
     }
 
@@ -546,7 +559,7 @@ public sealed partial class SmokeSystem : IWorldSystem
         var up = pos.Normalized();
         var from = Unwind(pos + fwd * x + Vec3d.Cross(fwd, up).Normalized() * y, t);
         var vAir = fwd * ship.Speed - Earth.Forward(pos, air.WindToDeg) * air.DriftMs;
-        Lay(fk, last, t, t, from, vAir, rate, baseM, rise, riseS, spread2, SmokeTint.Fire);
+        Lay(fk, last, t, t, from, vAir, SpacingM(world), rate, baseM, rise, riseS, spread2, SmokeTint.Fire);
     }
 
     /// <summary>A mount fired (docs/battle/smoke.md Z4; ship slot <paramref name="slot"/>, the class's mount, how many
@@ -636,17 +649,17 @@ public sealed partial class SmokeSystem : IWorldSystem
         return frameSet ? at - Earth.Forward(at, air.WindToDeg) * (air.DriftMs * dt) : at;
     }
 
-    /// <summary>The smoke made over (a, b], ms, cut into puffs at most the spacing long, each where she was at its end
+    /// <summary>The smoke made over (a, b], ms, cut into puffs at most <paramref name="spacingM"/> long, each where she was at its end
     /// (she's at <paramref name="at"/> at <paramref name="t"/>, making way <paramref name="vAir"/> through the air);
     /// those thinned to nothing by now left out.</summary>
-    void Lay(int k, long a, long b, long t, Vec3d at, Vec3d vAir, double rate, double baseM, double rise, double riseS, double spread2,
+    void Lay(int k, long a, long b, long t, Vec3d at, Vec3d vAir, double spacingM, double rate, double baseM, double rise, double riseS, double spread2,
         SmokeTint tint, double leeZ = 0, double leeY = 0)
     {
         double span = (b - a) / 1000.0;
         if (!(span > 0))
             return;
         double run = vAir.Length * span;
-        int n = Math.Clamp((int)Math.Ceiling(run / settings.SmokeSpacingM), 1, settings.SmokePuffsPerTick);
+        int n = Math.Clamp((int)Math.Ceiling(run / spacingM), 1, settings.SmokePuffsPerTick);
         double piece = run / n, s0 = Math.Max(settings.SmokeSigma0M, leeZ), sy = Math.Max(settings.SmokeSigma0M, leeY);
         double sigma = Math.Sqrt(sy * sy + spread2), along2 = piece * piece / 12;   // the piece's length along her run
         double area = rate * span / n, nowS = t / 1000.0;
