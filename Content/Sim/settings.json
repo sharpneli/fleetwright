@@ -737,6 +737,7 @@
   "FloodSteadyShare": 0.0001,
   "FloodSteadyShareCoarse": 0.001,
   "FloodCoarseMs": 3000,
+  "FireCoarseMs": 5000,
   "FloodCd": 0.6,
   "FloodOpenM2": 1,
   "FloodLeakBulkheadM2": 0.0005,

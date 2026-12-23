@@ -547,7 +547,19 @@ battle, so rough):
 - **Outcomes of the water's steps** (`dc-history` and `damage-history`, 40 runs a case, everything at coarse's steps against
   fine's): lost 8.9% of ships on average and 8.9%; 6.7% and 7.6%. The worst wrecked are lost less often, each within the
   noise: Bismarck 23% and 38%, Kirishima 10% and 18%. The coast defence ship lists 8.7° against 13.0°. At 5 s much the same.
-- **The parity bench wasn't run** (a sync point's standard panel): it's owed before coarse is balanced or released.
+- **The parity bench wasn't run** (a sync point's standard panel): the user's coarse balance pass comes once all the
+  changes are in, before the next release drop, and starts with it.
+
+**A burning ship's fires every 5 s in coarse, done (2026-12-23)** (`FireCoarseMs`; rung 2). With the water stretched, ships
+burning, one step a second, were 470,000 of the damage system's 675,000 steps in a Jutland. The fire's model is the same: its rates
+and chances go by the step's length (fire.md: 1 s and 15 s agree), and only the ship's clock held it to a second.
+- **The Jutland** 58.0 to 50.9 s, each alone (990x; another battle), side by side 69.9 and 62.6 s; the damage system's
+  steps 14.4 to 6.4 a game second. The same on 2 workers and on 4 shuffled.
+- **Outcomes** (40 runs a case, the water at coarse's steps, fires at 1, 5 and 10 s): `fire-history` lost 7.3%, 7.3% and
+  6.2%, still burning at 4 h 23%, 21% and 23%, killed and wounded 179, 181 and 180; `damage-history` lost 6.7%, 6.3% and
+  6.2%. At 10 s the unorganised Santiago cruiser is lost 10% against 23%, so 5 s.
+- **Fine is the same,** the squadrons bit for bit. A headless "fine" play runs coarse between its fights, so Tsushima's end
+  state differs in the hours after the last one, not its losses.
 
 ## Decided
 

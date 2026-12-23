@@ -212,6 +212,41 @@ public class FloodingTests(ITestOutputHelper output)
         Assert.InRange(coarse.Water / fine.Water, 0.9, 1.1);
     }
 
+    /// <summary>The coarse tier's fires (docs/battle/coarse.md, "Coarse made coarse"): the same model every few seconds, burning
+    /// about the same fuel over half an hour; fine's step stays a second.</summary>
+    [Fact]
+    public void Coarse_fires_step_every_few_seconds_and_burn_about_as_much()
+    {
+        (double BurntMJ, long Step) Run(double speed)
+        {
+            // nobody at the hoses: the fire's own course, not the parties' luck
+            var (w, c) = Ship("dreadnought", Shut);
+            w.Apply(Command.SetSpeed(speed));
+            var k = Condition(w);
+            k.DamageControl = default;
+            int space = Enumerable.Range(0, c.Cells.Length).First(i => c.FireSpaces[i].Use == FireUse.Quarters && c.FireSpaces[i].AreaM2 > 20);
+            Fires.Ignite(c, k, space, 0.3, Settings);
+            Hole(w, c, c.Hydrostatics.Lcf + 20, 1.5, 0.01);   // over the water: only wakes her steps
+            long step = 0;
+            for (int s = 0; s < 30 * 60; s++)
+            {
+                w.AdvanceTo(w.Time + 1000);
+                step = Math.Max(step, k.NextStepMs - k.StepMs);
+            }
+            double burnt = 0;
+            foreach (ref readonly var x in k.Fire)
+                burnt += x.E0 - x.E;
+            return (burnt, step);
+        }
+        var fine = Run(1);
+        var coarse = Run(Settings.CoarseMinSpeed);
+        output.WriteLine($"fine {fine.BurntMJ:0} MJ, every {fine.Step} ms; coarse {coarse.BurntMJ:0} MJ, every {coarse.Step} ms");
+        Assert.True(fine.BurntMJ > 100, "it burns");
+        Assert.Equal(Settings.FloodMs, fine.Step);
+        Assert.Equal(Settings.FireCoarseMs, coarse.Step);
+        Assert.InRange(coarse.BurntMJ / fine.BurntMJ, 0.7, 1.4);
+    }
+
     [Fact]
     public void A_wet_or_burning_ship_stays_off_rails_and_its_steps_replay_and_allocate_nothing()
     {

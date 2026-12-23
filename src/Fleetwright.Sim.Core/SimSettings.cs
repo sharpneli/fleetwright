@@ -2141,6 +2141,9 @@ public sealed record SimSettings
     /// once (a hit, damage control) still is.</summary>
     public double FloodSteadyShareCoarse { get; init; } = 1e-3;
     public int FloodCoarseMs { get; init; } = 3000;
+    /// <summary>How often a burning ship's fires step in the coarse tier, ms (every <see cref="FloodMs"/> in fine): the
+    /// model's rates and chances go by the step's length, and a space takes minutes to flash over (docs/battle/coarse.md).</summary>
+    public int FireCoarseMs { get; init; } = 5000;
 
     /// <summary>The discharge coefficient of every opening water comes through (Cd·A·√(2g·head)).</summary>
     public double FloodCd { get; init; } = 0.6;

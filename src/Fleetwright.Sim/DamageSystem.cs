@@ -1201,8 +1201,10 @@ public sealed partial class DamageSystem : IWorldSystem
         if (fs.Abandoned > 0 || k.Smoked.Contains(true))
             Remind(world, slot, k);   // smoke's outages (B2) end on the clear event
         Hold(world, slot, k, force: false);
-        if (k.Fires > 0 || Fires.Hot(k) || Hot(k.StoreHeat) || k.FloodDueMs - now <= settings.FloodMs)
+        if (k.FloodDueMs - now <= settings.FloodMs)
             return settings.FloodMs;
+        if (k.Fires > 0 || Fires.Hot(k) || Hot(k.StoreHeat))
+            return world.Coarse ? Math.Min(settings.FireCoarseMs, Math.Max(k.FloodEveryMs, settings.FloodMs)) : settings.FloodMs;
         if (k.ScuttleMs != 0)
             return k.ScuttleMs - now <= k.FloodEveryMs ? settings.FloodMs : k.FloodEveryMs;   // her charges set: stepping till they go
         return k.WaterT > 0 || Holed(cls, k) || Repairs.Busy(cls, k) || Magazines.Busy(cls, f, k, settings) ? k.FloodEveryMs : -1;
