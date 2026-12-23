@@ -238,7 +238,7 @@ public sealed class Roles(World world, ForceMeasures measures, Doctrine doctrine
     int Depth(GroupSystem.Group g)
     {
         int d = 0;
-        for (var p = groups.Get(g.Parent); p != null && d < 64; p = groups.Get(p.Parent))
+        for (var p = groups.Get(g.Parent); p is { } at && d < 64; p = groups.Get(at.Parent))
             d++;
         return d;
     }

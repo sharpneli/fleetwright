@@ -37,12 +37,12 @@ public class DoctrineTests
     {
         var (w, ai) = Make(4, 600, _ => 0);
         w.Apply(GroupSystem.Create(1));
-        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, 2));
+        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, 2));
         w.Apply(GroupSystem.Create(3));
-        int sq1 = w.Groups.Of(1)!.GroupId, sq2 = w.Groups.Of(3)!.GroupId;
+        int sq1 = w.Groups.Of(1)!.Value.GroupId, sq2 = w.Groups.Of(3)!.Value.GroupId;
         w.Apply(GroupSystem.Form(sq1));
-        w.Apply(GroupSystem.Enter(w.Groups.Get(sq1)!.Parent, sq2));
-        int force = w.Groups.Get(sq1)!.Parent;
+        w.Apply(GroupSystem.Enter(w.Groups.Get(sq1)!.Value.Parent, sq2));
+        int force = w.Groups.Get(sq1)!.Value.Parent;
         var d = ai.Doctrine;
         double Range(int ship) => d.Of(ship, 0, DoctrineField.RangeShare);
 
@@ -151,7 +151,7 @@ public class DoctrineTests
         Assert.Equal(30, d.Of(2, 0, DoctrineField.EvadeDeg), 9);        // not listed: as written
         Assert.Equal(2, d.Of(2, 0, DoctrineField.BreakOffShare) / 1.5, 9);   // neutral "never" stays past any loss
 
-        w.Apply(ai.Orders.Doctrine(Unit.Group(w.Groups.Of(1)!.GroupId), DoctrineField.Temper, -2));   // a timid squadron's admiral
+        w.Apply(ai.Orders.Doctrine(Unit.Group(w.Groups.Of(1)!.Value.GroupId), DoctrineField.Temper, -2));   // a timid squadron's admiral
         Assert.Equal(2 * (1 - k), d.Of(1, 0, DoctrineField.OutgunnedRatio), 9);   // its ship: the side's + his, -1
         Assert.Equal(2 * (1 + k), d.Of(2, 0, DoctrineField.OutgunnedRatio), 9);   // a ship of no squadron: the side's
         Assert.Equal(1, d.OfGroup(null, 0, DoctrineField.Aggression), 9);
@@ -169,10 +169,10 @@ public class DoctrineTests
     {
         var (w, ai) = Make(3, 600, _ => 0);
         w.Apply(GroupSystem.Create(1));
-        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, 2));
-        int squadron = w.Groups.Of(1)!.GroupId;
+        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, 2));
+        int squadron = w.Groups.Of(1)!.Value.GroupId;
         w.Apply(GroupSystem.Form(squadron));
-        var force = w.Groups.Get(w.Groups.Get(squadron)!.Parent)!;
+        var force = w.Groups.Get(w.Groups.Get(squadron)!.Value.Parent)!.Value;
         var d = ai.Doctrine;
         w.Apply(ai.Orders.SideDoctrine(0, DoctrineField.Aggression, 0.3));
         w.Apply(ai.Orders.Doctrine(Unit.Group(force.GroupId), DoctrineField.Temper, 0.4));   // a bold admiral over the force

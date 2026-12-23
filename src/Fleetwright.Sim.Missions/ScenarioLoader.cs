@@ -421,7 +421,7 @@ public static class ScenarioLoader
                 if (id == 0)
                 {
                     w.Apply(GroupSystem.Create(e, u.Formation, u.SpacingM));
-                    id = w.Groups.Of(e)!.GroupId;
+                    id = w.Groups.Of(e)!.Value.GroupId;
                 }
                 else
                     w.Apply(GroupSystem.Add(id, e));
@@ -437,7 +437,7 @@ public static class ScenarioLoader
                 if (id == 0)
                 {
                     w.Apply(GroupSystem.Form(g, u.Formation, u.SpacingM));
-                    id = w.Groups.Get(g)!.Parent;
+                    id = w.Groups.Get(g)!.Value.Parent;
                 }
                 else
                     w.Apply(GroupSystem.Enter(id, g));

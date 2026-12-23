@@ -105,7 +105,7 @@ public class CrewOrderTests(ITestOutputHelper output)
         var c = k.Class;
         int main = Enumerable.Range(0, c.Mounts.Length).First(m => c.Batteries[c.Mounts[m].Battery].Chief);
         int g = Casualties.Part(c.Mounts[main].Component), need = c.Components[c.Mounts[main].Component].BattleCrew;
-        int covered = k.Covered.Sum();
+        int covered = k.Covered.ToArray().Sum();
         Assert.True(covered > 0, "men under cover to relieve with");
         k.Gone[g] = need / 2;
         k.CrewLost += need / 2;

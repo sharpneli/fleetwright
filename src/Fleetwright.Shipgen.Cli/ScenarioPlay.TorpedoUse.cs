@@ -64,8 +64,7 @@ static partial class ScenarioPlay
             if (w.Groups.Of(e.Shooter) is { } sq)
             {
                 var k = ai.Tasks.Of(Unit.Group(sq.GroupId)).Kind;
-                var top = w.Groups.UnitOf(e.Shooter);
-                var tk = top != null && top.GroupId != sq.GroupId ? ai.Tasks.Of(Unit.Group(top.GroupId)).Kind : k;
+                var tk = w.Groups.UnitOf(e.Shooter) is { } top && top.GroupId != sq.GroupId ? ai.Tasks.Of(Unit.Group(top.GroupId)).Kind : k;
                 task = k == tk ? k.ToString() : $"{k} in {tk}";
             }
             var pic = w.Sightings.Of(sh.Side);

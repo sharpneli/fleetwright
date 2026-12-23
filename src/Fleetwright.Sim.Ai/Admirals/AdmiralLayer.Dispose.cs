@@ -179,8 +179,9 @@ public sealed partial class AdmiralLayer
             }
         if (a.GaveCount == a.GaveTo.Length)
         {
-            Array.Resize(ref a.GaveTo, a.GaveCount * 2);
-            Array.Resize(ref a.GaveMs, a.GaveCount * 2);
+            ref var r = ref rows[a.GroupId];
+            ints.Grow(ref r.GaveToAt, ref r.GaveToRoom, 2 * r.GaveToRoom);
+            longs.Grow(ref r.GaveMsAt, ref r.GaveMsRoom, 2 * r.GaveMsRoom);
         }
         (a.GaveTo[a.GaveCount], a.GaveMs[a.GaveCount]) = (member, ctx.NowMs);
         a.GaveCount++;

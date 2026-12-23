@@ -22,7 +22,7 @@ public class FireEffectsTests(ITestOutputHelper output)
 
     static ShipCondition Fresh(ShipClass c, string readiness = "prepared")
     {
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         k.Readiness = Settings.Readiness.Single(x => x.Name == readiness);
         return k;

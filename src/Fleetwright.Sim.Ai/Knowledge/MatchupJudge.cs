@@ -183,7 +183,7 @@ public sealed class MatchupJudge(GroupSystem groups, SeenContacts seen, Doctrine
         for (int k = 0; k < groups.Count; k++)
         {
             var g = groups[k];
-            if (g.Parent != 0 || mine != null && g.GroupId == mine.GroupId || ctx.Ships.SlotOf(groups.GuideShip(g)) is not (int gs and >= 0))
+            if (g.Parent != 0 || g.GroupId == mine?.GroupId || ctx.Ships.SlotOf(groups.GuideShip(g)) is not (int gs and >= 0))
                 continue;
             var head = ctx.Ships[gs];
             double d = Earth.Distance(guide.Position, head.Position);

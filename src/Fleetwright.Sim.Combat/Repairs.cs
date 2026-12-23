@@ -907,20 +907,20 @@ public static class Repairs
 
     /// <summary>An edge's two cells, the one with the higher water first.</summary>
     static (int Hi, int Lo) Sides(ShipClass c, FloodModel f, ShipCondition k, in FloodEdge e) =>
-        f.Level(c, k, e.A) - c.Cells[e.A].Box.Base + (f.Full(k, e.A) ? 1e3 : 0) >= f.Level(c, k, e.B) - c.Cells[e.B].Box.Base + (f.Full(k, e.B) ? 1e3 : 0)
+        f.Level(c, k.WaterM3, e.A) - c.Cells[e.A].Box.Base + (f.Full(k.WaterM3, e.A) ? 1e3 : 0) >= f.Level(c, k.WaterM3, e.B) - c.Cells[e.B].Box.Base + (f.Full(k.WaterM3, e.B) ? 1e3 : 0)
             ? (e.A, e.B) : (e.B, e.A);
 
     /// <summary>Whether a party can work on a boundary from this side: not full, its water under the reach, not burning.</summary>
     static bool DrySide(ShipClass c, FloodModel f, ShipCondition k, int cell, SimSettings s) =>
-        !f.Full(k, cell) && f.Level(c, k, cell) - c.Cells[cell].Box.Base < s.RepairReachM && !k.CellFire[cell];
+        !f.Full(k.WaterM3, cell) && f.Level(c, k.WaterM3, cell) - c.Cells[cell].Box.Base < s.RepairReachM && !k.CellFire[cell];
 
     /// <summary>Whether a party can reach a cell's holes at a height: not full, not burning, and the water inside under
     /// the reach or under the holes.</summary>
     public static bool Reachable(ShipClass c, FloodModel f, ShipCondition k, int cell, double holeZ, SimSettings s)
     {
-        if (f.Full(k, cell) || k.CellFire[cell])
+        if (f.Full(k.WaterM3, cell) || k.CellFire[cell])
             return false;
-        double level = f.Level(c, k, cell);
+        double level = f.Level(c, k.WaterM3, cell);
         return level - c.Cells[cell].Box.Base < s.RepairReachM || level < holeZ;
     }
 
@@ -958,7 +958,7 @@ public static class Repairs
     {
         ref readonly var e = ref f.Edges[ei];
         var (hi, lo) = Sides(c, f, k, e);
-        double drive = f.Level(c, k, hi) - Math.Max(f.Level(c, k, lo), e.Z);
+        double drive = f.Level(c, k.WaterM3, hi) - Math.Max(f.Level(c, k.WaterM3, lo), e.Z);
         return drive <= 0 ? 0 : drive / Flooding.Rating(f, k, ei, e.Pool, s);
     }
 
@@ -1157,6 +1157,6 @@ public static class Repairs
     static bool Flowing(ShipClass c, FloodModel f, ShipCondition k, int cell, double holeZ)
     {
         var b = c.Cells[cell].Box;
-        return holeZ < HitQuery.WaterOf(c, k.Attitude).At((b.X0 + b.X1) / 2, k.BreachY[cell]) && f.Level(c, k, cell) < holeZ;
+        return holeZ < HitQuery.WaterOf(c, k.Attitude).At((b.X0 + b.X1) / 2, k.BreachY[cell]) && f.Level(c, k.WaterM3, cell) < holeZ;
     }
 }

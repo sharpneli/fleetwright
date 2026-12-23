@@ -46,11 +46,11 @@ public class NightLineTests(ITestOutputHelper output)
     {
         var (w, _, g) = Line(WorldTime.FromUtc(1917, 4, 20, 19, 30));   // the sun at -4.7°
         w.AdvanceTo(w.Time + 2 * 60_000);
-        double dusk = w.Groups.Get(g)!.SpacingM;
+        double dusk = w.Groups.Get(g)!.Value.SpacingM;
         w.AdvanceTo(WorldTime.FromUtc(1917, 4, 20, 20, 0));   // -8°
-        double night = w.Groups.Get(g)!.SpacingM;
+        double night = w.Groups.Get(g)!.Value.SpacingM;
         w.AdvanceTo(WorldTime.FromUtc(1917, 4, 21, 4, 30));   // the sun back over -6° by about 03:40
-        double day = w.Groups.Get(g)!.SpacingM;
+        double day = w.Groups.Get(g)!.Value.SpacingM;
         output.WriteLine($"spacing at dusk {dusk:F0} m, at night {night:F0} m, at dawn {day:F0} m");
         Assert.Equal(600, dusk, 0);
         Assert.Equal(300, night, 0);

@@ -20,7 +20,7 @@ public class FireSpreadTests(ITestOutputHelper output)
 
     static ShipCondition Fresh(ShipClass c, string readiness)
     {
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         k.Readiness = Settings.Readiness.Single(x => x.Name == readiness);
         return k;

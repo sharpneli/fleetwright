@@ -203,7 +203,7 @@ public static class GivenHits
             double run = hit.WaterRunM;
             rep.Struck[where] = rep.Struck.GetValueOrDefault(where) + 1;
             var k0 = w.Ships.Store.Combat.Condition(slot);
-            var before = (PartState[])k0.State.Clone();
+            var before = k0.State.ToArray();
             w.Damage.StrikeOut(w, hit);
             var t = w.Damage.LastTerminal;
             var fx = w.Damage.LastEffects;
@@ -402,7 +402,7 @@ public static class GivenHits
                 if (cell < 0)
                     throw new ArgumentException($"no hull at {x:0.0} m, {depthM:0.0} m down on {target.Name}");
                 var k0 = w.Ships.Store.Combat.Condition(slot);
-                var before = (PartState[])k0.State.Clone();
+                var before = k0.State.ToArray();
                 var own = store >= 0 ? target.Launchers[store] : default;
                 w.Damage.StrikeOut(w, store >= 0 && k0.Warheads[store] > 0
                     ? new Hit

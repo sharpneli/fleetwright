@@ -183,7 +183,7 @@ public class FireTests(ITestOutputHelper output)
     public void A_fire_lit_on_a_ship_grows_flashes_and_shows_on_its_cell()
     {
         var c = Class("dreadnought");
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         var f = new FloodModel(c);
         var quiet = Settings with { FireHarmS = [], FireMagazineS = [1e12, 1e12, 1e12, 1e12, 1e12], FireOpenPathPerMin = 0,

@@ -124,11 +124,11 @@ public class TaskTests(ITestOutputHelper output)
         w.Apply(ai.Orders.HoldFire(Unit.Ship(scout)));
         w.Apply(ai.Orders.Shadow(Unit.Ship(scout), Unit.Group(enemy), 10_000));
         w.AdvanceTo(w.Time + 60_000);
-        int target = w.Groups.Get(enemy)!.Guide;
+        int target = w.Groups.Get(enemy)!.Value.Guide;
         var u = Unit.Group(g);
         w.Apply(ai.Orders.Intercept(u, target));
         double s = RunUntil(w, () => ai.Tasks.Of(u).Status != TaskState.OnTask, 3 * 3600);
-        double r = Earth.Distance(Ship(w, w.Groups.Get(g)!.Guide).Position, Ship(w, target).Position);
+        double r = Earth.Distance(Ship(w, w.Groups.Get(g)!.Value.Guide).Position, Ship(w, target).Position);
         output.WriteLine($"in contact after {s / 60:F0} min, {r:F0} m off: {ai.Tasks.Of(u)}");
         Assert.Equal((TaskKind.Intercept, TaskState.Done, TaskReason.InContact), ai.Tasks.Of(u));
         Assert.True(r <= Settings.FightCompareM + 1_000, $"{r:F0} m");
@@ -142,25 +142,25 @@ public class TaskTests(ITestOutputHelper output)
         int a = Column(w, ai, c, Earth.Position(Lat, Lon), 0, 2);
         int b = Column(w, ai, c, Off(90, 3_000), 0, 2);
         w.Apply(GroupSystem.Form(a, Formation.LineAbreast, 3_000));
-        int force = w.Groups.Get(a)!.Parent;
+        int force = w.Groups.Get(a)!.Value.Parent;
         w.Apply(GroupSystem.Enter(force, b));
         w.Apply(ai.Orders.Course(Unit.Group(b), 90));   // the player takes it off east
         w.AdvanceTo(w.Time + 15 * 60_000);
-        Assert.NotEqual(Detachment.InLine, w.Groups.Get(force)!.DetachmentOf(b));
+        Assert.NotEqual(Detachment.InLine, w.Groups.Get(force)!.Value.DetachmentOf(b));
         w.Apply(ai.Orders.Join(Unit.Group(b), Unit.Group(force)));
         double s = RunUntil(w, () => ai.Tasks.Of(Unit.Group(b)).Status != TaskState.OnTask, 3600);
         output.WriteLine($"back with its force after {s / 60:F0} min: {ai.Tasks.Of(Unit.Group(b))}");
         Assert.Equal(TaskState.Done, ai.Tasks.Of(Unit.Group(b)).Status);
-        Assert.Equal(Detachment.InLine, w.Groups.Get(force)!.DetachmentOf(b));
+        Assert.Equal(Detachment.InLine, w.Groups.Get(force)!.Value.DetachmentOf(b));
 
-        var bow = Ship(w, w.Groups.GuideShip(w.Groups.Get(force)!)).Position;   // on the force's bow, where it is now: a stern chase
+        var bow = Ship(w, w.Groups.GuideShip(w.Groups.Get(force)!.Value)).Position;   // on the force's bow, where it is now: a stern chase
         var fb = Earth.Forward(bow, 45);                                           // at 4 kn in hand would take hours
         Earth.Advance(ref bow, ref fb, 20_000);
         int lone = Column(w, ai, c, bow, 0, 2);
         w.Apply(ai.Orders.Join(Unit.Group(lone), Unit.Group(force)));
         s = RunUntil(w, () => ai.Tasks.Of(Unit.Group(lone)).Status != TaskState.OnTask, 3600);
         output.WriteLine($"the third squadron joined after {s / 60:F0} min");
-        Assert.Equal(force, w.Groups.Get(lone)!.Parent);
+        Assert.Equal(force, w.Groups.Get(lone)!.Value.Parent);
     }
 
     [Fact]

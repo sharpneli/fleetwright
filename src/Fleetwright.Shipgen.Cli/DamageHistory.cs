@@ -226,13 +226,13 @@ static class DamageHistory
                 if (!r.Afloat)
                     continue;
                 int slot = store.SlotOf(r.Entity);
-                var k = slot >= 0 ? store.Combat.Condition(slot) : null;
-                if (k == null || k.Status != ShipStatus.Afloat)
+                var k = slot >= 0 ? store.Combat.Condition(slot) : default;
+                if (!k.Exists || k.Status != ShipStatus.Afloat)
                 {
-                    (r.Afloat, r.LostMin, r.Loss) = (false, m, k?.Loss ?? LossKind.None);
+                    (r.Afloat, r.LostMin, r.Loss) = (false, m, k.Exists ? k.Loss : LossKind.None);
                     continue;
                 }
-                (r.Main, r.MainOk, r.Dirs, r.DirOk) = (0, 0, k.DirectorWorks.Length, k.DirectorWorks.Count(d => d));
+                (r.Main, r.MainOk, r.Dirs, r.DirOk) = (0, 0, k.DirectorWorks.Length, k.DirectorWorks.ToArray().Count(d => d));
                 for (int i = 0; i < target.Mounts.Length; i++)
                     if (target.Mounts[i].Kind == ComponentKind.Main)
                         (r.Main, r.MainOk) = (r.Main + 1, r.MainOk + (k.MountWorks[i] ? 1 : 0));
@@ -251,7 +251,7 @@ static class DamageHistory
                 r.PeakT = Math.Max(r.PeakT, k.WaterT);
                 if (list.IndexOf(r) == trace && m % 10 == 0)
                     Console.WriteLine(string.Format(Inv, "      {0,5} min  water {1:0} t, list {2:0.0}°, holes {3:0.00} m², speed {4:0.0} kn, power {5:0%}, main {6} of {7}",
-                        m, k.WaterT, k.Attitude.HeelDeg, k.BreachM2.Sum(), store[slot].Speed / 0.514444, k.PowerCap, r.MainOk, r.Main));
+                        m, k.WaterT, k.Attitude.HeelDeg, k.BreachM2.ToArray().Sum(), store[slot].Speed / 0.514444, k.PowerCap, r.MainOk, r.Main));
             }
         });
         return list;

@@ -83,15 +83,15 @@ public class RailsRulesTests(ITestOutputHelper output)
         var at = Earth.Position(Lat, Lon);
         var (la, lo) = Earth.LatLon(at + Vec3d.Cross(Earth.Forward(at, 0), at.Normalized()) * 3000);
         int col = Column(w, c, la, lo, 0, 2);
-        int second = w.Groups.Of(col)!.GroupId;
+        int second = w.Groups.Of(col)!.Value.GroupId;
         w.Apply(GroupSystem.Form(first, Formation.LineAbreast, 3000));
-        w.Apply(GroupSystem.Enter(w.Groups.Get(first)!.Parent, second));
+        w.Apply(GroupSystem.Enter(w.Groups.Get(first)!.Value.Parent, second));
         Run(w, Settings.CoarseStepMs / 1000.0 + 5);   // coarse at this speed: placed on rails at the first coarse step
         Assert.True(AllOnRails(w, lone, 1) && AllOnRails(w, col, 2), "the force on rails");
 
         // the player orders the guide squadron's one ship on its own: out of its line, so its squadron has nobody in line
         w.Apply(ai.Orders.Course(Unit.Ship(lone), 0));
-        Assert.Equal(Detachment.Nudged, w.Groups.Of(lone)!.DetachmentOf(lone));
+        Assert.Equal(Detachment.Nudged, w.Groups.Of(lone)!.Value.DetachmentOf(lone));
         Run(w, 60);
         output.WriteLine($"a minute on: the lone ship {(Ship(w, lone).OnRails ? "on" : "off")} rails, the column {(AllOnRails(w, col, 2) ? "on" : "off")}");
         Assert.True(AllOnRails(w, col, 2), "the rest of the force went back on rails");
@@ -103,7 +103,7 @@ public class RailsRulesTests(ITestOutputHelper output)
         var (w, ai, c) = Make();
         w.Apply(Command.SetSpeed(Settings.RailsSnapMinSpeed));
         int g = Column(w, c, Lat, Lon, 0, 3);
-        int group = w.Groups.Of(g)!.GroupId;
+        int group = w.Groups.Of(g)!.Value.GroupId;
         Run(w, Settings.CoarseStepMs / 1000.0 + 5);   // coarse at this speed: placed on rails at the first coarse step
         Assert.True(AllOnRails(w, g, 3));
 

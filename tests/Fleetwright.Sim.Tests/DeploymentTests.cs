@@ -57,7 +57,7 @@ public class DeploymentTests(ITestOutputHelper output)
         var at = Earth.Position(Lat, Lon);
         int first = Column(w, ai, bb, at, 135, 3);
         w.Apply(GroupSystem.Form(first, Formation.LineAbreast, 1_850));
-        int force = w.Groups.Get(first)!.Parent;
+        int force = w.Groups.Get(first)!.Value.Parent;
         for (int k = 1; k < 4; k++)
         {
             // abeam to starboard of a south-east course: south-west
@@ -80,14 +80,14 @@ public class DeploymentTests(ITestOutputHelper output)
         output.WriteLine($"one group of {g.Count}, {g.TonnageT:F0} t; its van #{g.Van}");
         Assert.Equal(6, g.Count);
         Assert.True(g.TonnageT > 6 * 14_000, $"{g.TonnageT:F0}");   // six dreadnoughts, as they're taken
-        Assert.Equal(w.Groups.Get(w.Groups.Count)!.Guide, g.Van);   // the enemy column's guide leads it north
+        Assert.Equal(w.Groups.Get(w.Groups.Count)!.Value.Guide, g.Van);   // the enemy column's guide leads it north
     }
 
     [Fact]
     public void Four_columns_deploy_into_one_line_across_the_enemy_van_s_course()
     {
         var (w, ai, force, enemy) = Make(deploy: true);
-        var f = w.Groups.Get(force)!;
+        var f = w.Groups.Get(force)!.Value;
         double deployed = -1, began = -1;
         for (int s = 1; s <= 45 * 60 && deployed < 0; s++)
         {
@@ -99,7 +99,7 @@ public class DeploymentTests(ITestOutputHelper output)
         }
         // formed: where the line lies on the enemy van
         var guide = Ship(w, w.Groups.GuideShip(f));
-        var van = Ship(w, w.Groups.Get(enemy)!.Guide);
+        var van = Ship(w, w.Groups.Get(enemy)!.Value.Guide);
         var rel = guide.Position - van.Position;
         double offHisBow = Math.Acos(Vec3d.Dot(rel, van.Forward) / rel.Length) * 180 / Math.PI;
         double r = Earth.Distance(guide.Position, van.Position);
@@ -120,7 +120,7 @@ public class DeploymentTests(ITestOutputHelper output)
         // away, now do less than their 6" guns, so a force of them deploys as a battle force would; never by type
         var (w, _, force, _) = Make(deploy: true, design: "v25", scenario: true);
         w.AdvanceTo(w.Time + 20 * 60_000);
-        Assert.Equal(Formation.LineAbreast, w.Groups.Get(force)!.Formation);   // a battle force deploys; a flotilla doesn't
+        Assert.Equal(Formation.LineAbreast, w.Groups.Get(force)!.Value.Formation);   // a battle force deploys; a flotilla doesn't
     }
 
     [Fact]
@@ -128,6 +128,6 @@ public class DeploymentTests(ITestOutputHelper output)
     {
         var (w, ai, force, _) = Make(deploy: false);
         w.AdvanceTo(w.Time + 30 * 60_000);
-        Assert.Equal(Formation.LineAbreast, w.Groups.Get(force)!.Formation);
+        Assert.Equal(Formation.LineAbreast, w.Groups.Get(force)!.Value.Formation);
     }
 }

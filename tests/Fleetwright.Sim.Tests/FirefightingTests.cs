@@ -21,7 +21,7 @@ public class FirefightingTests(ITestOutputHelper output)
 
     static ShipCondition Fresh(ShipClass c, string doctrine)
     {
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         (k.Readiness, k.DamageControl) = (Settings.Readiness[1], Doctrine(doctrine));
         return k;
@@ -114,7 +114,7 @@ public class FirefightingTests(ITestOutputHelper output)
             Assert.True(k.Parties[p].ArriveMs >= 1000 + Doctrine("1916").MusterS * 1000, "mustered first"));
 
         // nobody fights for a doctrine of none
-        var none = new ShipCondition();
+        var none = ShipCondition.Alone();
         none.Reset(c);
         Fires.Ignite(c, none, a, 0.3, Settings);
         for (int t = 0; t < 600; t++)
@@ -171,7 +171,7 @@ public class FirefightingTests(ITestOutputHelper output)
         var c = Class(design);
         var k = w.Ships.Store.Combat.Condition(w.Ships.Store.SlotOf(1));
         if (dry)
-            Array.Fill(k.MainCutMs, 1);   // every section's main cut from the start
+            k.MainCutMs.Fill(1);   // every section's main cut from the start
         int cell = Enumerable.Range(0, c.Cells.Length).First(i => c.FireSpaces[i].Use == FireUse.Quarters && c.FireSpaces[i].AreaM2 > 30);
         w.Apply(DamageSystem.BurnCell(1, cell));
         int lit = 0;
@@ -179,7 +179,7 @@ public class FirefightingTests(ITestOutputHelper output)
         for (int sec = 0; sec < 3600 && k.Status == ShipStatus.Afloat; sec += 10)
         {
             w.AdvanceTo(w.Time + 10_000);
-            lit = Math.Max(lit, k.Fire.Count(x => x.Phase != BurnPhase.None));
+            lit = Math.Max(lit, k.Fire.ToArray().Count(x => x.Phase != BurnPhase.None));
             if (double.IsNaN(outMin) && k.Fires == 0)
                 outMin = (sec + 10) / 60.0;
         }

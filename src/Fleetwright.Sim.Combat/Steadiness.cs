@@ -26,42 +26,39 @@ public static class Steadiness
     public const int Channels = 6;
 
     /// <summary>A class's stations with men at work (every group with a battle crew but the repair men's quarters), each
-    /// open or enclosed and how its men are covered from a burst near it; the open ones by x. At spawn.</summary>
-    internal static void Setup(ShipClass c, ShipCondition k)
+    /// open or enclosed and how its men are covered from a burst near it; the open ones by x: once a class (<see cref="ConditionLayout"/>).</summary>
+    internal static (int[] Of, int[] Group, bool[] Open, byte[] Cover, int[] OpenByX) Stations(ShipClass c)
     {
         int groups = c.Components.Length + c.Cells.Length, n = 0, open = 0;
-        k.StationOf = new int[groups];
+        var stationOf = new int[groups];
         for (int g = 0; g < groups; g++)
         {
             int crew = g < c.Components.Length ? c.Components[g].BattleCrew : c.Cells[g - c.Components.Length].BattleCrew;
-            k.StationOf[g] = crew > 0 && BattleStations.Of(c, g) != BattleStation.Repair ? n++ : -1;
+            stationOf[g] = crew > 0 && BattleStations.Of(c, g) != BattleStation.Repair ? n++ : -1;
         }
-        k.StationGroup = new int[n];
-        (k.StationOpen, k.StationCover) = (new bool[n], new byte[n]);
-        k.Duress = new double[n * Channels];
-        (k.DuressMs, k.CalmMs, k.OfficerAt, k.BurnMs) = (new long[n], new long[n], new long[n], new long[n]);
-        (k.Shaken, k.Frozen, k.NerveKept, k.Over) = (new int[n], new int[n], new double[n], new bool[n]);
-        (k.InsideStamp, k.NearStamp, k.Active, k.IsActive) = (new int[n], new int[n], new int[n], new bool[n]);
+        var stationGroup = new int[n];
+        var (stationOpen, stationCover) = (new bool[n], new byte[n]);
         for (int g = 0; g < groups; g++)
         {
-            int s = k.StationOf[g];
+            int s = stationOf[g];
             if (s < 0)
                 continue;
-            k.StationGroup[s] = g;
-            (k.StationOpen[s], int cover) = Kind(c, g);
-            k.StationCover[s] = (byte)cover;
-            open += k.StationOpen[s] ? 1 : 0;
+            stationGroup[s] = g;
+            (stationOpen[s], int cover) = Kind(c, g);
+            stationCover[s] = (byte)cover;
+            open += stationOpen[s] ? 1 : 0;
         }
-        k.OpenByX = new int[open];
+        var openByX = new int[open];
         var x = new double[open];
         open = 0;
         for (int s = 0; s < n; s++)
-            if (k.StationOpen[s])
+            if (stationOpen[s])
             {
-                k.OpenByX[open] = s;
-                x[open++] = CentreX(c, k.StationGroup[s]);
+                openByX[open] = s;
+                x[open++] = CentreX(c, stationGroup[s]);
             }
-        Array.Sort(x, k.OpenByX);
+        Array.Sort(x, openByX);
+        return (stationOf, stationGroup, stationOpen, stationCover, openByX);
     }
 
     /// <summary>Whether a group's station is open (its men see what lands about them) and how they're covered from a burst
@@ -82,21 +79,10 @@ public static class Steadiness
         return (b.X0 + b.X1) / 2;
     }
 
-    /// <summary>A ship's men steady again (at spawn): no duress, every officer there, the nerve whole.</summary>
+    /// <summary>A ship's men steady (at spawn, her block cleared): no duress, every officer there, the nerve whole.</summary>
     internal static void Reset(ShipCondition k)
     {
-        Array.Clear(k.Duress);
-        Array.Clear(k.DuressMs);
-        Array.Clear(k.CalmMs);
-        Array.Clear(k.OfficerAt);
-        Array.Clear(k.BurnMs);
-        Array.Clear(k.Shaken);
-        Array.Clear(k.Frozen);
-        Array.Clear(k.Over);
-        Array.Clear(k.InsideStamp);
-        Array.Clear(k.NearStamp);
-        Array.Clear(k.IsActive);
-        Array.Fill(k.NerveKept, 1.0);
+        k.NerveKept.Fill(1.0);
         (k.ActiveN, k.SpareOfficers, k.NerveDueMs, k.StirredId) = (0, -1, 0, -1);
     }
 

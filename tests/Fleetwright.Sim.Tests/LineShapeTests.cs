@@ -46,12 +46,12 @@ public class LineShapeTests(ITestOutputHelper output)
         {
             int a = Column(w, ai, bb, Off(at, 90, sq * 3_600), 4), b = Column(w, ai, bb, Off(at, 90, sq * 3_600 + 1_800), 4);
             w.Apply(GroupSystem.Form(a, Formation.LineAbreast, 1_800));
-            int force = w.Groups.Get(a)!.Parent;
+            int force = w.Groups.Get(a)!.Value.Parent;
             w.Apply(GroupSystem.Enter(force, b));
             if (sq == 0)
             {
                 w.Apply(GroupSystem.Form(force, Formation.LineAbreast, 3_600));
-                fleet = w.Groups.Get(force)!.Parent;
+                fleet = w.Groups.Get(force)!.Value.Parent;
             }
             else
                 w.Apply(GroupSystem.Enter(fleet, force));
@@ -71,7 +71,7 @@ public class LineShapeTests(ITestOutputHelper output)
     static double Worst(World w, int fleet)
     {
         var line = new List<(int Ship, double AsternM, double AbeamM)>();
-        var g = w.Groups.Get(fleet)!;
+        var g = w.Groups.Get(fleet)!.Value;
         w.Groups.LineOffsets(g, line);
         var guide = w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.GuideShip(g))];
         var starboard = Vec3d.Cross(guide.Forward, guide.Position.Normalized());
@@ -101,20 +101,20 @@ public class LineShapeTests(ITestOutputHelper output)
     {
         var (w, _, fleet) = Make();
         w.Apply(GroupSystem.Shape(fleet, LineShape.Columns));
-        var top = w.Groups.Get(fleet)!;
+        var top = w.Groups.Get(fleet)!.Value;
         Assert.Equal(Formation.LineAbreast, top.Formation);
         Assert.Equal(4_000, top.SpacingM);   // two columns of 4 x 500 m in each squadron
         foreach (int m in top.Line)
         {
-            var sq = w.Groups.Get(m)!;
+            var sq = w.Groups.Get(m)!.Value;
             Assert.Equal((Formation.LineAbreast, 2_000.0), (sq.Formation, sq.SpacingM));
             foreach (int d in sq.Line)
-                Assert.Equal((Formation.Column, 500.0), (w.Groups.Get(d)!.Formation, w.Groups.Get(d)!.SpacingM));
+                Assert.Equal((Formation.Column, 500.0), (w.Groups.Get(d)!.Value.Formation, w.Groups.Get(d)!.Value.SpacingM));
         }
         w.Apply(GroupSystem.Shape(fleet, LineShape.Abreast));
         Assert.Equal((Formation.LineAbreast, 4_000.0), (top.Formation, top.SpacingM));   // 8 ships a squadron at 500 m
-        Assert.Equal(2_000, w.Groups.Get(top.Line[0])!.SpacingM);
-        Assert.Equal(Formation.LineAbreast, w.Groups.Get(w.Groups.Get(top.Line[0])!.Line[0])!.Formation);
+        Assert.Equal(2_000, w.Groups.Get(top.Line[0])!.Value.SpacingM);
+        Assert.Equal(Formation.LineAbreast, w.Groups.Get(w.Groups.Get(top.Line[0])!.Value.Line[0])!.Value.Formation);
     }
 
     /// <summary>Abreast at a spacing given (a search's scouting line, docs/battle/balance.md BL5): all 24 ships one line,
@@ -125,7 +125,7 @@ public class LineShapeTests(ITestOutputHelper output)
         var (w, _, fleet) = Make();
         w.Apply(GroupSystem.Shape(fleet, LineShape.Abreast, 7_200));
         var line = new List<(int Ship, double AsternM, double AbeamM)>();
-        w.Groups.LineOffsets(w.Groups.Get(fleet)!, line);
+        w.Groups.LineOffsets(w.Groups.Get(fleet)!.Value, line);
         var abeam = line.Select(l => l.AbeamM).OrderBy(x => x).ToList();
         output.WriteLine($"abeam {string.Join(", ", abeam.Select(x => $"{x / 1000:F1}"))} km; astern {line.Max(l => Math.Abs(l.AsternM)):F0} m at most");
         Assert.Equal(24, abeam.Count);
@@ -140,10 +140,10 @@ public class LineShapeTests(ITestOutputHelper output)
         var (w, ai, fleet) = Make();
         w.AdvanceTo(w.Time + 60_000);
         w.Apply(ai.Orders.Shape(Unit.Group(fleet), LineShape.OneLine));
-        var top = w.Groups.Get(fleet)!;
+        var top = w.Groups.Get(fleet)!.Value;
         Assert.Equal((Formation.Column, 500.0), (top.Formation, top.SpacingM));
         foreach (int m in top.Line)
-            Assert.Equal((Formation.Column, 500.0), (w.Groups.Get(m)!.Formation, w.Groups.Get(m)!.SpacingM));
+            Assert.Equal((Formation.Column, 500.0), (w.Groups.Get(m)!.Value.Formation, w.Groups.Get(m)!.Value.SpacingM));
         double line = Form(w, fleet, 90);
         output.WriteLine($"one line ahead of 24 in {line:F1} min");
         Assert.True(line > 0, $"not one line after 90 min: worst {Worst(w, fleet):F0} m off");

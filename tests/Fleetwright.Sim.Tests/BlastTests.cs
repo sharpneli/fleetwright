@@ -309,7 +309,7 @@ public class BlastTests(ITestOutputHelper output)
             var r = RandomStream.Named(11, "door " + i);
             doors.Add(GasNetwork.For(c).Detonate(k, cell, at, 10, f, default, Settings, ref r).Doors);
         }
-        int blown = k.JoinMarks.Count(m => (m & JoinMark.DoorBlown) != 0);
+        int blown = k.JoinMarks.ToArray().Count(m => (m & JoinMark.DoorBlown) != 0);
         output.WriteLine($"  doors blown by each burst: {string.Join(", ", doors)}; marked {blown}");
         Assert.True(blown > 0);
         Assert.Equal(blown, doors.Sum());

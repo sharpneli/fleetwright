@@ -86,7 +86,7 @@ public sealed class CombatStore
 
     Row[] rows = [];
     int[] engaged = [];   // how many of her batteries are: a column of its own, swept over the ships
-    ShipCondition?[] conditions = [];
+    readonly ConditionStore conditions = new();
     // a class's mount types' flash, cd a gun (MuzzleFlash.EffectiveCd over its guns): filled at a class's first salvo
     readonly Dictionary<ShipClass, double[]> flashOf = new(ReferenceEqualityComparer.Instance);
 
@@ -99,7 +99,7 @@ public sealed class CombatStore
         {
             int n = Math.Max(slot + 1, Math.Max(16, rows.Length * 2));
             Array.Resize(ref rows, n);
-            Array.Resize(ref conditions, n);
+            conditions.Grow(n);
             Array.Resize(ref engaged, n);
         }
         // the last ship's rows in this slot go back, hers are taken: the same ones, for one of the same class
@@ -136,7 +136,7 @@ public sealed class CombatStore
         }
         foreach (ref var b in Batteries(slot))
             b.Ranging = new RangingRecord(-1, 0, 0, 0);
-        (conditions[slot] ??= new ShipCondition()).Reset(cls);
+        conditions[slot].Reset(cls);
         r.Sea = new SeaMotion { Class = cls, Key = -1, Gm = 1 };
         var sea = Sea(slot);
         SeaAboard.Place(cls, sea.X, sea.Y);
@@ -220,7 +220,7 @@ public sealed class CombatStore
     public int Target(int slot, int battery) => Has(slot, battery) ? Battery(slot, battery).Target : 0;
 
     /// <summary>A ship's condition (docs/battle/fighting.md 4.3a): its parts, cells and what it can still do.</summary>
-    public ShipCondition Condition(int slot) => conditions[slot]!;
+    public ShipCondition Condition(int slot) => conditions[slot];
 
     /// <summary>The sea's motion against a ship's points (docs/battle/error-sources.md ES4), as the gunnery last worked it
     /// out.</summary>
@@ -256,7 +256,7 @@ public sealed class CombatStore
         (l.Loaded, l.FiredMs) = (Math.Max(l.Loaded - n, 0), ms);
         if (l.Spare > 0)
             l.LoadedMs = ms + (long)Math.Round(row.ReloadS * 1000);
-        var w = conditions[slot]!.Warheads;
+        var w = conditions[slot].Warheads;
         w[launcher] = Math.Min(w[launcher], l.Loaded + l.Spare);   // the warheads aboard go with them (docs/battle/explosions.md EX6c)
         Touched = true;
         rows[slot].Moved = true;
@@ -267,7 +267,7 @@ public sealed class CombatStore
     {
         ref var l = ref Launchers(slot)[launcher];
         (l.Loaded, l.Spare) = (0, 0);
-        conditions[slot]!.Warheads[launcher] = 0;
+        conditions[slot].Warheads[launcher] = 0;
         Touched = true;
     }
 

@@ -368,7 +368,10 @@ public sealed partial class AdmiralLayer
         if (beaten || no || groups.Get(member) is not { } sub || !AnyTorpedoes(ctx, sub))
         {
             if (a.AttackDoneCount == a.AttackDone.Length)
-                Array.Resize(ref a.AttackDone, a.AttackDoneCount * 2);
+            {
+                ref var r = ref rows[a.GroupId];
+                ints.Grow(ref r.AttackDoneAt, ref r.AttackDoneRoom, 2 * r.AttackDoneRoom);
+            }
             a.AttackDone[a.AttackDoneCount++] = member;
             a.AttackBeaten |= beaten;
             return false;
@@ -391,16 +394,16 @@ public sealed partial class AdmiralLayer
         var (over, beaten) = AttackOver(ctx, guide);
         if (!over)
             return (false, false);
-        var a = Find(g.GroupId) is int fi and >= 0 ? admirals[fi] : null;
+        Admiral? his = Find(g.GroupId) is int fi and >= 0 ? admirals[fi] : null;
         for (int i = 1; i < g.Line.Count; i++)
         {
             bool done = groups.Get(g.Line[i]) is not { } sub || !AnyTorpedoes(ctx, sub);
-            for (int k = 0; a != null && k < a.AttackDoneCount && !done; k++)
+            for (int k = 0; his is { } a && k < a.AttackDoneCount && !done; k++)
                 done = a.AttackDone[k] == g.Line[i];
             if (!done)
                 return (false, false);
         }
-        return (true, beaten || a?.AttackBeaten == true);
+        return (true, beaten || his?.AttackBeaten == true);
     }
 
     /// <summary>The contact torpedoes are for: the biggest in sight within <see cref="SimSettings.FightCompareM"/>, by her

@@ -130,8 +130,8 @@ public class NearMissTests(ITestOutputHelper output)
         if (a.Ships.Store.SlotOf(2) is int slot and >= 0)
         {
             var k = a.Ships.Store.Combat.Condition(slot);
-            output.WriteLine($"near misses {a.Shells.NearMissCount}, logged {lines}; hits {a.Shells.Hits}; killed {k.Killed}, wounded {k.Wounded}, holes {k.BreachM2.Sum():0.000} m²");
-            Assert.True(k.Killed + k.Wounded > 0 || k.BreachM2.Sum() > 0);
+            output.WriteLine($"near misses {a.Shells.NearMissCount}, logged {lines}; hits {a.Shells.Hits}; killed {k.Killed}, wounded {k.Wounded}, holes {k.BreachM2.ToArray().Sum():0.000} m²");
+            Assert.True(k.Killed + k.Wounded > 0 || k.BreachM2.ToArray().Sum() > 0);
         }
         else
             output.WriteLine($"near misses {a.Shells.NearMissCount}, logged {lines}; hits {a.Shells.Hits}; she went down");

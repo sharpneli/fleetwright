@@ -401,7 +401,8 @@ src/
                               #   WorldTime (ms since 1850), Sun, RandomStream, StateHash, SimSettings, Track (a
                               #   constant-velocity Kalman track on the sphere and a range-and-bearing fix: pictures and
                               #   fire control), CubeIndex (the one "what is near here" grid), Land (rings,
-                              #   IsLand), CubeSphere (the cube's faces, gnomonic), Shore (the land index the sim asks:
+                              #   IsLand), RunTable and BlockTable (rows handed out in runs, blocks in pages: docs/battle/storage.md,
+                              #   read it before adding per-ship state), CubeSphere (the cube's faces, gnomonic), Shore (the land index the sim asks:
                               #   IsLand, Clearance, FirstContact along great circles and rhumb lines; World.Shore)
   Fleetwright.Sim.Ships/      # the ships' data: ShipClass (a built Ship's hitboxes and report as read-only, int-indexed
                               #   tables: Rows.cs), ShipClassCompiler (strict: every kind an enum, every link an index),
@@ -421,7 +422,8 @@ src/
                               #   the range table: falls by elevation x speed x muzzle height), CombatStore (each ship's
                               #   mounts as analytic train/elevation anchors, loading clocks, rounds), FireControl (the
                               #   chain's pure models: reading errors, dispersion, laying a gun with its ship's motion, the
-                              #   spotting ladder), Condition (Hit, each ship's ShipCondition), Terminal (penetration:
+                              #   spotting ladder), Condition (Hit; ShipCondition, a handle: a ship's plain fields a row, the rest runs of one block,
+                              #   ConditionLayout and ConditionStore), Terminal (penetration:
                               #   Thompson's limit and its inverse; the fuze, the outcome), Effects (what a hit wrecks, holes, fire, crew; every burst's one path, `Effects.Site`: within her, or outside her, Effects.Outside.cs, docs/battle/explosions.md "One outside"), GasNetwork (any explosion's gas through her cells and what it tears: docs/battle/explosions.md), HullGirder (her section from those same boundaries, the moments on it; broken, or an end off, after every explosion and as she floods), NearMiss (a missed
                               #   shell's burst in the water: its fuze, who's near, the water's shock; the rest the one outside path), Underwater (a torpedo's
                               #   warhead at the hull on the one outside path: a dud, whether a protection held), TorpedoAim (the intercept,

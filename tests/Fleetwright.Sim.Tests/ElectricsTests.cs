@@ -14,7 +14,7 @@ public class ElectricsTests(ITestOutputHelper output)
 
     static ShipCondition Fresh(ShipClass c)
     {
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         return k;
     }
@@ -260,7 +260,7 @@ public class ElectricsTests(ITestOutputHelper output)
         Assert.Equal(Shedding.Guns, k.Shed);
         Assert.True(k.ByHand(main, now));
         Assert.False(k.PlantOut);
-        Assert.DoesNotContain(true, k.SearchlightWorks);
+        Assert.DoesNotContain(true, k.SearchlightWorks.ToArray());
         Assert.Equal(0, k.PumpShare);
     }
 

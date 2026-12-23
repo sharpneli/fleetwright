@@ -42,12 +42,47 @@ quarter to a tenth of the arrays are a cache line or less. A Jutland's is some 2
 
 | Step | What | Status |
 |---|---|---|
-| ST1 | **Guns and launchers.** One table each of mounts, batteries, launchers and rounds, a ship's rows together; what was seven arrays by battery is one row a battery. A ship's row says where hers start. | |
-| ST2a | **Damage's arrays** into one block a ship: every array a run in it, those read together beside each other, laid out once a class. | |
-| ST2b | **Damage's plain fields** into a row a ship; `ShipCondition` becomes a handle (a store and a slot), as `ShipState` is. | |
-| ST3 | **Groups and admirals**: rows and ids; lists of members as runs in a table. | |
-| - | Take stock with the user. | |
+| ST1 | **Guns and launchers.** One table each of mounts, batteries, launchers and rounds, a ship's rows together; what was seven arrays by battery is one row a battery. A ship's row says where hers start. | done 2026-12-23 |
+| ST2a | **Damage's arrays** into one block a ship: every array a run in it, those read together beside each other, laid out once a class. | done 2026-12-23 |
+| ST2b | **Damage's plain fields** into a row a ship; `ShipCondition` becomes a handle (a store and a slot), as `ShipState` is. | done 2026-12-23 |
+| ST3 | **Groups and admirals**: rows and ids; lists of members as runs in a table. | done 2026-12-23 |
+| - | Take stock with the user. | next |
 
 ## Baseline
 
 At 9784c2b0, 2 workers: squadrons 1da09256c6930ae5, Tsushima 3208ea3b216b508c, the Jutland a46e948206ed5d34.
+
+## How it lies now
+
+- `RunTable<T>` (Sim.Core): rows handed out in runs, a run given back taken again by the next that asks for as many.
+  `BlockTable`: blocks of bytes out of a few big pages, a block never moving.
+- **`CombatStore`**: tables of mounts, batteries, launchers, rounds and the sea's points; a `Row` a ship says where hers start.
+  How many batteries a ship has engaged stays a column of its own: it's swept over the ships.
+- **`ShipCondition`** is a handle. Her plain fields are a `ConditionRow`, each asked by its name through a reference; the rest are
+  runs of her block, in the order of `Col` (`ConditionLayout`), worked out once a class: what she can still do first (the
+  gunnery, the sightings and the AI read it of ships never hit), then her parts, her water, her holes, her fires, her men,
+  her structure. Eight arrays were facts of her class copied to every ship (which fire space a part is in, which station
+  a group of men): the layout has them once.
+- **Groups and admirals**: a group's id is its row (ids are never reused), an admiral's his group's. `Group` and `Admiral` are
+  handles; members and the line are a run, read through (`Units`).
+
+## What it cost and gave
+
+Every battle ends as it did (the baseline above) and dc-history's results are the same to the last printed digit. No faster:
+the damage bench alone (`dc-history`, old and new side by side) 3-4% slower, a ship's damage one block instead of 118 arrays.
+What it gave is one way of storing things: ids and rows, a ship's data together.
+
+## Traps
+
+- **A handle made with a bare `new()` points nowhere.** `ShipCondition`'s is a compile error; `ShipCondition.Alone()` makes one of
+  its own for tests and benches. (ST2 broke the immune zone so: no battle runs it, its tests caught it.)
+- **`a.X = f()` finds where `a.X` is before `f()` runs.** Where a table may grow in play (admirals: `f` may make one), a handle has
+  setters, not references. Ships' rows grow only at a spawn, so theirs are references.
+- **A maybe-missing handle is a `Nullable`** (`Group?`), so `is { } g` still asks. A plain struct would always match.
+- **`ReferenceEquals` on a handle is always false** and compiles: `==` instead.
+- **A loop that asks by name pays the lookup every time.** `k.JoinMarks[p]` finds the store, the row, the run and then the
+  element. Flooding's loop over a ship's edges asked for a dozen so and took six times as long (157 -> 912 ms in a profile);
+  with each run taken once at the top it's level again. Elsewhere the names are fine.
+- **A handle passed as an `IEnumerable` is boxed**: `List.AddRange(g.Line)` was free with a list, garbage every think with
+  `Units`. So `Units` isn't one: what would box doesn't compile, and `ToArray()` says it's a copy.
+- What outlives a world (the gas networks' pools) lets go of its handle, or it holds the whole world's pages.

@@ -691,9 +691,9 @@ public sealed partial class ShipSystem
         }
     }
 
-    void DerailGroup(World world, GroupSystem.Group? g)
+    void DerailGroup(World world, GroupSystem.Group? of)
     {
-        if (g == null)
+        if (of is not { } g)
             return;
         var groups = world.Groups;
         if (groups.GuideShip(groups.TopOf(g)) is int s and > 0)

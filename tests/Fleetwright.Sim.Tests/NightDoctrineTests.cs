@@ -161,7 +161,7 @@ public class NightDoctrineTests(ITestOutputHelper output)
             int slot = w.Ships.Store.SlotOf(1);
             var k = w.Ships.Store.Combat.Condition(slot);
             var c = k.Class;
-            double Sum() => k.StationGroup.Sum(g => Steadiness.Duress(c, k, g, w.Time.Ms, S));
+            double Sum() => k.StationGroup.ToArray().Sum(g => Steadiness.Duress(c, k, g, w.Time.Ms, S));
             double before = Sum();
             w.Damage.Salvo(w, slot, straddle);
             return (Sum() - before) / k.StationGroup.Length;

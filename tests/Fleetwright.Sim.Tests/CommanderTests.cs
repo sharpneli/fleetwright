@@ -198,8 +198,8 @@ public class CommanderTests(ITestOutputHelper output)
         for (double s = 0; s < 45 * 60 && double.IsNaN(fired); s += 60)
         {
             Run(w, 60);
-            var f = w.Groups.Get(flotilla.GroupId)!;
-            var units = f.IsForce ? f.Members.Select(Unit.Group).Prepend(flotilla) : [flotilla];
+            var f = w.Groups.Get(flotilla.GroupId)!.Value;
+            var units = f.IsForce ? f.Members.ToArray().Select(Unit.Group).Prepend(flotilla) : [flotilla];
             if (double.IsNaN(sent) && units.FirstOrDefault(u => ai.Commanders.GivenOf(u).Given == TaskKind.Attack) is { Id: not 0 } d)
                 (sent, attacking) = (s, d);
             for (long i = w.CombatLog.Written - seen - 1; i >= 0; i--)
@@ -273,7 +273,7 @@ public class CommanderTests(ITestOutputHelper output)
         w.Apply(ai.Orders.Commander(1, CommanderMode.On));
         Run(w, 3 * 60);
         var declined = ai.Commanders.PhaseOf(1);
-        foreach (int e in w.Groups.Get(fleet.GroupId)!.Line.ToArray())
+        foreach (int e in w.Groups.Get(fleet.GroupId)!.Value.Line.ToArray())
             w.Apply(ShipSystem.Drop(e));   // out of sight
         Run(w, 10 * 60);
         var unseen = ai.Commanders.PhaseOf(1);
@@ -463,7 +463,7 @@ public class CommanderTests(ITestOutputHelper output)
         var (sla, slo) = LatLon(Off(0, 80_000));
         w.Apply(ai.Orders.Search(u, sla, slo));   // as the commander or a scenario would give it: the AI's, not by hand
         Run(w, 3 * 60);
-        var g = w.Groups.Get(u.GroupId)!;
+        var g = w.Groups.Get(u.GroupId)!.Value;
         var spread = (g.Formation, g.SpacingM, ai.Tasks.Of(u).Kind);
         w.Apply(ai.Orders.Automate(u, false));
         Run(w, 10 * 60);
@@ -491,7 +491,7 @@ public class CommanderTests(ITestOutputHelper output)
         for (int s = 0; s < 60; s++)
         {
             Run(w, 60);
-            var line = w.Groups.Get(u.GroupId)!.Line;
+            var line = w.Groups.Get(u.GroupId)!.Value.Line;
             var guide = w.Ships.Store[w.Ships.Store.SlotOf(line[0])].Position;
             foreach (int e in line)
                 widest = Math.Max(widest, Earth.Distance(guide, w.Ships.Store[w.Ships.Store.SlotOf(e)].Position));
@@ -513,7 +513,7 @@ public class CommanderTests(ITestOutputHelper output)
         w.Apply(ai.Orders.Commander(1, CommanderMode.On));
         Run(w, 2 * 60);
         var before = ai.Commanders.PhaseOf(1);
-        var line = w.Groups.Get(mine.GroupId)!.Line;
+        var line = w.Groups.Get(mine.GroupId)!.Value.Line;
         int a = line[2], b = line[3];
         w.Apply(ShipSystem.Drop(a));   // two of his four gone
         w.Apply(ShipSystem.Drop(b));
@@ -639,7 +639,7 @@ public class CommanderTests(ITestOutputHelper output)
         var main = Column(w, ai, bb, Earth.Position(Lat, Lon), 0, 4);
         w.Apply(ai.Orders.Commander(0, CommanderMode.On));
         Run(w, 80 * 60);   // out on what speed they have over the squadron's: 6 kn, from 1.8 km astern to 9 km off the bow
-        var g = w.Groups.Get(main.GroupId)!;
+        var g = w.Groups.Get(main.GroupId)!.Value;
         var store = w.Ships.Store;
         var guide = store[store.SlotOf(g.Guide)];
         double want = Settings.LookoutVisibilityShare * 30_000;
@@ -671,7 +671,7 @@ public class CommanderTests(ITestOutputHelper output)
         w2.Apply(ai2.Orders.Commander(0, CommanderMode.On));
         Run(w2, 10 * 60);
         Assert.Equal(UnitRole.Scout, ai2.Roles.Of(cruisers));
-        Assert.Equal(0, w2.Groups.Get(main2.GroupId)!.Wings);
+        Assert.Equal(0, w2.Groups.Get(main2.GroupId)!.Value.Wings);
     }
 
     /// <summary>The fast wing's choice (docs/battle/allocation.md AL5): a battleship squadron with battlecruisers beside it
@@ -715,9 +715,9 @@ public class CommanderTests(ITestOutputHelper output)
         Run(w, 4 * 60);
         output.WriteLine($"merges {ai.Regroup.Count}: " + string.Join(", ", Enumerable.Range(0, ai.Regroup.Count).Select(i => ai.Regroup[i])));
         Assert.Null(w.Groups.Get(worn.GroupId));
-        Assert.Equal(6, w.Groups.Get(whole.GroupId)!.Members.Count);
-        Assert.Equal(new[] { first, first + 1 }, w.Groups.Get(whole.GroupId)!.Members.Skip(4));
-        Assert.Equal(2, w.Groups.Get(cruisers.GroupId)!.Members.Count);   // not alike: not into the cruisers
+        Assert.Equal(6, w.Groups.Get(whole.GroupId)!.Value.Members.Count);
+        Assert.Equal(new[] { first, first + 1 }, w.Groups.Get(whole.GroupId)!.Value.Members.ToArray().Skip(4));
+        Assert.Equal(2, w.Groups.Get(cruisers.GroupId)!.Value.Members.Count);   // not alike: not into the cruisers
         Assert.Equal(1, ai.Regroup.Count);
     }
 

@@ -127,7 +127,7 @@ static class CrewHistory
         int slot = w.Ships.Store.SlotOf(r.Entity);
         if (slot < 0 || w.Ships.Store.Combat.Condition(slot) is not { Status: ShipStatus.Afloat } k)
             return;
-        (r.MostShaken, r.MostFrozen) = (Math.Max(r.MostShaken, k.Shaken.Sum()), Math.Max(r.MostFrozen, k.Frozen.Sum()));
+        (r.MostShaken, r.MostFrozen) = (Math.Max(r.MostShaken, k.Shaken.ToArray().Sum()), Math.Max(r.MostFrozen, k.Frozen.ToArray().Sum()));
         // her own count, whatever it was (a hit, its gas as it lands over the seconds after: docs/battle/workers.md ET, her fires' parties)
         (r.Killed, r.Wounded) = ((int)Math.Round(k.Killed), (int)Math.Round(k.Wounded));
     }
@@ -136,8 +136,8 @@ static class CrewHistory
     {
         var store = w.Ships.Store;
         int slot = store.SlotOf(r.Entity);
-        var k = slot >= 0 ? store.Combat.Condition(slot) : null;
-        if (k == null || k.Status != ShipStatus.Afloat)
+        var k = slot >= 0 ? store.Combat.Condition(slot) : default;
+        if (!k.Exists || k.Status != ShipStatus.Afloat)
         {
             if (r.Lost < 0)
                 r.Lost = i;
@@ -152,8 +152,8 @@ static class CrewHistory
                 (ok, r.Batteries[i][b]) = (ok + 1, r.Batteries[i][b] + 1);
         r.Mounts[i] = ok;
         r.Conned[i] = k.Conned ? 1 : 0;
-        (r.Reliefs[i], r.Covered[i]) = (k.In.Sum(), k.Covered.Sum());
-        (r.Shaken[i], r.Frozen[i], r.Officers[i]) = (k.Shaken.Sum(), k.Frozen.Sum(), k.OfficerAt.Count(t => t != 0));
+        (r.Reliefs[i], r.Covered[i]) = (k.In.ToArray().Sum(), k.Covered.ToArray().Sum());
+        (r.Shaken[i], r.Frozen[i], r.Officers[i]) = (k.Shaken.ToArray().Sum(), k.Frozen.ToArray().Sum(), k.OfficerAt.ToArray().Count(t => t != 0));
         double men = 0, fire = 0, water = 0;
         for (int p = 0; p < k.PartyCount; p++)
         {

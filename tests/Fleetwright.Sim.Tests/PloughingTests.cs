@@ -34,7 +34,7 @@ public class PloughingTests
         var (c, f, a) = Down();
         Assert.Equal(1, Ploughing.Screws(c, Waterplane.Level(c)));
         Assert.Equal(0, Ploughing.Screws(c, HitQuery.WaterOf(c, a)));
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         (k.Damaged, k.Attitude) = (true, a);
         Assert.Equal(0, Fitness.Of(c, k, f.ReserveT).SpeedShare);
@@ -57,7 +57,7 @@ public class PloughingTests
     public void Damage_control_asks_for_steerage_way_with_her_forecastle_under()
     {
         var (c, f, a) = Down();
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         k.Readiness = Settings.Readiness.Single(r => r.Name == "closed up");
         k.DamageControl = Settings.DamageControl.Single(d => d.Name == "1916");

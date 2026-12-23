@@ -122,7 +122,7 @@ static class GivenFire
                 if (slot < 0 || store.Combat.Condition(slot).Status != ShipStatus.Afloat)
                     continue;
                 var k = store.Combat.Condition(slot);
-                var mounts = (bool[])k.MountWorks.Clone();
+                var mounts = k.MountWorks.ToArray();
                 var aim = aims[fi][rng.NextInt(aims[fi].Length)];
                 w.Damage.Strike(w, aim.Next(w, entities[ri], slot, path, ref rng, out string where));
                 ai?.OffRails(w);   // a hit wakes her captain, as a fight's encounter would

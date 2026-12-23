@@ -83,7 +83,7 @@ public sealed class ShotRange(SimSettings settings)
             Shell = shell, ShellName = shellName, RangeM = rangeM, AspectDeg = aspectDeg, FallDeg = fall.FallDeg, AirStrikeMs = fall.StrikeMs, Seed = seed,
             Aim = aim, Direction = dir,
         };
-        var k = Condition!;
+        var k = Condition!.Value;
         if (k.Status != ShipStatus.Afloat)
         {
             shot.Note = "she's going down: reset the ship";
@@ -109,10 +109,10 @@ public sealed class ShotRange(SimSettings settings)
         }
         (shot.Struck, shot.Point, shot.WaterRunM) = (true, probe.Crossings[first].Point, run);
 
-        var state = (PartState[])k.State.Clone();
-        var flags = (PartFlags[])k.Flags.Clone();
-        var breach = (double[])k.BreachM2.Clone();
-        var fire = k.Fire.Select(f => f.Burning).ToArray();
+        var state = k.State.ToArray();
+        var flags = k.Flags.ToArray();
+        var breach = k.BreachM2.ToArray();
+        var fire = k.Fire.ToArray().Select(f => f.Burning).ToArray();
         world!.Damage.StrikeOut(world, new Hit   // and its gas run out, so the shot shows all it did (docs/battle/workers.md ET)
         {
             Ship = entity, Ms = world.Time.Ms, Point = shot.Point, Direction = dir, SpeedMs = fall.StrikeMs, WaterRunM = run, Source = HitSource.Shell,

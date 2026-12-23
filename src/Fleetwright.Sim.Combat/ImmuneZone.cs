@@ -521,7 +521,7 @@ public sealed class ImmuneZone
     {
         public readonly HitPath Path = new(), Probe = new();
         public readonly PathBender Bender = new();
-        public readonly ShipCondition Intact = new();
+        public readonly ShipCondition Intact = ShipCondition.Alone();
         public readonly List<(int Box, double U0, double U1, double V0, double V1, double Upto)> Rects = [];
 
         public Walker(ShipClass c)

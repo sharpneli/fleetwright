@@ -165,8 +165,9 @@ public sealed partial class GasNetwork
     public void Release()
     {
         armed = false;   // the next ship's rounds aren't these
-        if (ReferenceEquals(k?.Gas, this))
-            k!.Gas = null;
+        if (k.Exists && ReferenceEquals(k.Gas, this))
+            k.Gas = null;
+        k = default;   // her world let go of with her: the pools outlive it
         var pool = Pools.GetValue(c, static _ => new Pool());
         lock (pool)
             pool.Free.Push(this);
@@ -368,7 +369,7 @@ public sealed partial class GasNetwork
     int nStows;
     double burned, fastKg, peakSource;
     SimSettings s = null!;
-    ShipCondition k = null!;
+    ShipCondition k;
     Waterplane water;
     FlashDiscipline flash;
     double time, chokeK, whipKg, whipJ, whipPeak, lag, plainLag, period = 1;

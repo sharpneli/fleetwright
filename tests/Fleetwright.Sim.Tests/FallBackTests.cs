@@ -57,7 +57,7 @@ public class FallBackTests(ITestOutputHelper output)
         w.AdvanceTo(w.Time + 30_000);
         w.Apply(ai.Orders.Fight(Unit.Group(squadron)));
         w.AdvanceTo(w.Time + 6 * 60_000);
-        return w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.Get(squadron)!.Guide)].HeadingDeg;
+        return w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.Get(squadron)!.Value.Guide)].HeadingDeg;
     }
 
     static double Off(double a, double b)

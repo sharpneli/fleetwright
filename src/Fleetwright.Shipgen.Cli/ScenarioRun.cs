@@ -193,7 +193,7 @@ static class ScenarioRun
     {
         var (order, target, _) = ai.Captains.Of(e);
         string s = $"; captain {order}{(target != 0 ? $" #{new Fleetwright.Sim.Ai.Unit(target).Entity}" : "")}";
-        if (g != null && ai.Admirals.AttackOf(g.GroupId) is { Phase: not Fleetwright.Sim.Ai.Admirals.AttackPhase.None } at)
+        if (g is { } its && ai.Admirals.AttackOf(its.GroupId) is { Phase: not Fleetwright.Sim.Ai.Admirals.AttackPhase.None } at)
             s += $", attack {at.Phase} on #{at.Target}";
         return s;
     }
@@ -376,7 +376,7 @@ sealed class FightTally(CombatLog log)
             header = true;
             var c = store[slot].Handling.Class;
             double top = c.Motion.MaxSpeedKn, kn = c.SpeedAt(c.PowerAt(top) * k.PowerCap);
-            int dirs = k.DirectorWorks.Count(x => x);
+            int dirs = k.DirectorWorks.ToArray().Count(x => x);
             Console.WriteLine($"  {Name(store[slot].Entity),-16} {k.Hits,4} hits   power {100 * k.PowerCap,3:0}% ({kn,4:0.0} of {top:0.0} kn)   mounts {k.MountsWorking,2} of " +
                               $"{k.MountWorks.Length,-2}  directors {dirs} of {k.DirectorWorks.Length}   {k.Steering,-7}  crew {k.CrewLost,5:0}   fires {k.Fires,2}   holes {k.BreachTotalM2:0.00} m²" +
                               $"   water {k.WaterT,5:0} t   list {k.Attitude.HeelDeg,5:0.0}°" + (k.Status != ShipStatus.Afloat ? $"   GOING DOWN ({k.Loss})" : ""));

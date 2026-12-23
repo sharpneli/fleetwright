@@ -741,8 +741,8 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
             return;
         }
         var them = ctx.Ships[ts];
-        var wg = with.IsGroup ? groups.Get(with.GroupId) : groups.Of(with.Entity);
-        int last = wg != null ? groups.LastShip(wg) : 0;
+        var into = with.IsGroup ? groups.Get(with.GroupId) : groups.Of(with.Entity);
+        int last = into is { } its ? groups.LastShip(its) : 0;
         double near = Earth.Distance(guide.Position, them.Position);
         if (ctx.Ships.SlotOf(last) is int ls and >= 0)
             near = Math.Min(near, Earth.Distance(guide.Position, ctx.Ships[ls].Position));
@@ -754,24 +754,24 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
         var o = ctx.Orders;
         if (u.IsShip)
         {
-            if (wg == null || wg.IsForce)
+            if (into is not { IsForce: false } sq)
             {
                 End(ref t, TaskState.Cant, TaskReason.Gone);   // a ship joins a squadron
                 return;
             }
-            if (groups.Of(u.Entity) == wg)
+            if (groups.Of(u.Entity) == sq)
                 ctx.Issue(o.Resume(u, OrderSource.Task));
             else
-                ctx.Issue(GroupSystem.Add(wg.GroupId, u.Entity));
+                ctx.Issue(GroupSystem.Add(sq.GroupId, u.Entity));
         }
         else if (groups.Get(u.GroupId) is { } mine)
         {
-            var force = wg == null ? null : wg.IsForce ? wg : wg.Parent != 0 ? groups.Get(wg.Parent) : null;
-            if (force != null && mine.Parent == force.GroupId)
+            int force = into is { IsForce: true } f ? f.GroupId : into?.Parent is int up and not 0 && groups.Get(up) != null ? up : 0;
+            if (force != 0 && mine.Parent == force)
                 ctx.Issue(o.Resume(u, OrderSource.Task));
-            else if (force != null)
-                ctx.Issue(GroupSystem.Enter(force.GroupId, mine.GroupId));
-            else if (wg != null)
+            else if (force != 0)
+                ctx.Issue(GroupSystem.Enter(force, mine.GroupId));
+            else if (into is { } wg)
             {
                 // a squadron alone: a force of it, in one line, this one astern
                 ctx.Issue(GroupSystem.Form(wg.GroupId, Formation.Column, wg.SpacingM));

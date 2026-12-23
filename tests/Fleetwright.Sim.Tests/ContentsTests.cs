@@ -161,8 +161,8 @@ public class ContentsTests(ITestOutputHelper output)
         var shooter = Fleet.Scenario("iron_duke");
         var shell = shooter.Loadout.ShellTypes[shooter.Loadout.Fires(0)];
         range.Fire(target, shell, "", 20, 10_000, 90, new P3(0, 0, 100), 1);   // a miss: only to make her
-        var k = range.Condition!;
-        Array.Fill(k.Level, double.NaN);
+        var k = range.Condition!.Value;
+        k.Level.Fill(double.NaN);
         double mid = (box.Base + box.Top) / 2, x = (box.X0 + box.X1) / 2;
         var p = new P3(x, (box.Y0 + box.Y1) / 2, mid);
         var wall = new P3(x, box.Y0 + 0.01 < 0 ? box.Y1 : box.Y0, mid);

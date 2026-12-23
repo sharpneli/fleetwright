@@ -23,7 +23,7 @@ public class GivingUpTests(ITestOutputHelper output)
         w.Apply(ShipSystem.Spawn(c, 56, 4, 0, 10, side: 0));
         w.Apply(ShipSystem.Spawn(c, 56, 4.01, 0, 10, side: 0));
         w.Apply(GroupSystem.Create(1));
-        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, 2));
+        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, 2));
         w.AdvanceTo(w.Time + 10_000);
         return w;
     }
@@ -49,7 +49,7 @@ public class GivingUpTests(ITestOutputHelper output)
         Assert.True(k.ColoursDown);
         Assert.False(k.Abandoned);
         Assert.Equal(0, k.MountsWorking);
-        Assert.All(k.TubeWorks, t => Assert.False(t));
+        Assert.All(k.TubeWorks.ToArray(), t => Assert.False(t));
         Assert.Equal(1, k.PowerCap, 3);   // her plant still worked: a prize can steam
         Assert.True(k.Conned);
         Assert.Null(w.Groups.Of(1));

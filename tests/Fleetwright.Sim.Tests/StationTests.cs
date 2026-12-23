@@ -14,7 +14,7 @@ public class StationTests(ITestOutputHelper output)
 
     static ShipCondition Fresh(ShipClass c)
     {
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         return k;
     }
@@ -136,7 +136,7 @@ public class StationTests(ITestOutputHelper output)
         Functions.Evaluate(k, Settings, until, until);
         output.WriteLine($"stokeholds empty: power {k.PowerCap:P0} after {Settings.StokeholdHoldS / 60:0} min");
         Assert.Equal(Settings.StokeholdFloor, k.PowerCap, 9);
-        Array.Clear(k.Gone);
+        k.Gone.Clear();
         Functions.Evaluate(k, Settings, until + 1000, until + 1000);
         Assert.Equal(1, k.PowerCap, 9);   // manned again: at once
     }

@@ -62,7 +62,7 @@ public class ScoutingTests(ITestOutputHelper output)
         w.Apply(ai.Orders.HoldFire(Unit.Ship(scout)));
         w.Apply(ai.Orders.Scout(Unit.Ship(scout), Unit.Group(squadron)));
         w.AdvanceTo(w.Time + 90 * 60_000);   // closing 15 km at the leader's speed and FollowMaxSpeedDiffKn more
-        var guide = Ship(w, w.Groups.Get(squadron)!.Guide);
+        var guide = Ship(w, w.Groups.Get(squadron)!.Value.Guide);
         double ahead = Vec3d.Dot(Ship(w, scout).Position - guide.Position, guide.Forward);
         output.WriteLine($"after 90 min the scout is {ahead:F0} m ahead of the squadron");
         Assert.InRange(ahead, Settings.ScoutM - 3_000, Settings.ScoutM + 3_000);
@@ -98,7 +98,7 @@ public class ScoutingTests(ITestOutputHelper output)
             for (s = 0; s < 6 * 3600 && ai.Tasks.Of(Unit.Group(scouts)).Status == TaskState.OnTask; s += 60)
                 w.AdvanceTo(w.Time + 60_000);
             var (kind, state, why) = ai.Tasks.Of(Unit.Group(scouts));
-            var g = w.Groups.Get(scouts)!;
+            var g = w.Groups.Get(scouts)!.Value;
             output.WriteLine($"seed {seed}: {state} {why} after {s / 60:F0} min; the line {g.Formation} {g.SpacingM:F0} m apart");
             Assert.Equal(Formation.LineAbreast, g.Formation);
             if (why == TaskReason.InContact)
@@ -136,8 +136,8 @@ public class ScoutingTests(ITestOutputHelper output)
     /// <summary>Where one group's guide is from another's, metres east and north.</summary>
     static (double East, double North) Where(World w, int of, int from)
     {
-        var a = Ship(w, w.Groups.Get(from)!.Guide);
-        var b = Ship(w, w.Groups.Get(of)!.Guide);
+        var a = Ship(w, w.Groups.Get(from)!.Value.Guide);
+        var b = Ship(w, w.Groups.Get(of)!.Value.Guide);
         return (Vec3d.Dot(b.Position - a.Position, Earth.Forward(a.Position, 90)), Vec3d.Dot(b.Position - a.Position, Earth.Forward(a.Position, 0)));
     }
 }

@@ -26,67 +26,146 @@ namespace Fleetwright.Sim.Ai.Admirals;
 /// see through the picture.</para></summary>
 public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captains, SeenContacts seen, Doctrine doctrine) : IAiLayer
 {
-    /// <summary>One admiral: his group's order, kept to hand to a new guide, and who gave it.</summary>
-    sealed class Admiral
+    /// <summary>One admiral: his group's order, kept to hand to a new guide, and who gave it. A handle, the layer and his
+    /// group's id (docs/battle/storage.md). What's set is worked out first and written after, by a setter and not through a
+    /// reference: working it out may make another admiral, and the rows may move for him.</summary>
+    readonly struct Admiral(AdmiralLayer of, int id)
     {
-        public int GroupId;
-        public Whose Whose;             // whose order the group is on: its own, its superior's, the player's by hand
-        public int HandedTo;            // the guide unit his order went to, 0 for none yet
-        public int LimitTo, ClearTo;    // the guide units his limit and clearance went to
-        public double LimitKn, ClearM;  // what he gave them (0: none)
-        public double LimitAbove, ClearAbove;   // his superior's (0: none)
-        public CaptainOrder Order;      // None: nothing ordered, the guide keeps what it has
-        public double CourseDeg = double.NaN, RudderDeg;   // NaN course: the guide's own (after a route was cleared)
-        public double AskedKn = double.NaN;   // NaN: none
-        public int Target;              // a unit
+        ref AdmiralRow Row => ref of.rows[id];
+
+        public int GroupId => id;
+        public Whose Whose { get => Row.Whose; set => Row.Whose = value; }   // whose order the group is on: its own, its superior's, the player's by hand
+        public int HandedTo { get => Row.HandedTo; set => Row.HandedTo = value; }   // the guide unit his order went to, 0 for none yet
+        public int LimitTo { get => Row.LimitTo; set => Row.LimitTo = value; }   // the guide units his limit and clearance went to
+        public int ClearTo { get => Row.ClearTo; set => Row.ClearTo = value; }
+        public double LimitKn { get => Row.LimitKn; set => Row.LimitKn = value; }   // what he gave them (0: none)
+        public double ClearM { get => Row.ClearM; set => Row.ClearM = value; }
+        public double LimitAbove { get => Row.LimitAbove; set => Row.LimitAbove = value; }   // his superior's (0: none)
+        public double ClearAbove { get => Row.ClearAbove; set => Row.ClearAbove = value; }
+        public CaptainOrder Order { get => Row.Order; set => Row.Order = value; }   // None: nothing ordered, the guide keeps what it has
+        public double CourseDeg { get => Row.CourseDeg; set => Row.CourseDeg = value; }   // NaN course: the guide's own (after a route was cleared)
+        public double RudderDeg { get => Row.RudderDeg; set => Row.RudderDeg = value; }
+        public double AskedKn { get => Row.AskedKn; set => Row.AskedKn = value; }   // NaN: none
+        public int Target { get => Row.Target; set => Row.Target = value; }   // a unit
+        public double DistanceM { get => Row.DistanceM; set => Row.DistanceM = value; }
+        public double AbeamM { get => Row.AbeamM; set => Row.AbeamM = value; }
+        public Span<long> Route => of.longs.Run(Row.RouteAt, Row.RouteRoom);   // packed lat/lons, RouteCount of them (room made with him: a first route allocates nothing)
+        public int RouteCount { get => Row.RouteCount; set => Row.RouteCount = value; }
+        public bool Loop { get => Row.Loop; set => Row.Loop = value; }
+        public bool Watch { get => Row.Watch; set => Row.Watch = value; }   // held by the player on a route: its end hands the group back
+        public bool Asked { get => Row.Asked; set => Row.Asked = value; }   // held by the player while his superior's orders for it changed: a notice
+        public bool Conn { get => Row.Conn; set => Row.Conn = value; }   // the player has the conn: nothing but the player's helm orders moves the line
+        public FireOrder Fire { get => Row.Fire; set => Row.Fire = value; }   // his group's fire order (AdmiralLayer.Fire.cs), engaging FireTarget
+        public int FireTarget { get => Row.FireTarget; set => Row.FireTarget = value; }
+        public bool Met { get => Row.Met; set => Row.Met = value; }   // doctrine's Engage taken up in this encounter
+        public bool Turning { get => Row.Turning; set => Row.Turning = value; }   // turning his line together (AdmiralLayer.Manoeuvres.cs)
+        public bool TurnRearFirst { get => Row.TurnRearFirst; set => Row.TurnRearFirst = value; }
+        public double TurnDeg { get => Row.TurnDeg; set => Row.TurnDeg = value; }
+        public double TurnCourse { get => Row.TurnCourse; set => Row.TurnCourse = value; }
+        public double TurnKn { get => Row.TurnKn; set => Row.TurnKn = value; }
+        public long TurnStartMs { get => Row.TurnStartMs; set => Row.TurnStartMs = value; }
+        public Span<int> TurnShips => of.ints.Run(Row.TurnShipsAt, Row.TurnShipsRoom);   // his line's ships in the order they turn, TurnCount of them (made with him)
+        public int TurnCount { get => Row.TurnCount; set => Row.TurnCount = value; }
+        public double DaySpacingM { get => Row.DaySpacingM; set => Row.DaySpacingM = value; }   // closed up for the night from this spacing (0: not; docs/battle/night.md Q7)
+        public bool Away { get => Row.Away; set => Row.Away = value; }   // turned away from torpedoes, AwayDeg, on AwayCourse; his order waits
+        public double AwayDeg { get => Row.AwayDeg; set => Row.AwayDeg = value; }
+        public double AwayCourse { get => Row.AwayCourse; set => Row.AwayCourse = value; }
+        public long ThreatMs { get => Row.ThreatMs; set => Row.ThreatMs = value; }   // when he last saw the attack
+        public AttackPhase Attack { get => Row.Attack; set => Row.Attack = value; }   // his flotilla's attack (AdmiralLayer.Attack.cs) on AttackTarget
+        public bool AttackOrdered { get => Row.AttackOrdered; set => Row.AttackOrdered = value; }   // told to Attack (else by doctrine)
+        public int AttackTarget { get => Row.AttackTarget; set => Row.AttackTarget = value; }   // the ship; the boats it came in with; the side of him it gains (±1)
+        public int AttackShips { get => Row.AttackShips; set => Row.AttackShips = value; }
+        public int AttackSide { get => Row.AttackSide; set => Row.AttackSide = value; }
+        public int AttackTubes { get => Row.AttackTubes; set => Row.AttackTubes = value; }   // the beam the boats' tubes are trained on (±90), 0 none yet
+        public long AttackMs { get => Row.AttackMs; set => Row.AttackMs = value; }   // when the phase began
+        public long AttackStartMs { get => Row.AttackStartMs; set => Row.AttackStartMs = value; }   // when the attack first began gaining (0: no attack): its gain's budget runs from it
+        public double GainSafeM { get => Row.GainSafeM; set => Row.GainSafeM = value; }   // gaining: the range out of which the enemy's heavy ships let his boats be (BL5h)
+        public long GainSafeMs { get => Row.GainSafeMs; set => Row.GainSafeMs = value; }   // when that was judged (0: not yet)
+        public int ScreenOn { get => Row.ScreenOn; set => Row.ScreenOn = value; }   // screening (AdmiralLayer.Screen.cs): the ship his station was given on (0: none yet)
+        public double ScreenAstern { get => Row.ScreenAstern; set => Row.ScreenAstern = value; }
+        public double ScreenAbeam { get => Row.ScreenAbeam; set => Row.ScreenAbeam = value; }
+        public int ScreenFight { get => Row.ScreenFight; set => Row.ScreenFight = value; }   // the enemy torpedo craft he's counter-attacking (0: none)
+        public long ScreenThreatMs { get => Row.ScreenThreatMs; set => Row.ScreenThreatMs = value; }   // when he last saw one closing
+        public double ScreenBearingDeg { get => Row.ScreenBearingDeg; set => Row.ScreenBearingDeg = value; }   // his station's bearing off the screened guide's bow, on its arc (AdmiralLayer.Screen.cs)
+        public bool ScreenDivided { get => Row.ScreenDivided; set => Row.ScreenDivided = value; }   // he's divided his squadron for this screen (once an order: the player may merge it)
+        public long DisposedMs { get => Row.DisposedMs; set => Row.DisposedMs = value; }   // his force's disposition last judged (AdmiralLayer.Dispose.cs)
+        public Span<int> GaveTo => of.ints.Run(Row.GaveToAt, Row.GaveToRoom);   // the members he gave tasks, GaveCount of them, and when (made with him)
+        public Span<long> GaveMs => of.longs.Run(Row.GaveMsAt, Row.GaveMsRoom);
+        public int GaveCount { get => Row.GaveCount; set => Row.GaveCount = value; }
+        public Span<int> AttackDone => of.ints.Run(Row.AttackDoneAt, Row.AttackDoneRoom);   // a force attacking: its groups through with their attacks, AttackDoneCount of them (made with him)
+        public int AttackDoneCount { get => Row.AttackDoneCount; set => Row.AttackDoneCount = value; }
+        public bool AttackBeaten { get => Row.AttackBeaten; set => Row.AttackBeaten = value; }   // one of them was beaten off
+        public long DeployMs { get => Row.DeployMs; set => Row.DeployMs = value; }   // deploying into a line of battle since (AdmiralLayer.Deploy.cs; 0: not)
+        public bool Deployed { get => Row.Deployed; set => Row.Deployed = value; }   // deployed in this encounter
+        public long FormingMs { get => Row.FormingMs; set => Row.FormingMs = value; }   // forming its line in a new shape since (AdmiralLayer.Deploy.cs; 0: not)
+        public bool Force { get => Row.Force; set => Row.Force = value; }   // his group was a force when he last looked (Rekind: divided or merged since)
+    }
+
+    /// <summary>An admiral's row, by his group's id: what <see cref="Admiral"/> says of him, his lists runs in the layer's
+    /// tables, taken as he's made.</summary>
+    struct AdmiralRow
+    {
+        public Whose Whose;
+        public int HandedTo;
+        public int LimitTo, ClearTo;
+        public double LimitKn, ClearM;
+        public double LimitAbove, ClearAbove;
+        public CaptainOrder Order;
+        public double CourseDeg, RudderDeg;
+        public double AskedKn;
+        public int Target;
         public double DistanceM, AbeamM;
-        public long[] Route = new long[8];   // packed lat/lons, RouteCount of them (room made with him: a first route allocates nothing)
+        public int RouteAt, RouteRoom;
         public int RouteCount;
         public bool Loop;
-        public bool Watch;              // held by the player on a route: its end hands the group back
-        public bool Asked;              // held by the player while his superior's orders for it changed: a notice
-        public bool Conn;               // the player has the conn: nothing but the player's helm orders moves the line
-        public FireOrder Fire;          // his group's fire order (AdmiralLayer.Fire.cs), engaging FireTarget
+        public bool Watch;
+        public bool Asked;
+        public bool Conn;
+        public FireOrder Fire;
         public int FireTarget;
-        public bool Met;                // doctrine's Engage taken up in this encounter
-        public bool Turning;            // turning his line together (AdmiralLayer.Manoeuvres.cs)
+        public bool Met;
+        public bool Turning;
         public bool TurnRearFirst;
         public double TurnDeg, TurnCourse, TurnKn;
         public long TurnStartMs;
-        public int[] TurnShips = new int[16];   // his line's ships in the order they turn, TurnCount of them (made with him)
+        public int TurnShipsAt, TurnShipsRoom;
         public int TurnCount;
-        public double DaySpacingM;      // closed up for the night from this spacing (0: not; docs/battle/night.md Q7)
-        public bool Away;               // turned away from torpedoes, AwayDeg, on AwayCourse; his order waits
+        public double DaySpacingM;
+        public bool Away;
         public double AwayDeg, AwayCourse;
-        public long ThreatMs;           // when he last saw the attack
-        public AttackPhase Attack;      // his flotilla's attack (AdmiralLayer.Attack.cs) on AttackTarget
-        public bool AttackOrdered;      // told to Attack (else by doctrine)
-        public int AttackTarget, AttackShips, AttackSide;   // the ship; the boats it came in with; the side of him it gains (±1)
-        public int AttackTubes;                             // the beam the boats' tubes are trained on (±90), 0 none yet
-        public long AttackMs;           // when the phase began
-        public long AttackStartMs;      // when the attack first began gaining (0: no attack): its gain's budget runs from it
-        public double GainSafeM;        // gaining: the range out of which the enemy's heavy ships let his boats be (BL5h)
-        public long GainSafeMs;         // when that was judged (0: not yet)
-        public int ScreenOn;            // screening (AdmiralLayer.Screen.cs): the ship his station was given on (0: none yet)
+        public long ThreatMs;
+        public AttackPhase Attack;
+        public bool AttackOrdered;
+        public int AttackTarget, AttackShips, AttackSide;
+        public int AttackTubes;
+        public long AttackMs;
+        public long AttackStartMs;
+        public double GainSafeM;
+        public long GainSafeMs;
+        public int ScreenOn;
         public double ScreenAstern, ScreenAbeam;
-        public int ScreenFight;         // the enemy torpedo craft he's counter-attacking (0: none)
-        public long ScreenThreatMs;     // when he last saw one closing
-        public double ScreenBearingDeg; // his station's bearing off the screened guide's bow, on its arc (AdmiralLayer.Screen.cs)
-        public bool ScreenDivided;      // he's divided his squadron for this screen (once an order: the player may merge it)
-        public long DisposedMs;         // his force's disposition last judged (AdmiralLayer.Dispose.cs)
-        public int[] GaveTo = new int[4];   // the members he gave tasks, GaveCount of them, and when (made with him)
-        public long[] GaveMs = new long[4];
+        public int ScreenFight;
+        public long ScreenThreatMs;
+        public double ScreenBearingDeg;
+        public bool ScreenDivided;
+        public long DisposedMs;
+        public int GaveToAt, GaveToRoom;
+        public int GaveMsAt, GaveMsRoom;
         public int GaveCount;
-        public int[] AttackDone = new int[4];   // a force attacking: its groups through with their attacks, AttackDoneCount of them (made with him)
+        public int AttackDoneAt, AttackDoneRoom;
         public int AttackDoneCount;
-        public bool AttackBeaten;       // one of them was beaten off
-        public long DeployMs;           // deploying into a line of battle since (AdmiralLayer.Deploy.cs; 0: not)
-        public bool Deployed;           // deployed in this encounter
-        public long FormingMs;          // forming its line in a new shape since (AdmiralLayer.Deploy.cs; 0: not)
-        public bool Force;              // his group was a force when he last looked (Rekind: divided or merged since)
+        public bool AttackBeaten;
+        public long DeployMs;
+        public bool Deployed;
+        public long FormingMs;
+        public bool Force;
     }
 
-    Admiral[] admirals = new Admiral[8];
+    AdmiralRow[] rows = new AdmiralRow[64];
+    readonly RunTable<long> longs = new(512);
+    readonly RunTable<int> ints = new(512);
+
+    Admiral[] admirals = new Admiral[8];   // those there are, by their groups' ids
     int count;
     readonly List<int> scratch = [];
     readonly List<(int Ship, double AsternM, double AbeamM)> line = [];
@@ -275,7 +354,10 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
                     (a.RouteCount, a.Loop) = (0, false);
                 a.Order = CaptainOrder.Route;
                 if (a.RouteCount == a.Route.Length)
-                    Array.Resize(ref a.Route, Math.Max(8, a.Route.Length * 2));
+                {
+                    ref var r = ref rows[a.GroupId];
+                    longs.Grow(ref r.RouteAt, ref r.RouteRoom, Math.Max(8, 2 * r.RouteRoom));
+                }
                 a.Route[a.RouteCount++] = c.A;
                 break;
             case AiCommand.LoopRoute:
@@ -823,7 +905,7 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
         }
     }
 
-    /// <summary>A group's admiral, made (nothing ordered yet) if it has none: the only allocation, once per group.</summary>
+    /// <summary>A group's admiral, made (nothing ordered yet) if it has none, once per group.</summary>
     Admiral Get(int groupId)
     {
         int i = Find(groupId);
@@ -837,7 +919,18 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
             admirals[i] = admirals[i - 1];
             i--;
         }
-        admirals[i] = new Admiral { GroupId = groupId, Force = groups.Get(groupId)?.IsForce == true };
+        if (groupId >= rows.Length)
+            Array.Resize(ref rows, Math.Max(groupId + 1, rows.Length * 2));
+        rows[groupId] = new AdmiralRow
+        {
+            CourseDeg = double.NaN, AskedKn = double.NaN, Force = groups.Get(groupId)?.IsForce == true,
+            RouteAt = longs.Take(8), RouteRoom = 8,
+            TurnShipsAt = ints.Take(16), TurnShipsRoom = 16,
+            GaveToAt = ints.Take(4), GaveToRoom = 4,
+            GaveMsAt = longs.Take(4), GaveMsRoom = 4,
+            AttackDoneAt = ints.Take(4), AttackDoneRoom = 4,
+        };
+        admirals[i] = new Admiral(this, groupId);
         count++;
         return admirals[i];
     }
@@ -861,7 +954,14 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
 
     void Remove(int i)
     {
+        ref var r = ref rows[admirals[i].GroupId];
+        longs.Give(r.RouteAt, r.RouteRoom);
+        ints.Give(r.TurnShipsAt, r.TurnShipsRoom);
+        ints.Give(r.GaveToAt, r.GaveToRoom);
+        longs.Give(r.GaveMsAt, r.GaveMsRoom);
+        ints.Give(r.AttackDoneAt, r.AttackDoneRoom);
+        r = default;
         Array.Copy(admirals, i + 1, admirals, i, count - i - 1);
-        admirals[--count] = null!;
+        count--;
     }
 }

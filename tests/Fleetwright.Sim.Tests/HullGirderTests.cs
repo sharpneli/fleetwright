@@ -150,7 +150,7 @@ public class HullGirderTests
         Assert.True(sag.Load < dry.Load, $"water amidships: {sag.Load:0.000} against {dry.Load:0.000}");
 
         // the same water in her ends adds to it
-        Array.Clear(k.WaterM3);
+        k.WaterM3.Clear();
         t = 0;
         for (int i = 0; i < c.Cells.Length; i++)
             if (c.Cells[i].Section <= 2 || c.Cells[i].Section >= sections.Length - 3)
@@ -197,11 +197,11 @@ public class HullGirderTests
         Assert.True(r.EndOff);
         Assert.False(r.Broken, $"{r.Load:0.00}");
         Assert.True(double.IsFinite(k.CutBowX));
-        Assert.True(k.BreachM2.Sum() > 1);
-        var held = k.BreachM2.Sum();
+        Assert.True(k.BreachM2.ToArray().Sum() > 1);
+        var held = k.BreachM2.ToArray().Sum();
         var again = h.Bear(k, 0, 2000, 1, Settings);
         Assert.False(again.EndOff);
-        Assert.Equal(held, k.BreachM2.Sum());
+        Assert.Equal(held, k.BreachM2.ToArray().Sum());
         int part = Enumerable.Range(0, c.Components.Length).FirstOrDefault(j => (c.Components[j].Bounds.X0 + c.Components[j].Bounds.X1) / 2 > k.CutBowX, -1);
         if (part >= 0)
             Assert.Equal(PartState.Destroyed, k.State[part]);

@@ -28,12 +28,15 @@ public sealed partial class AdmiralLayer
         groups.LineOffsets(g, line);
         int n = line.Count;
         if (a.TurnShips.Length < n)
-            a.TurnShips = new int[Math.Max(n, 2 * a.TurnShips.Length)];
+        {
+            ref var r = ref rows[a.GroupId];
+            ints.Grow(ref r.TurnShipsAt, ref r.TurnShipsRoom, Math.Max(n, 2 * r.TurnShipsRoom));
+        }
         Ensure(n);
         for (int i = 0; i < n; i++)
             (keys[i], items[i]) = (rearFirst ? -line[i].AsternM : i, line[i].Ship);
         Array.Sort(keys, items, 0, n);
-        Array.Copy(items, a.TurnShips, n);
+        items.AsSpan(0, n).CopyTo(a.TurnShips);
 
         (a.Turning, a.TurnCount, a.TurnDeg, a.TurnRearFirst, a.TurnStartMs) = (true, n, deg, rearFirst, ctx.NowMs);
         a.TurnCourse = Wrap360(guide.HeadingDeg + deg);
@@ -149,8 +152,8 @@ public sealed partial class AdmiralLayer
         var pic = ctx.World.Sightings.Of(guide.Side);
         if (pic == null)
             return false;
-        if (g != null)
-            groups.LineOffsets(g, line);
+        if (g is { } its)
+            groups.LineOffsets(its, line);
         else
         {
             line.Clear();

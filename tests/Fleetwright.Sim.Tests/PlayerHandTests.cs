@@ -30,8 +30,8 @@ public class PlayerHandTests(ITestOutputHelper output)
         w.Apply(ShipSystem.Spawn(c, 55.995, 4.0, 0, 15, 0));
         w.Apply(ShipSystem.Spawn(c, 56.0, 4.195, 0, 15, 1));
         w.Apply(GroupSystem.Create(1));
-        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, 2));
-        int g = w.Groups.Of(1)!.GroupId;
+        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, 2));
+        int g = w.Groups.Of(1)!.Value.GroupId;
         var o = hand ? ai.Orders.ByHand : ai.Orders;
         w.Apply(o.Course(Unit.Group(g), 0));
         w.Apply(o.Speed(Unit.Group(g), 15));
@@ -124,7 +124,7 @@ public class PlayerHandTests(ITestOutputHelper output)
             w.AdvanceTo(w.Time + 10_000);
             Assert.False(ai.Admirals.Deploying(force), $"deploying {s / 60} min in");
         }
-        Assert.Equal(Formation.LineAbreast, w.Groups.Get(force)!.Formation);
+        Assert.Equal(Formation.LineAbreast, w.Groups.Get(force)!.Value.Formation);
     }
 
     /// <summary>A battleship on a route by hand combs a spread seen coming at her, then steers by her route again (not

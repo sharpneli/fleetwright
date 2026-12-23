@@ -217,7 +217,7 @@ public class FloodingTests(ITestOutputHelper output)
         w.Apply(ShipSystem.Spawn(dd, 56, 4.01, 0, 0, side: 0));
         w.Apply(ShipSystem.Spawn(dd, 56.05, 4, 180, 0, side: 1));
         w.Apply(GroupSystem.Create(1));
-        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, 2));
+        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, 2));
         w.AdvanceTo(w.Time + 60_000);
         w.Apply(DamageSystem.Sink(1, LossKind.Foundered));   // how she goes doesn't matter here
         WorldTime gone = default;

@@ -627,7 +627,7 @@ public sealed partial class DamageSystem : IWorldSystem
             int r = d.Count++;
             d.Entity[r] = snap.DetailWanted[w];
             (d.Complement[r], d.Killed[r], d.Wounded[r], d.CrewOut[r], d.PumpsRigged[r]) =
-                (fm.Complement, k?.Killed ?? 0, k?.Wounded ?? 0, k?.CrewLost ?? 0, k?.PumpsRigged ?? 0);
+                (fm.Complement, k.Killed, k.Wounded, k.CrewLost, k.PumpsRigged);
 
             // the mounts: their state, then their rounds by kind from the loadout's loads
             var mounts = cls.Mounts;
@@ -637,17 +637,17 @@ public sealed partial class DamageSystem : IWorldSystem
             for (int m = 0; m < mounts.Length; m++)
             {
                 int i = m0 + m, comp = mounts[m].Component;
-                var flags = k != null && comp >= 0 && comp < k.Flags.Length ? k.Flags[comp] : PartFlags.None;
-                var harm = k != null && m < k.Mount.Length ? k.Mount[m] : default;
-                bool works = k == null || m >= k.MountWorks.Length || k.MountWorks[m];
+                var flags = comp >= 0 && comp < k.Flags.Length ? k.Flags[comp] : PartFlags.None;
+                var harm = k.Mount[m];
+                bool works = k.MountWorks[m];
                 ref readonly var st = ref store.Combat.Mount(slot, m);
-                (d.Mount[i], d.MountUntilMs[i]) = (flags & PartFlags.Down) != 0 && k!.DownUntil.Length > comp ? (MountStatus.Down, k.DownUntil[comp])
+                (d.Mount[i], d.MountUntilMs[i]) = (flags & PartFlags.Down) != 0 ? (MountStatus.Down, k.DownUntil[comp])
                     : (flags & PartFlags.Jammed) != 0 ? (MountStatus.Jammed, harm.JamUntil)
                     : !works ? (MountStatus.Out, 0L)
                     : st.LoadedMs > now ? (MountStatus.Loading, st.LoadedMs)
                     : (MountStatus.Ready, 0L);
                 d.MountGunsOut[i] = harm.GunUntil > now ? harm.GunsOut : 0;
-                d.MountByHand[i] = k != null && m < k.Mount.Length && k.ByHand(m, now);
+                d.MountByHand[i] = k.ByHand(m, now);
                 (d.MountAp[i], d.MountCommon[i], d.MountHe[i], d.MountStar[i]) = (0, 0, 0, 0);
             }
             var lo = store.Combat.Loadout(slot);
@@ -669,44 +669,41 @@ public sealed partial class DamageSystem : IWorldSystem
             d.FloodStart[r] = d.Floods;
             d.HoleStart[r] = d.Holes;
             d.MagazineStart[r] = d.Magazines;
-            if (k != null)
+            d.EnsureParties(d.Parties + k.PartyCount);
+            for (int p = 0; p < k.PartyCount; p++)
             {
-                d.EnsureParties(d.Parties + k.PartyCount);
-                for (int p = 0; p < k.PartyCount; p++)
-                {
-                    ref readonly var party = ref k.Parties[p];
-                    int i = d.Parties++;
-                    (d.PartyMen[i], d.PartyJob[i], d.PartyFire[i], d.PartyAt[i], d.PartyDone[i], d.PartySection[i]) =
-                        (party.Men, party.Job, party.Target, party.JobAt, party.Done, party.Section);
-                }
-                for (int c = 0; c < k.WaterM3.Length; c++)
-                {
-                    if (k.WaterM3[c] > 0.5)
-                    {
-                        d.EnsureFloods(d.Floods + 1);
-                        int i = d.Floods++;
-                        (d.FloodCell[i], d.FloodShare[i], d.FloodCounter[i]) = (c, Math.Min(1, k.WaterM3[c] / Math.Max(fm.Capacity[c], 1e-3)),
-                            c < k.Counterflooded.Length && k.Counterflooded[c]);
-                    }
-                    if (k.BreachM2[c] > 0.001)
-                    {
-                        d.EnsureHoles(d.Holes + 1);
-                        int i = d.Holes++;
-                        (d.HoleCell[i], d.HoleM2[i], d.HoleY[i], d.HoleZ[i]) = (c, k.BreachM2[c], k.BreachY[c], k.BreachZ[c]);
-                    }
-                }
-                for (int room = 0; room < k.MagazineFlood.Length; room++)
-                    if (k.MagazineFlood[room] || room < k.MagazineOrderMs.Length && k.MagazineOrderMs[room] > 0)
-                    {
-                        d.EnsureMagazines(d.Magazines + 1);
-                        double held = 0, cap = 0;
-                        foreach (int cell in cls.Links(cls.Rooms[room].Cells))
-                            (held, cap) = (held + k.WaterM3[cell], cap + fm.Capacity[cell]);
-                        d.MagazineShare[d.Magazines] = !k.MagazineFlood[room] ? -1 : cap > 0 ? Math.Min(1, held / cap) : 1;
-                        d.MagazineValve[d.Magazines] = k.MagazineValve[room];
-                        d.MagazineRoom[d.Magazines++] = room;
-                    }
+                ref readonly var party = ref k.Parties[p];
+                int i = d.Parties++;
+                (d.PartyMen[i], d.PartyJob[i], d.PartyFire[i], d.PartyAt[i], d.PartyDone[i], d.PartySection[i]) =
+                    (party.Men, party.Job, party.Target, party.JobAt, party.Done, party.Section);
             }
+            for (int c = 0; c < k.WaterM3.Length; c++)
+            {
+                if (k.WaterM3[c] > 0.5)
+                {
+                    d.EnsureFloods(d.Floods + 1);
+                    int i = d.Floods++;
+                    (d.FloodCell[i], d.FloodShare[i], d.FloodCounter[i]) = (c, Math.Min(1, k.WaterM3[c] / Math.Max(fm.Capacity[c], 1e-3)),
+                        k.Counterflooded[c]);
+                }
+                if (k.BreachM2[c] > 0.001)
+                {
+                    d.EnsureHoles(d.Holes + 1);
+                    int i = d.Holes++;
+                    (d.HoleCell[i], d.HoleM2[i], d.HoleY[i], d.HoleZ[i]) = (c, k.BreachM2[c], k.BreachY[c], k.BreachZ[c]);
+                }
+            }
+            for (int room = 0; room < k.MagazineFlood.Length; room++)
+                if (k.MagazineFlood[room] || k.MagazineOrderMs[room] > 0)
+                {
+                    d.EnsureMagazines(d.Magazines + 1);
+                    double held = 0, cap = 0;
+                    foreach (int cell in cls.Links(cls.Rooms[room].Cells))
+                        (held, cap) = (held + k.WaterM3[cell], cap + fm.Capacity[cell]);
+                    d.MagazineShare[d.Magazines] = !k.MagazineFlood[room] ? -1 : cap > 0 ? Math.Min(1, held / cap) : 1;
+                    d.MagazineValve[d.Magazines] = k.MagazineValve[room];
+                    d.MagazineRoom[d.Magazines++] = room;
+                }
             d.PartyCount[r] = d.Parties - d.PartyStart[r];
             d.FloodCount[r] = d.Floods - d.FloodStart[r];
             d.HoleCount[r] = d.Holes - d.HoleStart[r];
@@ -1086,11 +1083,11 @@ public sealed partial class DamageSystem : IWorldSystem
         (k.PowerCap, k.PowerCapLasts) = (0, 0);
         k.NextStepMs = -1;
         k.StepGen++;   // no more steps: its water and attitude stay as they were
-        Array.Fill(k.MountWorks, false);
-        Array.Fill(k.MountLasts, false);
-        Array.Fill(k.TubeWorks, false);
-        Array.Fill(k.DirectorWorks, false);
-        Array.Fill(k.SearchlightWorks, false);
+        k.MountWorks.Fill(false);
+        k.MountLasts.Fill(false);
+        k.TubeWorks.Fill(false);
+        k.DirectorWorks.Fill(false);
+        k.SearchlightWorks.Fill(false);
         Freeze(world, slot, k);
         k.Version++;
         k.HeldCap = 0;
@@ -1201,7 +1198,7 @@ public sealed partial class DamageSystem : IWorldSystem
             Recompute(world, slot, k, ref rng);
         else if (repaired == RepairChange.Steering)
             Hold(world, slot, k, force: true);
-        if (fs.Abandoned > 0 || k.Smoked.AsSpan().Contains(true))
+        if (fs.Abandoned > 0 || k.Smoked.Contains(true))
             Remind(world, slot, k);   // smoke's outages (B2) end on the clear event
         Hold(world, slot, k, force: false);
         if (k.Fires > 0 || Fires.Hot(k) || Hot(k.StoreHeat) || k.FloodDueMs - now <= settings.FloodMs)
@@ -1211,7 +1208,7 @@ public sealed partial class DamageSystem : IWorldSystem
         return k.WaterT > 0 || Holed(cls, k) || Repairs.Busy(cls, k) || Magazines.Busy(cls, f, k, settings) ? k.FloodEveryMs : -1;
     }
 
-    static bool Hot(double[] heat)
+    static bool Hot(ReadOnlySpan<double> heat)
     {
         foreach (double h in heat)
             if (h > 0)
@@ -1290,7 +1287,7 @@ public sealed partial class DamageSystem : IWorldSystem
         {
             if (k.SeaKey != 0)
             {
-                k.SeaSd.AsSpan().Clear();   // still water: no spread anywhere
+                k.SeaSd.Clear();   // still water: no spread anywhere
                 k.SeaKey = 0;
             }
             return;
@@ -1300,7 +1297,7 @@ public sealed partial class DamageSystem : IWorldSystem
             out double gm);
         if (key != k.SeaKey)
         {
-            k.SeaSd.AsSpan().Fill(double.NaN);
+            k.SeaSd.Fill(double.NaN);
             k.SeaKey = key;
         }
         var f = Flood(cls);

@@ -334,10 +334,10 @@ static class DcHistory
                 if (!r.Afloat)
                     continue;
                 int slot = store.SlotOf(r.Entity);
-                var k = slot >= 0 ? store.Combat.Condition(slot) : null;
-                if (k == null || k.Status != ShipStatus.Afloat)
+                var k = slot >= 0 ? store.Combat.Condition(slot) : default;
+                if (!k.Exists || k.Status != ShipStatus.Afloat)
                 {
-                    (r.Afloat, r.LostMin, r.Loss) = (false, m, k?.Loss ?? LossKind.None);
+                    (r.Afloat, r.LostMin, r.Loss) = (false, m, k.Exists ? k.Loss : LossKind.None);
                     continue;
                 }
                 (r.WaterT, r.List, r.Trim, r.Power, r.Kn) = (k.WaterT, Math.Abs(k.Attitude.HeelDeg), k.Attitude.TrimDeg, k.PowerCap,
@@ -363,7 +363,7 @@ static class DcHistory
                 if (trace && r == list[Math.Min(traceRun, runs - 1)] && (m <= 30 || m % 10 == 0))
                     Console.WriteLine(string.Format(Inv, "      {0,5} min  water {1,6:0} t, list {2,5:0.0}°, trim {3,5:+0.00;-0.00}°, GM {4,5:0.00} m, " +
                         "speed {5,4:0.0} kn, power {6:0%}, screws {11:0%}, pressed {12:0} t, drag {13:0} m², holes {7:0.00} m², cf {9:0} t ({10}), parties {8}", m, k.WaterT, k.Attitude.HeelDeg, k.Attitude.TrimDeg,
-                        k.GmM, r.Kn, k.PowerCap, k.BreachM2.Sum(), string.Join(" ", k.Parties.Take(k.PartyCount).Select(q =>
+                        k.GmM, r.Kn, k.PowerCap, k.BreachM2.ToArray().Sum(), string.Join(" ", k.Parties.ToArray().Take(k.PartyCount).Select(q =>
                             q.Target >= 0 ? "fire" : q.Job == RepairJob.None ? "-" : q.Job.ToString().ToLowerInvariant())), k.CounterfloodT, k.CounterTank,
                         Ploughing.Screws(target, HitQuery.WaterOf(target, k.Attitude)),
                         0.5 * FloodModel.SeaT * store[slot].Speed * store[slot].Speed / 9.81 * Ploughing.Deck(target, w.Damage.Flood(target), k.Attitude, true, s).DownM2,
@@ -374,9 +374,9 @@ static class DcHistory
         {
             // the first run's sprung boundaries at the end: each one's cells, plate, height, rating and the water either side
             int slot = store.SlotOf(list[Math.Min(traceRun, runs - 1)].Entity);
-            var k = slot >= 0 ? store.Combat.Condition(slot) : null;
+            var k = slot >= 0 ? store.Combat.Condition(slot) : default;
             var f = w.Damage.Flood(target);
-            if (k != null)
+            if (k.Exists)
                 foreach (int i in Enumerable.Range(0, target.Cells.Length).OrderByDescending(i => k.WaterM3[i]).Take(12).Where(i => k.WaterM3[i] > 0))
                 {
                     var b = target.Cells[i].Box;
@@ -384,7 +384,7 @@ static class DcHistory
                         i, target.Rooms[target.Cells[i].Room].Kind, k.WaterM3[i], f.Capacity[i], b.Base, b.Top, target.Vertical.Waterline, b.Y1 - b.Y0, b.X1 - b.X0,
                         k.BreachM2[i], k.PumpsIn[i], k.Counterflooded[i] ? ", counterflooded" : ""));
                 }
-            for (int ei = 0; k != null && ei < f.Edges.Length; ei++)
+            for (int ei = 0; k.Exists && ei < f.Edges.Length; ei++)
             {
                 var e = f.Edges[ei];
                 if (k.JoinSeamM2[e.Pool] <= 0 && k.JoinClosureM2[e.Pool] <= 0 && k.JoinMarks[e.Pool] == JoinMark.None)

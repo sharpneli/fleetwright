@@ -70,7 +70,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         if (force)
         {
             w.Apply(GroupSystem.Form(sq[0], Formation.LineAbreast, 1_000));
-            int f = w.Groups.Get(sq[0])!.Parent;
+            int f = w.Groups.Get(sq[0])!.Value.Parent;
             for (int k = 1; k < squadrons; k++)
                 w.Apply(GroupSystem.EnterAlongside(sq[k], sq[0]));
             w.Apply(ai.Orders.HoldFire(Unit.Group(f)));
@@ -95,11 +95,11 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
     /// <summary>Where each group's guide ship lies off the line's bow, printed.</summary>
     (double Rel, double R)[] Guides(World w, int line, IEnumerable<int> groups)
     {
-        int guide = w.Groups.Get(line)!.Guide;
+        int guide = w.Groups.Get(line)!.Value.Guide;
         return groups.Select(g =>
         {
-            var at = Where(w, guide, w.Groups.GuideShip(w.Groups.Get(g)!));
-            output.WriteLine($"group {g} ({w.Groups.Get(g)!.Name}): {at.Rel:F0}° off the line's bow, {at.R:F0} m");
+            var at = Where(w, guide, w.Groups.GuideShip(w.Groups.Get(g)!.Value));
+            output.WriteLine($"group {g} ({w.Groups.Get(g)!.Value.Name}): {at.Rel:F0}° off the line's bow, {at.R:F0} m");
             return at;
         }).ToArray();
     }
@@ -109,12 +109,12 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
     {
         var (w, _, line, sq) = Make();
         w.AdvanceTo(w.Time + 40 * 60_000);
-        var f = w.Groups.Get(sq[0])!;
+        var f = w.Groups.Get(sq[0])!.Value;
         Assert.True(f.IsForce);   // the same unit, its id kept, a force of two divisions now
-        Assert.Equal(new[] { 5, 6 }, w.Groups.Get(f.Members[0])!.Members);
-        Assert.Equal(new[] { 7, 8 }, w.Groups.Get(f.Members[1])!.Members);
-        Assert.Equal(w.Groups.Get(f.Members[0])!.Name + "I", w.Groups.Get(f.Members[1])!.Name);
-        var at = Guides(w, line, f.Members);
+        Assert.Equal(new[] { 5, 6 }, w.Groups.Get(f.Members[0])!.Value.Members.ToArray());
+        Assert.Equal(new[] { 7, 8 }, w.Groups.Get(f.Members[1])!.Value.Members.ToArray());
+        Assert.Equal(w.Groups.Get(f.Members[0])!.Value.Name + "I", w.Groups.Get(f.Members[1])!.Value.Name);
+        var at = Guides(w, line, f.Members.ToArray());
         Assert.True(Math.Sign(at[0].Rel) != Math.Sign(at[1].Rel), "both on one bow");
         foreach (var (rel, r) in at)
         {
@@ -129,8 +129,8 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         // a squadron the player tells to screen keeps one station, on the bearing, its column astern of its guide
         var (w, _, line, sq) = Make(hand: true);
         w.AdvanceTo(w.Time + 40 * 60_000);
-        Assert.False(w.Groups.Get(sq[0])!.IsForce);
-        int guide = w.Groups.Get(line)!.Guide;
+        Assert.False(w.Groups.Get(sq[0])!.Value.IsForce);
+        int guide = w.Groups.Get(line)!.Value.Guide;
         for (int e = 5; e <= 8; e++)
         {
             var (rel, r) = Where(w, guide, e);
@@ -183,14 +183,14 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         var (w, ai, _, sq) = Make(hand: true);
         int groups = w.Groups.Count;
         w.Apply(GroupSystem.Divide(sq[0], 1));   // the player splits off all but the guide
-        var f = w.Groups.Get(sq[0])!;
+        var f = w.Groups.Get(sq[0])!.Value;
         Assert.True(f.IsForce);
-        Assert.Equal(new[] { 5 }, w.Groups.Get(f.Members[0])!.Members);
-        Assert.Equal(new[] { 6, 7, 8 }, w.Groups.Get(f.Members[1])!.Members);
+        Assert.Equal(new[] { 5 }, w.Groups.Get(f.Members[0])!.Value.Members.ToArray());
+        Assert.Equal(new[] { 6, 7, 8 }, w.Groups.Get(f.Members[1])!.Value.Members.ToArray());
         w.AdvanceTo(w.Time + 60_000);
         w.Apply(GroupSystem.Merge(sq[0]));
         Assert.False(f.IsForce);
-        Assert.Equal(new[] { 5, 6, 7, 8 }, f.Members);
+        Assert.Equal(new[] { 5, 6, 7, 8 }, f.Members.ToArray());
         Assert.Equal(groups, w.Groups.Count);   // the divisions gone
         Assert.Equal(CaptainOrder.Screen, ai.Admirals.Of(sq[0]).Order);   // its order kept
         w.AdvanceTo(w.Time + 60_000);
@@ -202,7 +202,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
     {
         var (w, ai, line, sq) = Make(squadrons: 2, each: 2);
         w.AdvanceTo(w.Time + 30 * 60_000);   // on their stations on either bow
-        var g = Ship(w, w.Groups.Get(line)!.Guide);
+        var g = Ship(w, w.Groups.Get(line)!.Value.Guide);
         // four enemy destroyers 13 km east-south-east of the line's guide, steaming west at 28 kn, through it
         int dd = w.Ships.AddClass(Fleet.Scenario("m_class"));
         var p = Off(g.Position, 110, 13_000);
@@ -214,8 +214,8 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
             w.Apply(ai.Orders.HoldFire(Unit.Ship(e)));
             w.Apply(ai.Orders.Course(Unit.Ship(e), 270));
         }
-        var first = w.Groups.Get(sq[0])!.Members.ToArray();
-        var ships = first.Concat(w.Groups.Get(sq[1])!.Members).ToArray();
+        var first = w.Groups.Get(sq[0])!.Value.Members.ToArray();
+        var ships = first.Concat(w.Groups.Get(sq[1])!.Value.Members.ToArray()).ToArray();
         var fought = new HashSet<int>();
         bool both = false;
         for (int s = 10; s <= 25 * 60; s += 10)
@@ -236,7 +236,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
     static void EnemyAbeam(World w, AiSystem ai, int line, string design, int n)
     {
         int cls = w.Ships.AddClass(Fleet.Get(design).Class!);
-        var g = Ship(w, w.Groups.Get(line)!.Guide);
+        var g = Ship(w, w.Groups.Get(line)!.Value.Guide);
         var p = Off(g.Position, 90, 14_000);
         for (int i = 0; i < n; i++)
         {
@@ -292,7 +292,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         int k = s.Groups.IndexOfGroup(force);
         Assert.Equal(0, s.Groups.GuideShip[k]);
         Assert.Equal(0, s.Groups.Side[k]);
-        Assert.Equal(w.Groups.Get(battle)!.Guide, s.Groups.LeadShip(k));
+        Assert.Equal(w.Groups.Get(battle)!.Value.Guide, s.Groups.LeadShip(k));
     }
 
     [Fact]
@@ -331,13 +331,13 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         int cruisers = Column(w, ai, cl, Off(at, 270, 2_000), 180, 2, 15);
         int destroyers = Column(w, ai, dd, Off(at, 270, 4_000), 180, boats, 15);
         w.Apply(GroupSystem.Form(battle, Formation.LineAbreast, 2_000));
-        int force = w.Groups.Get(battle)!.Parent;
+        int force = w.Groups.Get(battle)!.Value.Parent;
         w.Apply(GroupSystem.EnterAlongside(destroyers, battle));
         int outer = 0;
         if (fleet)
         {
             w.Apply(GroupSystem.Form(force, Formation.LineAbreast, 4_000));
-            outer = w.Groups.Get(force)!.Parent;
+            outer = w.Groups.Get(force)!.Value.Parent;
             w.Apply(GroupSystem.EnterAlongside(cruisers, force));
         }
         else
@@ -355,25 +355,25 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         for (int min = 5; min <= 45; min += 5)
         {
             w.AdvanceTo(w.Time + 5 * 60_000);
-            var c = Ship(w, w.Groups.GuideShip(w.Groups.Get(cruisers)!));
-            var (rel0, r0) = Where(w, w.Groups.GuideShip(w.Groups.Get(force)!), c.Entity);
+            var c = Ship(w, w.Groups.GuideShip(w.Groups.Get(cruisers)!.Value));
+            var (rel0, r0) = Where(w, w.Groups.GuideShip(w.Groups.Get(force)!.Value), c.Entity);
             output.WriteLine($"{min} min: cruisers {rel0:F0}°, {r0:F0} m, {c.Speed / 0.5144:F1} kn ordered {c.SpeedOrderKn:F1}; captain {ai.Captains.Of(c.Entity)}");
         }
-        var f = w.Groups.Get(force)!;
+        var f = w.Groups.Get(force)!.Value;
         int guide = w.Groups.GuideShip(f);
-        var (scoutRel, scoutR) = Where(w, guide, w.Groups.GuideShip(w.Groups.Get(cruisers)!));
+        var (scoutRel, scoutR) = Where(w, guide, w.Groups.GuideShip(w.Groups.Get(cruisers)!.Value));
         output.WriteLine($"the force's line: {string.Join(", ", f.Line)}; cruisers {ai.Tasks.Of(Unit.Group(cruisers))} at {scoutRel:F0}°, {scoutR:F0} m; " +
-                         $"destroyers {ai.Tasks.Of(Unit.Group(destroyers))}, a force {w.Groups.Get(destroyers)!.IsForce}");
-        Assert.Equal(new[] { battle }, f.Line);   // the main body alone in the line
+                         $"destroyers {ai.Tasks.Of(Unit.Group(destroyers))}, a force {w.Groups.Get(destroyers)!.Value.IsForce}");
+        Assert.Equal(new[] { battle }, f.Line.ToArray());   // the main body alone in the line
         Assert.Equal((TaskKind.Scout, TaskState.OnTask), (ai.Tasks.Of(Unit.Group(cruisers)).Kind, ai.Tasks.Of(Unit.Group(cruisers)).Status));
         Assert.Equal(Unit.Group(force).Id, ai.Tasks.TargetOf(Unit.Group(cruisers)));
         Assert.InRange(Math.Abs(scoutRel), 0, 20);   // ahead of the force
         Assert.InRange(scoutR, 15_000, 25_000);
         Assert.Equal((TaskKind.Screen, Unit.Group(force).Id), (ai.Tasks.Of(Unit.Group(destroyers)).Kind, ai.Tasks.TargetOf(Unit.Group(destroyers))));
-        Assert.True(w.Groups.Get(destroyers)!.IsForce);   // divided to screen
-        foreach (int sq in w.Groups.Get(destroyers)!.Members)
+        Assert.True(w.Groups.Get(destroyers)!.Value.IsForce);   // divided to screen
+        foreach (int sq in w.Groups.Get(destroyers)!.Value.Members)
         {
-            var (rel, r) = Where(w, guide, w.Groups.GuideShip(w.Groups.Get(sq)!));
+            var (rel, r) = Where(w, guide, w.Groups.GuideShip(w.Groups.Get(sq)!.Value));
             output.WriteLine($"division {sq}: {rel:F0}°, {r:F0} m");
             Assert.InRange(Math.Abs(rel), 20, 75);
             Assert.InRange(r, 3_500, 6_500);
@@ -385,7 +385,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
     {
         var (w, ai, force, _, cruisers, destroyers, _) = Disposed(dispose: false);
         w.AdvanceTo(w.Time + 20 * 60_000);
-        Assert.Equal(3, w.Groups.Get(force)!.Line.Count);
+        Assert.Equal(3, w.Groups.Get(force)!.Value.Line.Count);
         Assert.Equal(TaskKind.None, ai.Tasks.Of(Unit.Group(cruisers)).Kind);
         Assert.Equal(TaskKind.None, ai.Tasks.Of(Unit.Group(destroyers)).Kind);
     }
@@ -397,7 +397,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         w.AdvanceTo(w.Time + 5 * 60_000);
         w.Apply(ai.Orders.ByHand.Course(Unit.Group(cruisers), 90));   // the player sends the cruisers east
         w.AdvanceTo(w.Time + 30 * 60_000);
-        var g = Ship(w, w.Groups.GuideShip(w.Groups.Get(cruisers)!));
+        var g = Ship(w, w.Groups.GuideShip(w.Groups.Get(cruisers)!.Value));
         output.WriteLine($"the cruisers on {ai.Tasks.Of(Unit.Group(cruisers))}, steering {g.HeadingDeg:F0}°");
         Assert.NotEqual(TaskKind.Scout, ai.Tasks.Of(Unit.Group(cruisers)).Kind);
         Assert.InRange(g.HeadingDeg, 80, 100);
@@ -413,7 +413,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
                          $"destroyers {ai.Tasks.Of(Unit.Group(destroyers))} of {ai.Tasks.TargetOf(Unit.Group(destroyers))}");
         Assert.Equal((TaskKind.Scout, Unit.Group(fleet).Id), (ai.Tasks.Of(Unit.Group(cruisers)).Kind, ai.Tasks.TargetOf(Unit.Group(cruisers))));
         Assert.Equal((TaskKind.Screen, Unit.Group(force).Id), (ai.Tasks.Of(Unit.Group(destroyers)).Kind, ai.Tasks.TargetOf(Unit.Group(destroyers))));
-        Assert.Equal(new[] { force }, w.Groups.Get(fleet)!.Line);
+        Assert.Equal(new[] { force }, w.Groups.Get(fleet)!.Value.Line.ToArray());
     }
 
     /// <summary>Torpedoes a side has fired since the log stood at <paramref name="seen"/>; the log's mark now.</summary>
@@ -436,7 +436,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         // them), four since the torpedo officer's judgement (docs/battle/night.md Q12f)
         var (w, ai, force, _, _, destroyers, _) = Disposed(boats: 24);
         int bb = w.Ships.AddClass(Fleet.Get("dreadnought").Class!);
-        var guide = Ship(w, w.Groups.GuideShip(w.Groups.Get(force)!));
+        var guide = Ship(w, w.Groups.GuideShip(w.Groups.Get(force)!.Value));
         Column(w, ai, bb, Off(guide.Position, 90, 14_000), 180, 1, 15, side: 1);
         w.Apply(ai.Orders.FireAtWill(Unit.Group(destroyers)));
         w.Apply(ai.Orders.Commander(0, CommanderMode.On));
@@ -451,7 +451,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
             (int n, seen) = Torpedoes(w, 0, seen);
             fired += n;
         }
-        var d = w.Groups.Get(destroyers)!;
+        var d = w.Groups.Get(destroyers)!.Value;
         output.WriteLine($"sent in at {sent} min, {fired} torpedoes; the destroyers on {ai.Tasks.Of(Unit.Group(destroyers))}, a force {d.IsForce}; " +
                          $"the commander gave them {ai.Commanders.GivenOf(Unit.Group(destroyers))}, the force {ai.Commanders.GivenOf(Unit.Group(force))}; " +
                          $"phase {ai.Commanders.PhaseOf(0)}");
@@ -482,7 +482,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         int cruisers = Column(w, ai, cl, Off(at, 270, 3_000), 180, 2, 15);
         int destroyers = Column(w, ai, dd, Off(at, 270, 5_000), 180, 24, 15);
         w.Apply(GroupSystem.Form(cruisers, Formation.LineAbreast, 2_000));
-        int force = w.Groups.Get(cruisers)!.Parent;
+        int force = w.Groups.Get(cruisers)!.Value.Parent;
         w.Apply(GroupSystem.EnterAlongside(destroyers, cruisers));
         Column(w, ai, bb, Off(at, 90, 14_000), 180, 1, 15, side: 1);
         w.Apply(ai.Orders.FireAtWill(Unit.Group(destroyers)));
@@ -495,7 +495,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         // the group a ship's squadron stands for here: the cruisers, or the destroyers (divided or not by their admiral)
         int Of(int ship)
         {
-            for (var g = w.Groups.Of(ship); g != null; g = g.Parent != 0 ? w.Groups.Get(g.Parent) : null)
+            for (var up = w.Groups.Of(ship); up is { } g; up = g.Parent != 0 ? w.Groups.Get(g.Parent) : null)
                 if (g.GroupId == cruisers || g.GroupId == destroyers)
                     return g.GroupId;
             return 0;
@@ -602,7 +602,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
             var at = Earth.Position(56.0, 4.0);
             int ours = Column(w, ai, bb, at, 180, 4, 15);
             int theirs = Column(w, ai, bb, Off(at, 90, 14_000), 180, 1, 15, side: 1);
-            w.Apply(told ? ai.Orders.ByHand.Attack(Unit.Group(ours), w.Groups.GuideShip(w.Groups.Get(theirs)!))
+            w.Apply(told ? ai.Orders.ByHand.Attack(Unit.Group(ours), w.Groups.GuideShip(w.Groups.Get(theirs)!.Value))
                 : ai.Orders.Fight(Unit.Group(ours), Unit.Group(theirs)));
             bool ran = false;
             for (int min = 1; min <= 10; min++)
@@ -628,9 +628,9 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         int flotilla = Column(w, ai, dd, at, 180, 4, 20);
         int enemy = Column(w, ai, bb, Off(at, 90, 14_000), 180, 1, 15, side: 1);
         w.Apply(GroupSystem.Divide(flotilla, 2));
-        var f = w.Groups.Get(flotilla)!;
+        var f = w.Groups.Get(flotilla)!.Value;
         Assert.True(f.IsForce);
-        int target = w.Groups.GuideShip(w.Groups.Get(enemy)!);
+        int target = w.Groups.GuideShip(w.Groups.Get(enemy)!.Value);
         w.Apply(ai.Orders.FireAtWill(Unit.Group(flotilla)));
         w.Apply(ai.Orders.ByHand.Attack(Unit.Group(flotilla), target));
         long seen = w.CombatLog.Written;
@@ -672,9 +672,9 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         var at = Earth.Position(56.0, 4.0);
         int flotilla = Column(w, ai, dd, at, 180, 4, 20);
         int enemy = Column(w, ai, bb, Off(at, 90, 14_000), 180, 1, 15, side: 1);
-        var boats = w.Groups.Get(flotilla)!.Members.ToArray();
+        var boats = w.Groups.Get(flotilla)!.Value.Members.ToArray();
         w.Apply(ai.Orders.FireAtWill(Unit.Group(flotilla)));
-        w.Apply(ai.Orders.ByHand.Attack(Unit.Group(flotilla), w.Groups.GuideShip(w.Groups.Get(enemy)!)));
+        w.Apply(ai.Orders.ByHand.Attack(Unit.Group(flotilla), w.Groups.GuideShip(w.Groups.Get(enemy)!.Value)));
         for (int s = 0; s < 20 * 60 && !(ai.Admirals.AttackOf(flotilla).Phase != AttackPhase.None && boats.Any(ai.Captains.TorpedoesHeld)); s++)
             w.AdvanceTo(w.Time + 1000);
         Assert.NotEqual(AttackPhase.None, ai.Admirals.AttackOf(flotilla).Phase);
@@ -683,18 +683,18 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         w.Apply(GroupSystem.Divide(flotilla, 2));
         w.Apply(ai.Orders.ByHand.Hold(Unit.Group(flotilla)));
         w.AdvanceTo(w.Time + 2 * 60_000);
-        Assert.True(w.Groups.Get(flotilla)!.IsForce);
+        Assert.True(w.Groups.Get(flotilla)!.Value.IsForce);
         Assert.Equal(AttackPhase.None, ai.Admirals.AttackOf(flotilla).Phase);
         Assert.DoesNotContain(boats, ai.Captains.TorpedoesHeld);
 
-        w.Apply(ai.Orders.ByHand.Attack(Unit.Group(flotilla), w.Groups.GuideShip(w.Groups.Get(enemy)!)));
+        w.Apply(ai.Orders.ByHand.Attack(Unit.Group(flotilla), w.Groups.GuideShip(w.Groups.Get(enemy)!.Value)));
         for (int s = 0; s < 10 * 60 && !boats.Any(ai.Captains.TorpedoesHeld); s++)
             w.AdvanceTo(w.Time + 1000);
         Assert.Contains(boats, ai.Captains.TorpedoesHeld);   // the divisions running in, each for its own signal
         w.Apply(GroupSystem.Merge(flotilla));
         w.Apply(ai.Orders.ByHand.Hold(Unit.Group(flotilla)));
         w.AdvanceTo(w.Time + 2 * 60_000);
-        Assert.False(w.Groups.Get(flotilla)!.IsForce);
+        Assert.False(w.Groups.Get(flotilla)!.Value.IsForce);
         Assert.Equal(AttackPhase.None, ai.Admirals.AttackOf(flotilla).Phase);
         Assert.DoesNotContain(boats, ai.Captains.TorpedoesHeld);
     }
@@ -704,7 +704,7 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
     {
         var (w, ai, force, _) = DeploymentTests.Make(deploy: false);   // doctrine doesn't deploy it: the order does
         w.Apply(ai.Orders.ByHand.Deploy(Unit.Group(force), 90));
-        var f = w.Groups.Get(force)!;
+        var f = w.Groups.Get(force)!.Value;
         double deployed = -1;
         bool began = false;
         for (int s = 1; s <= 45 * 60 && deployed < 0; s++)
@@ -729,9 +729,9 @@ public class AdmiralOrdersTests(ITestOutputHelper output)
         w.AdvanceTo(w.Time + 60_000);   // the enemy in sight
         w.Apply(ai.Orders.ByHand.Deploy(Unit.Group(force)));
         w.AdvanceTo(w.Time + 30 * 60_000);
-        var f = w.Groups.Get(force)!;
+        var f = w.Groups.Get(force)!.Value;
         var guide = Ship(w, w.Groups.GuideShip(f));
-        var van = Ship(w, w.Groups.Get(enemy)!.Guide);
+        var van = Ship(w, w.Groups.Get(enemy)!.Value.Guide);
         double off = guide.HeadingDeg - van.HeadingDeg;
         double across = Math.Abs(Math.Abs(off - 360 * Math.Round(off / 360)) - 90);
         output.WriteLine($"the line steers {guide.HeadingDeg:F0}°, the enemy {van.HeadingDeg:F0}°");

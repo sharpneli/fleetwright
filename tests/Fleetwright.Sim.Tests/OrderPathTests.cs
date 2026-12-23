@@ -30,7 +30,7 @@ public class OrderPathTests(ITestOutputHelper output)
 
     static void Run(World w, double s) => w.AdvanceTo(w.Time + (long)Math.Round(s * 1000));
 
-    static Detachment Detached(World w, int e) => w.Groups.Of(e)!.DetachmentOf(e);
+    static Detachment Detached(World w, int e) => w.Groups.Of(e)!.Value.DetachmentOf(e);
 
     /// <summary>A column of n ships on their stations, steaming north at 12 kn; its group's id.</summary>
     static int Column(World w, int c, int n, double spacing = 600)
@@ -99,7 +99,7 @@ public class OrderPathTests(ITestOutputHelper output)
         Run(w, 60);
         w.Apply(ai.Orders.Course(Unit.Ship(3), 200));
         Assert.Equal(Detachment.Nudged, Detached(w, 3));
-        Assert.Equal(new[] { 1, 2, 4 }, w.Groups[0].Line);
+        Assert.Equal(new[] { 1, 2, 4 }, w.Groups[0].Line.ToArray());
         Run(w, 10 * 60);
         Assert.Equal(200, Ship(w, 3).HeadingDeg, 0);   // nobody steered it back
         Assert.Equal((CaptainOrder.Course, Whose.Own), (ai.Captains.Of(3).Order, ai.Captains.Of(3).Whose));

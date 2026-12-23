@@ -151,13 +151,13 @@ public sealed class FloodModel
     }
 
     /// <summary>A cell's water's surface height, ship frame (its floor when dry).</summary>
-    public double Level(ShipClass c, ShipCondition k, int i)
+    public double Level(ShipClass c, ReadOnlySpan<double> water, int i)
     {
         var b = c.Cells[i].Box;
-        return b.Base + Math.Min(k.WaterM3[i] / Math.Max(Capacity[i], 1e-9), 1) * (b.Top - b.Base);
+        return b.Base + Math.Min(water[i] / Math.Max(Capacity[i], 1e-9), 1) * (b.Top - b.Base);
     }
 
-    public bool Full(ShipCondition k, int i) => k.WaterM3[i] >= Capacity[i] * 0.999;
+    public bool Full(ReadOnlySpan<double> water, int i) => water[i] >= Capacity[i] * 0.999;
 }
 
 /// <summary>What a flooding step did: the water that came in from the sea and was pumped out, m³, and whether a room
@@ -209,6 +209,24 @@ public static class Flooding
     public static FloodStep Step(ShipClass c, FloodModel f, ShipCondition k, double dt, double pumpShare, double speedMs, SimSettings s,
         ref RandomStream rng)
     {
+        // her runs, each found once
+        var breachM2 = k.BreachM2;
+        var breachY = k.BreachY;
+        var holeOpenM2 = k.HoleOpenM2;
+        var holeDoneM2 = k.HoleDoneM2;
+        var holeLeft = k.HoleLeft;
+        var holeZ = k.HoleZ;
+        var cellInflow = k.CellInflow;
+        var joinMarks = k.JoinMarks;
+        var joinOpenM2 = k.JoinOpenM2;
+        var cellOpened = k.CellOpened;
+        var joinSeamM2 = k.JoinSeamM2;
+        var joinWork = k.JoinWork;
+        var joinWorkAcc = k.JoinWorkAcc;
+        var joinWorkAt = k.JoinWorkAt;
+        var joinClosureM2 = k.JoinClosureM2;
+        var joinFlow = k.JoinFlow;
+        var pumpsIn = k.PumpsIn;
         var res = new FloodStep();
         var cells = c.Cells;
         var water = HitQuery.WaterOf(c, k.Attitude);
@@ -216,27 +234,27 @@ public static class Flooding
         var w = k.WaterM3;
 
         // the sea in: through holes, and over a weather deck gone under
-        Array.Clear(k.CellInflow);
-        Array.Clear(k.JoinFlow);
+        cellInflow.Clear();
+        joinFlow.Clear();
         for (int i = 0; i < cells.Length; i++)
         {
             double room = f.Capacity[i] - w[i];
             if (room <= 0)
                 continue;
-            double inside = f.Level(c, k, i), q = 0;
-            if (k.BreachM2[i] > 0)
+            double inside = f.Level(c, w, i), q = 0;
+            if (breachM2[i] > 0)
             {
                 // each class of its holes at its own height (a cell's holes differ by up to its deck's height: one mean
                 // height would lift a hole at the waterline over the sea with one higher up)
                 // the sea's height there moves about its level (DC10): the mean of the flow over its motion
-                double sea = water.At(f.Cx[i], k.BreachY[i]) + Ram(c, f.Cx[i], speedMs, s), sd = SeaSd(k, i, s);
+                double sea = water.At(f.Cx[i], breachY[i]) + Ram(c, f.Cx[i], speedMs, s), sd = SeaSd(k, i, s);
                 for (int h = i * ShipCondition.HoleClasses; h < (i + 1) * ShipCondition.HoleClasses; h++)
                 {
-                    double a = k.HoleM2(h);
+                    double a = (holeOpenM2[h] + holeDoneM2[h] * holeLeft[h]);
                     if (!(a > 0))
                         continue;
                     // the sea comes in over the hole's lower edge
-                    q += cd * a * Math.Sqrt(2 * G) * MeanRoot(sea - Math.Max(k.HoleZ[h] - Math.Sqrt(a / Math.PI), inside), sd, double.PositiveInfinity);
+                    q += cd * a * Math.Sqrt(2 * G) * MeanRoot(sea - Math.Max(holeZ[h] - Math.Sqrt(a / Math.PI), inside), sd, double.PositiveInfinity);
                 }
             }
             if (f.Weather[i])
@@ -250,7 +268,7 @@ public static class Flooding
                     q += cd * s.FloodWeatherShare * f.DeckArea[i] * Math.Sqrt(2 * G * head);
             }
             double v = Math.Min(q * dt, room);
-            k.CellInflow[i] = v / dt;
+            cellInflow[i] = v / dt;
             w[i] += v;
             res.InM3 += v;
         }
@@ -259,16 +277,16 @@ public static class Flooding
         // runs out through it (a fire's hose water high in the ship, a cell the ship's righting lifted; docs/battle/fire.md B3)
         for (int i = 0; i < cells.Length; i++)
         {
-            if (w[i] <= 0 || k.BreachM2[i] <= 0)
+            if (w[i] <= 0 || breachM2[i] <= 0)
                 continue;
-            double sea = water.At(f.Cx[i], k.BreachY[i]) + Ram(c, f.Cx[i], speedMs, s), level = f.Level(c, k, i), sd = SeaSd(k, i, s);
+            double sea = water.At(f.Cx[i], breachY[i]) + Ram(c, f.Cx[i], speedMs, s), level = f.Level(c, w, i), sd = SeaSd(k, i, s);
             for (int h = i * ShipCondition.HoleClasses; h < (i + 1) * ShipCondition.HoleClasses && w[i] > 0; h++)
             {
-                double a = k.HoleM2(h);
+                double a = (holeOpenM2[h] + holeDoneM2[h] * holeLeft[h]);
                 if (!(a > 0))
                     continue;
                 // out over the higher of its lower edge and the sea, as the sea moves (the troughs draw it out)
-                double edge = level - (k.HoleZ[h] - Math.Sqrt(a / Math.PI)), root = MeanRoot(level - sea, sd, edge);
+                double edge = level - (holeZ[h] - Math.Sqrt(a / Math.PI)), root = MeanRoot(level - sea, sd, edge);
                 if (!(root > 0))
                     continue;
                 double head = Math.Min(edge, level - sea + 3 * sd);
@@ -289,59 +307,59 @@ public static class Flooding
             if (w[a] <= 0 && w[b] <= 0)
                 continue;
             double sa = water.At(f.Cx[a], f.Cy[a]), sb = water.At(f.Cx[b], f.Cy[b]), so = (sa + sb) / 2;
-            double ha = Head(c, f, k, a, sa, speedMs, s), hb = Head(c, f, k, b, sb, speedMs, s), open = e.Z - so;
+            double ha = Head(c, f, k, w, a, sa, speedMs, s), hb = Head(c, f, k, w, b, sb, speedMs, s), open = e.Z - so;
             int hi = ha >= hb ? a : b, lo = hi == a ? b : a;
             double hh = Math.Max(ha, hb), hl = Math.Min(ha, hb);
             double drive = hh - Math.Max(hl, open);
             if (drive <= 0 || w[hi] <= 0)
                 continue;
-            var marks = k.JoinMarks[p];
+            var marks = joinMarks[p];
             double rating = Rating(f, k, ei, p, s);
             if (drive > rating && (marks & JoinMark.Collapsed) == 0)
             {
                 // past its rating it gives way: a share of it open (11's ruptured)
-                k.JoinMarks[p] = marks |= JoinMark.Collapsed;
-                k.JoinOpenM2[p] += s.RupturedShare * f.FaceM2[ei];
+                joinMarks[p] = marks |= JoinMark.Collapsed;
+                joinOpenM2[p] += s.RupturedShare * f.FaceM2[ei];
                 (k.EdgeLost[p], k.GirderStale) = (1, true);   // torn out, as a burst tears one: gone from her section too
                 res.Collapsed++;
             }
             double area = e.Join switch
             {
                 JoinKind.Open => s.FloodOpenM2,
-                _ when k.CellOpened[a] && k.CellOpened[b] => s.FloodTornM2,
+                _ when cellOpened[a] && cellOpened[b] => s.FloodTornM2,
                 JoinKind.Deck when open < 0 && e.Z > c.Vertical.Waterline =>   // over the waterline once, under the sea now
                     s.FloodSunkDeckM2 * ((marks & JoinMark.Battened) != 0 ? s.BattenShare : 1),
                 JoinKind.Deck => s.FloodLeakDeckM2 * c.Drainage.Tightness,   // her glands and penetrations (DC4)
                 _ => s.FloodLeakBulkheadM2 * c.Drainage.Tightness,
-            } + k.JoinOpenM2[p];   // and what a burst's gas opened there (E5), or the head broke
+            } + joinOpenM2[p];   // and what a burst's gas opened there (E5), or the head broke
             if ((marks & JoinMark.DoorOpen) != 0)
                 area += s.DoorM2;
-            if (k.JoinSeamM2[p] > 0)
+            if (joinSeamM2[p] > 0)
             {
                 // its sprung seams, opened by the head and worked open over time (17 §5)
                 double load = Math.Min(drive / rating, 1);
-                area += k.JoinSeamM2[p] * Math.Max(k.JoinWork[p], 1) * ((marks & JoinMark.Caulked) != 0 ? s.CaulkSeamShare : 1) * (1 + s.FloodSeamBeta * load);
-                if (k.JoinWork[p] < s.FloodWorkMax &&
-                    (k.JoinWorkAcc[p] += work * load * ((marks & JoinMark.Shored) != 0 ? 0.5 : 1)) >= k.JoinWorkAt[p])
+                area += joinSeamM2[p] * Math.Max(joinWork[p], 1) * ((marks & JoinMark.Caulked) != 0 ? s.CaulkSeamShare : 1) * (1 + s.FloodSeamBeta * load);
+                if (joinWork[p] < s.FloodWorkMax &&
+                    (joinWorkAcc[p] += work * load * ((marks & JoinMark.Shored) != 0 ? 0.5 : 1)) >= joinWorkAt[p])
                 {
-                    k.JoinWork[p] = Math.Min(k.JoinWork[p] * s.FloodWorkStep, s.FloodWorkMax);
-                    k.JoinWorkAcc[p] = 0;
-                    k.JoinWorkAt[p] = -Math.Log(1 - rng.NextDouble());
+                    joinWork[p] = Math.Min(joinWork[p] * s.FloodWorkStep, s.FloodWorkMax);
+                    joinWorkAcc[p] = 0;
+                    joinWorkAt[p] = -Math.Log(1 - rng.NextDouble());
                 }
             }
-            if (k.JoinClosureM2[p] > 0)
-                area += k.JoinClosureM2[p] * ((marks & JoinMark.Redogged) != 0 ? s.RedogShare : 1);
+            if (joinClosureM2[p] > 0)
+                area += joinClosureM2[p] * ((marks & JoinMark.Redogged) != 0 ? s.RedogShare : 1);
             double v = cd * area * Math.Sqrt(2 * G * drive) * dt;
             // no more than lies over the opening, than the lower has room for, and than levels them
-            double over = f.Full(k, hi) ? w[hi] : Math.Min(Math.Max(f.Level(c, k, hi) - e.Z, 0) * f.Area[hi], w[hi]);
+            double over = f.Full(w, hi) ? w[hi] : Math.Min(Math.Max(f.Level(c, w, hi) - e.Z, 0) * f.Area[hi], w[hi]);
             double level = drive * f.Area[a] * f.Area[b] / (f.Area[a] + f.Area[b]);
-            v = Math.Min(Math.Min(v, over), Math.Min(f.Capacity[lo] - w[lo], f.Full(k, lo) ? 0 : level));
+            v = Math.Min(Math.Min(v, over), Math.Min(f.Capacity[lo] - w[lo], f.Full(w, lo) ? 0 : level));
             if (v <= 0)
                 continue;
             w[hi] -= v;
             w[lo] += v;
             res.MovedM3 += v;
-            k.JoinFlow[p] = (hi == a ? v : -v) / dt;
+            joinFlow[p] = (hi == a ? v : -v) / dt;
         }
 
         // the drainage pumps (the design's, on her power: DC4): first the cells with no hole of their own (the leaks), then,
@@ -352,7 +370,7 @@ public static class Flooding
         for (int pass = 0; pass < passes && pump > 0; pass++)
             for (int i = 0; i < cells.Length && pump > 0; i++)
             {
-                if (w[i] <= 0 || (k.BreachM2[i] > 0) != (pass == 1) || k.Counterflooded[i])
+                if (w[i] <= 0 || (breachM2[i] > 0) != (pass == 1) || k.Counterflooded[i])
                     continue;
                 if (pass == 1 && FullInflow(c, f, k, water, i, cd, s) * dt >= pump)
                     continue;
@@ -366,13 +384,13 @@ public static class Flooding
         if (k.PumpsRigged > 0 && !k.Abandoned)
             for (int i = 0; i < cells.Length; i++)
             {
-                if (k.PumpsIn[i] == 0)
+                if (pumpsIn[i] == 0)
                     continue;
-                double v = Math.Min(w[i], k.PumpsIn[i] * c.Drainage.PortableTph / FloodModel.SeaT / 3600 * dt);
+                double v = Math.Min(w[i], pumpsIn[i] * c.Drainage.PortableTph / FloodModel.SeaT / 3600 * dt);
                 w[i] -= v;
                 res.PumpedM3 += v;
                 if (w[i] < 1e-6)
-                    (k.PumpsRigged, k.PumpsIn[i]) = (k.PumpsRigged - k.PumpsIn[i], 0);
+                    (k.PumpsRigged, pumpsIn[i]) = (k.PumpsRigged - pumpsIn[i], 0);
             }
         for (int i = 0; i < cells.Length; i++)
             if (w[i] < 1e-9)
@@ -400,13 +418,13 @@ public static class Flooding
 
     /// <summary>The water's pressure in a cell as a height over the sea outside: its surface while there's room; full,
     /// the sea's own level if it's holed under it, else its ceiling.</summary>
-    static double Head(ShipClass c, FloodModel f, ShipCondition k, int i, double sea, double speedMs, SimSettings s)
+    static double Head(ShipClass c, FloodModel f, ShipCondition k, ReadOnlySpan<double> w, int i, double sea, double speedMs, SimSettings s)
     {
-        double level = f.Level(c, k, i), top = c.Cells[i].Box.Top;
+        double level = f.Level(c, w, i), top = c.Cells[i].Box.Top;
         bool holed = k.BreachM2[i] > 0 && k.HoledUnder(i, sea);
         // a holed space with its water at its ceiling is the sea's: its leaks into its neighbours drain it a little each
         // step and the hole fills it again, so it presses as a full one
-        if (!f.Full(k, i) && !(holed && level >= top - PressedM))
+        if (!f.Full(w, i) && !(holed && level >= top - PressedM))
             return level - sea;
         return holed ? Math.Max(top - sea, s.FloodRamLoad * Ram(c, f.Cx[i], speedMs, s)) : top - sea;
     }
@@ -419,14 +437,18 @@ public static class Flooding
     /// <summary>What a cell's holes let in at their full head (the cell empty), m³/s: what a pump must beat to keep it dry.</summary>
     public static double FullInflow(ShipClass c, FloodModel f, ShipCondition k, in Waterplane water, int i, double cd, SimSettings s)
     {
-        if (k.BreachM2[i] <= 0)
+        // her runs, each found once
+        var breachM2 = k.BreachM2;
+        var breachY = k.BreachY;
+        var holeZ = k.HoleZ;
+        if (breachM2[i] <= 0)
             return 0;
-        double sea = water.At(f.Cx[i], k.BreachY[i]), q = 0, sd = SeaSd(k, i, s);
+        double sea = water.At(f.Cx[i], breachY[i]), q = 0, sd = SeaSd(k, i, s);
         for (int h = i * ShipCondition.HoleClasses; h < (i + 1) * ShipCondition.HoleClasses; h++)
         {
             double a = k.HoleM2(h);
             if (a > 0)
-                q += cd * a * Math.Sqrt(2 * G) * MeanRoot(sea - Math.Max(k.HoleZ[h] - Math.Sqrt(a / Math.PI), c.Cells[i].Box.Base), sd, double.PositiveInfinity);
+                q += cd * a * Math.Sqrt(2 * G) * MeanRoot(sea - Math.Max(holeZ[h] - Math.Sqrt(a / Math.PI), c.Cells[i].Box.Base), sd, double.PositiveInfinity);
         }
         return q;
     }
@@ -487,13 +509,13 @@ public static class Flooding
         var water = HitQuery.WaterOf(c, k.Attitude);
         int a = e.A, b = e.B;
         double sa = water.At(f.Cx[a], f.Cy[a]), sb = water.At(f.Cx[b], f.Cy[b]), so = (sa + sb) / 2;
-        double ha = Head(c, f, k, a, sa, 0, s), hb = Head(c, f, k, b, sb, 0, s);
+        double ha = Head(c, f, k, k.WaterM3, a, sa, 0, s), hb = Head(c, f, k, k.WaterM3, b, sb, 0, s);
         int hi = ha >= hb ? a : b;
         double drive = Math.Max(ha, hb) - Math.Max(Math.Min(ha, hb), e.Z - so);
         if (drive <= 0 && Math.Max(ha, hb) <= 0)
             return (0, 0);
-        double level = f.Level(c, k, hi), top = c.Cells[hi].Box.Top;
-        bool pressed = k.BreachM2[hi] > 0 && k.HoledUnder(hi, hi == a ? sa : sb) && (f.Full(k, hi) || level >= top - PressedM);
+        double level = f.Level(c, k.WaterM3, hi), top = c.Cells[hi].Box.Top;
+        bool pressed = k.BreachM2[hi] > 0 && k.HoledUnder(hi, hi == a ? sa : sb) && (f.Full(k.WaterM3, hi) || level >= top - PressedM);
         double reach = s.FloodRamReach * c.Length, share = Math.Clamp((f.Cx[hi] - (c.Hull.X1 - reach)) / reach, 0, 1);
         return (Math.Max(drive, 0), pressed ? s.FloodRamLoad * s.FloodRamK * share / (2 * G) : 0);
     }
@@ -540,6 +562,8 @@ public static class Flooding
     /// weight there would give, and in what her reserve buoyancy must carry (she can drive herself under).</summary>
     public static LossKind Settle(ShipClass c, FloodModel f, ShipCondition k, SimSettings s, double dt, double speedMs = 0)
     {
+        // her runs, each found once
+        var waterM3 = k.WaterM3;
         var press = speedMs != 0 ? Ploughing.Deck(c, f, k.Attitude, speedMs > 0, s) : Ploughing.Forces.None;
         double pressT = 0.5 * FloodModel.SeaT * speedMs * speedMs * press.DownM2 / G;   // tonnes-force: ½ρu²·A over g, ρ in t/m³
         var h = c.Hydrostatics;
@@ -547,7 +571,7 @@ public static class Flooding
         var cells = c.Cells;
         for (int i = 0; i < cells.Length; i++)
         {
-            double v = k.WaterM3[i];
+            double v = waterM3[i];
             if (v <= 0)
                 continue;
             double t = v * FloodModel.SeaT, fill = Math.Min(v / Math.Max(f.Capacity[i], 1e-9), 1);

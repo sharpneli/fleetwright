@@ -306,10 +306,10 @@ public sealed class HullGirder
     /// <summary>The flooding's moment by section, design moments, hogging positive: the water's weight against the buoyancy
     /// that carries it, parallel sinkage and trim over a prismatic waterplane, summed from the bow. An end that's come off carries
     /// nothing across its cut.</summary>
-    void Flooding(ShipCondition? k, Span<double> moment)
+    void Flooding(ShipCondition? her, Span<double> moment)
     {
         moment.Clear();
-        if (k is null || !(k.WaterT > 0))
+        if (her is not { } k || !(k.WaterT > 0))
             return;
         var sections = c.Sections;
         double l = Math.Max(x1 - x0, 1), total = 0, about = 0, mid = (x0 + x1) / 2;
@@ -407,7 +407,7 @@ public sealed class HullGirder
             // near an end what breaks takes the end off and she may live (07 §3.2: New Orleans); read apart from her body
             if (Math.Min(u, 1 - u) <= s.GirderEndShare)
             {
-                bool gone = k is not null && (u > 0.5 ? double.IsFinite(k.CutBowX) : double.IsFinite(k.CutSternX));
+                bool gone = k is { } her && (u > 0.5 ? double.IsFinite(her.CutBowX) : double.IsFinite(her.CutSternX));
                 if (!gone && load > end)
                     (end, endAt) = (load, u);
                 continue;

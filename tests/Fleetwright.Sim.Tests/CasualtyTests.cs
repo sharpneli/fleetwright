@@ -177,7 +177,7 @@ public class CasualtyTests(ITestOutputHelper output)
         int killed = 0, hurt = 0, n = 0;
         for (int i = 0; i < 40; i++)
         {
-            Array.Clear(k.Gone);
+            k.Gone.Clear();
             Casualties.Begin(k, 0);
             Casualties.Train(c, k, c.Mounts[m].Magazine, Settings);
             for (int j = 0; j < k.TouchedN; j++)
@@ -191,11 +191,11 @@ public class CasualtyTests(ITestOutputHelper output)
         Assert.True(killed >= 0.85 * n, $"{killed} of {n}");
 
         Casualties.Begin(k, 0);
-        Array.Clear(k.Gone);
+        k.Gone.Clear();
         int battery = 0, bn = 0;
         for (int i = 0; i < 400; i++)
         {
-            Array.Clear(k.Gone);
+            k.Gone.Clear();
             Casualties.Begin(k, 0);
             Casualties.Flash(k, g, false, Settings);
             var res = new EffectsResult();

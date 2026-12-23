@@ -139,7 +139,8 @@ public sealed partial class CaptainLayer
     {
         if (!g.IsForce)
         {
-            into.AddRange(g.Line);
+            foreach (int m in g.Line)
+                into.Add(m);
             return;
         }
         foreach (int sub in g.Line)

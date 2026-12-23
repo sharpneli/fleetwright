@@ -99,7 +99,7 @@ public sealed class Regrouping(World world, ForceMeasures measures, Roles roles)
 
     bool Before(int a, int b)
     {
-        int na = groups.Get(a)!.Members.Count, nb = groups.Get(b)!.Members.Count;
+        int na = groups.Get(a)!.Value.Members.Count, nb = groups.Get(b)!.Value.Members.Count;
         return na != nb ? na < nb : a < b;
     }
 

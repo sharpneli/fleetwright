@@ -362,7 +362,7 @@ public class TorpedoTests(ITestOutputHelper output)
         {
             w.Apply(GroupSystem.Create(2));
             for (int i = 3; i <= 5; i++)
-                w.Apply(GroupSystem.Add(w.Groups.Of(2)!.GroupId, i));
+                w.Apply(GroupSystem.Add(w.Groups.Of(2)!.Value.GroupId, i));
         }
         for (int i = 2; i <= n + 1; i++)
             w.Apply(ai.Orders.HoldFire(Unit.Ship(i)));

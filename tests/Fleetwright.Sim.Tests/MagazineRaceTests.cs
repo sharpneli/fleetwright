@@ -59,9 +59,9 @@ public class MagazineRaceTests(ITestOutputHelper output)
         int next = Enumerable.Range(0, c.Cells.Length).First(i => c.FireSpaces[i].Use != FireUse.None &&
             c.Neighbours(c.Cells[i].Neighbours).ToArray().Any(n => c.Rooms[c.Cells[n.Cell].Room].Kind == RoomKind.Magazine));
         w.Apply(DamageSystem.BurnCell(entity, next));
-        for (int sec = 0; sec < 1800 && !k.MagazineSpent.AsSpan().Contains(true); sec++)
+        for (int sec = 0; sec < 1800 && !k.MagazineSpent.Contains(true); sec++)
             w.AdvanceTo(w.Time + 1000);
-        Assert.Contains(true, k.MagazineSpent);
+        Assert.Contains(true, k.MagazineSpent.ToArray());
         output.WriteLine($"{k.Status}, the water due in {k.FloodDueMs - w.Time.Ms} ms");
         Assert.Equal(ShipStatus.Afloat, k.Status);
         Assert.True(k.FloodDueMs - w.Time.Ms <= settings.FloodMs, "what it opened takes the sea from her next second");
@@ -144,7 +144,7 @@ public class MagazineRaceTests(ITestOutputHelper output)
     {
         var r = Race(Packed("lion", null), "Magazine Q", out var k);
         Assert.True(r.Gas.Sides > 0);
-        Assert.True(k.BreachM2.Sum() > 0);
+        Assert.True(k.BreachM2.ToArray().Sum() > 0);
         Assert.True(r.Tier >= MagazineTier.Breached);
     }
 
@@ -323,7 +323,7 @@ public class MagazineRaceTests(ITestOutputHelper output)
         var aft = Race(c, "Magazine Y", out var k, sea: 1);
         Assert.False(aft.Lost);
         Assert.Equal(MagazineTier.Breached, aft.Tier);
-        Assert.True(k.BreachM2.Sum() > 0, "the sea in");
+        Assert.True(k.BreachM2.ToArray().Sum() > 0, "the sea in");
     }
 
     /// <summary>V5: the BCF's rate first (doors propped, lids off) burns harder than drill, loading her girder at least as hard, and

@@ -103,7 +103,7 @@ public class FireWaterTests(ITestOutputHelper output)
         double water = 0;
         for (int seed = 0; seed < 40; seed++)
         {
-            var k = new ShipCondition();
+            var k = ShipCondition.Alone();
             k.Reset(c);
             k.Readiness = Settings.Readiness[1];
             var r = RandomStream.FromSeed((ulong)seed);
@@ -130,7 +130,7 @@ public class FireWaterTests(ITestOutputHelper output)
     {
         var c = Fleet.Get("dreadnought").Class!;
         var f = new FloodModel(c);
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         double wl = c.Vertical.Waterline;
         int high = Enumerable.Range(0, c.Cells.Length).First(i => c.Cells[i].Box.Base > wl + 1 && c.Cells[i].Box.Y1 > c.Beam / 2 - 1);
@@ -140,7 +140,7 @@ public class FireWaterTests(ITestOutputHelper output)
         double before = k.WaterM3[high], out_ = 0;
         for (int t = 0; t < 600; t++)
             out_ += Flooding.Step(c, f, k, 1, 0, Settings).OutM3;   // no pumps: what leaves goes through the hole
-        double aboard = k.WaterM3.Sum();
+        double aboard = k.WaterM3.ToArray().Sum();
         output.WriteLine($"{c.CellId(high)}: {before:0} m³, out through a hole 0.6 m over its floor {out_:0.0} m³ in 10 min, {aboard:0.0} m³ still aboard " +
                          "(leaked down through her decks)");
         Assert.Equal(before, aboard + out_, 1e-3);   // a tolerance, not rounding: 187.1595 against 187.15949 straddled the third place

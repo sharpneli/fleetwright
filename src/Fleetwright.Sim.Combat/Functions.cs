@@ -162,7 +162,7 @@ public static class Functions
         if (had && !k.PlantOut)
             k.SettleGyro(now + (long)(s.GyroSettleMin * 60_000));
         if (k.Shed != Shedding.None)
-            Array.Fill(k.SearchlightWorks, false);
+            k.SearchlightWorks.Fill(false);
         // what each runs on (EL5): pumps and the helm stop with their own supply, lights with the plant
         bool electric = c.Auxiliaries == AuxiliaryDrive.Electric;
         k.PumpShare = (boilers > 0 ? steam / boilers : 1) * (electric && (k.NoPower(now) || k.Shed >= Shedding.Pumps) ? 0 : 1);
@@ -179,14 +179,14 @@ public static class Functions
     /// guns, no plant, no conn, no lookouts), so she floods as her holes let her.</summary>
     static bool StoodDown(ShipCondition k, bool steers)
     {
-        Array.Fill(k.MountWorks, false);
-        Array.Fill(k.MountLasts, false);
-        Array.Fill(k.TubeWorks, false);
-        Array.Fill(k.SearchlightWorks, false);
+        k.MountWorks.Fill(false);
+        k.MountLasts.Fill(false);
+        k.TubeWorks.Fill(false);
+        k.SearchlightWorks.Fill(false);
         if (!k.Abandoned)
             return steers;
-        Array.Fill(k.DirectorWorks, false);
-        Array.Fill(k.EyeWorks, false);
+        k.DirectorWorks.Fill(false);
+        k.EyeWorks.Fill(false);
         (k.PowerCap, k.PowerCapLasts, k.Conned, k.ConnAt) = (0, 0, false, -1);
         return false;
     }

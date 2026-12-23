@@ -37,7 +37,7 @@ public class StragglerTests(ITestOutputHelper output)
         {
             int first = s * n + 1;
             w.Apply(GroupSystem.Create(first, Formation.Column, Spacing));
-            int g = w.Groups.Of(first)!.GroupId;
+            int g = w.Groups.Of(first)!.Value.GroupId;
             for (int e = first + 1; e < first + n; e++)
                 w.Apply(GroupSystem.Add(g, e));
             if (squadrons == 1)
@@ -45,7 +45,7 @@ public class StragglerTests(ITestOutputHelper output)
             else if (s == 0)
             {
                 w.Apply(GroupSystem.Form(g, Formation.Column, Spacing));
-                unit = w.Groups.Get(g)!.Parent;
+                unit = w.Groups.Get(g)!.Value.Parent;
             }
             else
                 w.Apply(GroupSystem.Enter(unit, g));
@@ -94,7 +94,7 @@ public class StragglerTests(ITestOutputHelper output)
         Print(w, 4, "formed");
         w.Apply(DamageSystem.FloodRooms(2, RoomKind.BoilerRoom, 3));
         double closest = Run(w, 4, 2, 3, 4);
-        var group = w.Groups.Get(g)!;
+        var group = w.Groups.Get(g)!.Value;
         output.WriteLine($"line: {string.Join(", ", group.Line)}, members: {string.Join(", ", group.Members)}");
         Assert.True(Ship(w, 2).Speed < 0.7 * Ship(w, 1).Speed, "she's slowed");
         Assert.True(Ship(w, 3).Speed > 0.9 * Ship(w, 1).Speed, "the third keeps the line's speed");
@@ -119,7 +119,7 @@ public class StragglerTests(ITestOutputHelper output)
         Assert.True(Gap(w, 1, 4) < 2.5 * Spacing, $"the second squadron's guide {Gap(w, 1, 4):F0} m astern of the guide");
         Assert.True(Gap(w, 1, 6) < 4.5 * Spacing, $"the last {Gap(w, 1, 6):F0} m astern of the guide");
         Assert.True(w.Groups.IsStraggling(3));
-        Assert.Equal(3, w.Groups.Of(3)!.Line[^1]);
+        Assert.Equal(3, w.Groups.Of(3)!.Value.Line[^1]);
     }
 
     /// <summary>The second squadron's guide loses her steam: its next ship guides it, closed up on the first squadron, and
@@ -131,7 +131,7 @@ public class StragglerTests(ITestOutputHelper output)
         w.AdvanceTo(w.Time + 2 * 60_000);
         w.Apply(DamageSystem.FloodRooms(4, RoomKind.BoilerRoom, 3));
         Run(w, 6, 4, 5, 6);
-        var b = w.Groups.Of(4)!;
+        var b = w.Groups.Of(4)!.Value;
         Assert.Equal(5, b.Guide);
         Assert.True(Gap(w, 1, 5) < 3.5 * Spacing, $"the second squadron's new guide {Gap(w, 1, 5):F0} m astern of the guide");
         Assert.True(Gap(w, 1, 6) < 4.5 * Spacing, $"the last {Gap(w, 1, 6):F0} m astern of the guide");
@@ -149,7 +149,7 @@ public class StragglerTests(ITestOutputHelper output)
         Run(w, 4, 2, 3, 4);
         output.WriteLine($"her steering: {w.Ships.Store.Combat.Condition(w.Ships.Store.SlotOf(2)).Steering}");
         Assert.False(w.Groups.IsStraggling(2));
-        Assert.Equal(new[] { 1, 2, 3, 4 }, w.Groups.Get(g)!.Line.ToArray());
+        Assert.Equal(new[] { 1, 2, 3, 4 }, w.Groups.Get(g)!.Value.Line.ToArray());
         Assert.True(Gap(w, 1, 4) < 3.5 * Spacing, $"the fourth {Gap(w, 1, 4):F0} m astern of the guide");
     }
 

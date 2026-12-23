@@ -57,7 +57,7 @@ public class GasInTimeTests(ITestOutputHelper output)
         Assert.Equal(1, w.Damage.MagazineCounts.ByHit.Sum() + w.Damage.MagazineCounts.ByFire.Sum());
     }
 
-    static double Sum(double[] a)
+    static double Sum(ReadOnlySpan<double> a)
     {
         double s = 0;
         foreach (double x in a)

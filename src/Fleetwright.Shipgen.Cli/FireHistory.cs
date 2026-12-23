@@ -181,11 +181,11 @@ static class FireHistory
                 if (!r.Afloat)
                     continue;
                 int slot = store.SlotOf(r.Entity);
-                var k = slot >= 0 ? store.Combat.Condition(slot) : null;
-                if (k == null || k.Status != ShipStatus.Afloat)
+                var k = slot >= 0 ? store.Combat.Condition(slot) : default;
+                if (!k.Exists || k.Status != ShipStatus.Afloat)
                 {
                     (r.Afloat, r.LostMin) = (false, m);
-                    if (k != null)
+                    if (k.Exists)
                         Read(r, k);
                     continue;
                 }
@@ -228,16 +228,16 @@ static class FireHistory
             sb.Append(string.Format(Inv, " [{0}{1} s{2} {3} {4:0.0}MW {5:0}L/{6:0}m²]", row.Kind.ToString()[0], row.Use, row.Section, x.Phase, x.Q,
                 k.FireFlow[i].FogLpm, x.Involved));
         }
-        int cut = k.MainCutMs.Count(t => t > 0), sent = k.Parties.Take(k.PartyCount).Count(p => p.Target >= 0);
+        int cut = k.MainCutMs.ToArray().Count(t => t > 0), sent = k.Parties.ToArray().Take(k.PartyCount).Count(p => p.Target >= 0);
         Console.WriteLine(string.Format(Inv, "      {0,5} min  fires {1}, main cut in {2} sections, parties {3} of {4} at work, power {5:0%}, men {6:0}:{7}",
-            m, k.Fires, cut, sent, k.PartyCount, k.PowerCap, k.Parties.Take(k.PartyCount).Sum(p => p.Men), sb));
+            m, k.Fires, cut, sent, k.PartyCount, k.PowerCap, k.Parties.ToArray().Take(k.PartyCount).Sum(p => p.Men), sb));
     }
 
     static void Read(Ship r, ShipCondition k)
     {
         (r.Burning, r.WaterT, r.Power, r.Men, r.Loss) = (k.Fires, k.WaterT, k.PowerCap, k.Killed + k.Wounded, k.Loss);
         (r.Developed, r.Smoked, r.Flooded) = (0, 0, 0);
-        foreach (ref readonly var x in k.Fire.AsSpan())
+        foreach (ref readonly var x in k.Fire)
             r.Developed += x.DevS > 0 ? 1 : 0;
         foreach (bool b in k.Smoked)
             r.Smoked += b ? 1 : 0;

@@ -604,7 +604,7 @@ public static class Fires
     /// <summary>Whether any space has hot steel that may light again (the fire step must still run).</summary>
     public static bool Hot(ShipCondition k)
     {
-        foreach (ref readonly var x in k.Fire.AsSpan())
+        foreach (ref readonly var x in k.Fire)
             if (x.Phase == BurnPhase.Out && x.Hot)
                 return true;
         return false;
@@ -632,7 +632,7 @@ public static class Fires
         ref readonly var doc = ref k.DamageControl;
         if (doc.Name is null)
             return;   // nobody fights her fires (the bench's and the tests' water is their own)
-        Array.Clear(k.FireFlow);
+        k.FireFlow.Clear();
         if (k.Status != ShipStatus.Afloat || k.Abandoned)
             return;   // going down, or her men ordered off (docs/battle/striking.md SK1): nobody at the hoses
         var nozzle = Nozzle(s, doc.Nozzle);

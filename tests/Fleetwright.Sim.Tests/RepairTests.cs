@@ -18,7 +18,7 @@ public class RepairTests(ITestOutputHelper output)
     /// <summary>A stopped ship's condition with a side's doctrine (null: nobody fights her damage), closed up, damaged.</summary>
     static ShipCondition Fresh(ShipClass c, string? doctrine)
     {
-        var k = new ShipCondition();
+        var k = ShipCondition.Alone();
         k.Reset(c);
         k.Readiness = Settings.Readiness.Single(r => r.Name == "closed up");
         k.DamageControl = doctrine is null ? default : Settings.DamageControl.Single(d => d.Name == doctrine);
@@ -123,7 +123,7 @@ public class RepairTests(ITestOutputHelper output)
             k.PowerCap = 0;
             k.WaterM3[cell] = 0.5 * f.Capacity[cell];
             Run(c, f, k, 3 * 3600);
-            return k.WaterM3.Sum();   // aboard: what leaks down into the spaces below is still hers
+            return k.WaterM3.ToArray().Sum();   // aboard: what leaks down into the spaces below is still hers
         }
         double drilled = Left("1916"), nobody = Left(null);
         output.WriteLine($"{c.Drainage.PortablePumps} portable pumps of {c.Drainage.PortableTph:0} t/h; half of a {f.Capacity[cell]:0} m³ store, aboard " +

@@ -109,7 +109,7 @@ public class GroupTests(ITestOutputHelper output)
         w.Apply(ShipSystem.Drop(5));
         w.Apply(GroupSystem.CreateOfNewest(4, Formation.LineAbreast, 800));
         Assert.Equal(1, w.Groups.Count);
-        Assert.Equal(new[] { 3, 4, 6 }, w.Groups[0].Members);
+        Assert.Equal(new[] { 3, 4, 6 }, w.Groups[0].Members.ToArray());
         Assert.Equal(Formation.LineAbreast, w.Groups[0].Formation);
         Assert.Equal(800, w.Groups[0].SpacingM);
     }
@@ -125,7 +125,7 @@ public class GroupTests(ITestOutputHelper output)
         w.Apply(GroupSystem.Remove(3));
         w.Apply(ShipSystem.Drop(4));
         Run(w, 5);
-        Assert.Equal(new[] { 1, 2 }, w.Groups[0].Members);
+        Assert.Equal(new[] { 1, 2 }, w.Groups[0].Members.ToArray());
         Assert.Equal((CaptainOrder.Course, Whose.Own), (ai.Captains.Of(3).Order, ai.Captains.Of(3).Whose));   // his own again, holding
         Assert.Equal(CaptainOrder.None, ai.Captains.Of(4).Order);   // gone with his ship
         Assert.Equal(CaptainOrder.Station, ai.Captains.Of(2).Order);
@@ -150,14 +150,14 @@ public class GroupTests(ITestOutputHelper output)
         var (w, _) = Make(5);
         Group(w, 3, Formation.Column);
         w.Apply(GroupSystem.Create(4));
-        int sq = w.Groups.Of(1)!.GroupId;
+        int sq = w.Groups.Of(1)!.Value.GroupId;
         w.Apply(GroupSystem.Add(sq, 5, 1));   // ahead of the second
-        Assert.Equal(new[] { 1, 5, 2, 3 }, w.Groups.Get(sq)!.Members);
+        Assert.Equal(new[] { 1, 5, 2, 3 }, w.Groups.Get(sq)!.Value.Members.ToArray());
         w.Apply(GroupSystem.Add(sq, 3, 0));   // within it: to the head, guiding
-        Assert.Equal(new[] { 3, 1, 5, 2 }, w.Groups.Get(sq)!.Members);
-        Assert.Equal(3, w.Groups.Get(sq)!.Guide);
+        Assert.Equal(new[] { 3, 1, 5, 2 }, w.Groups.Get(sq)!.Value.Members.ToArray());
+        Assert.Equal(3, w.Groups.Get(sq)!.Value.Guide);
         w.Apply(GroupSystem.Add(sq, 4, 2));   // out of hers, which goes, empty
-        Assert.Equal(new[] { 3, 1, 4, 5, 2 }, w.Groups.Get(sq)!.Members);
+        Assert.Equal(new[] { 3, 1, 4, 5, 2 }, w.Groups.Get(sq)!.Value.Members.ToArray());
         Assert.Single(w.Groups.Groups);
     }
 
@@ -166,31 +166,31 @@ public class GroupTests(ITestOutputHelper output)
     {
         var (w, _) = Make(4);
         w.Apply(GroupSystem.Create(1));
-        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, 2));
+        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, 2));
         w.Apply(GroupSystem.Create(3));
         w.Apply(GroupSystem.Create(4));
-        int a = w.Groups.Of(1)!.GroupId, b = w.Groups.Of(3)!.GroupId, c = w.Groups.Of(4)!.GroupId;
+        int a = w.Groups.Of(1)!.Value.GroupId, b = w.Groups.Of(3)!.Value.GroupId, c = w.Groups.Of(4)!.Value.GroupId;
         w.Groups.SetName(a, "1st BCS");
 
         w.Apply(GroupSystem.Subordinate(b, a));   // onto a squadron: a force of the two, it guiding
-        var f = w.Groups.Get(w.Groups.Get(a)!.Parent)!;
+        var f = w.Groups.Get(w.Groups.Get(a)!.Value.Parent)!.Value;
         Assert.True(f.IsForce);
         Assert.Equal("1st BCS force", f.Name);
-        Assert.Equal(new[] { a, b }, f.Members);
+        Assert.Equal(new[] { a, b }, f.Members.ToArray());
         Assert.Equal(Formation.Column, f.Formation);
 
         w.Apply(GroupSystem.Subordinate(c, f.GroupId));   // onto a force: into it
-        Assert.Equal(new[] { a, b, c }, f.Members);
+        Assert.Equal(new[] { a, b, c }, f.Members.ToArray());
 
         w.Apply(GroupSystem.Subordinate(c, b));   // onto a squadron in a force: wrapped where it was
-        var f2 = w.Groups.Get(w.Groups.Get(b)!.Parent)!;
-        Assert.Equal(new[] { a, f2.GroupId }, f.Members);
-        Assert.Equal(new[] { b, c }, f2.Members);
+        var f2 = w.Groups.Get(w.Groups.Get(b)!.Value.Parent)!.Value;
+        Assert.Equal(new[] { a, f2.GroupId }, f.Members.ToArray());
+        Assert.Equal(new[] { b, c }, f2.Members.ToArray());
         Assert.Equal(f.GroupId, f2.Parent);
 
         w.Apply(GroupSystem.Subordinate(f.GroupId, a));   // a force under its own member: refused
         Assert.Equal(0, f.Parent);
-        Assert.Equal(f.GroupId, w.Groups.Get(a)!.Parent);
+        Assert.Equal(f.GroupId, w.Groups.Get(a)!.Value.Parent);
     }
 
     [Fact]

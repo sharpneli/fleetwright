@@ -171,7 +171,7 @@ public static class BattleStations
                 continue;
             int s = (int)Of(c, g);
             men[s] += crew;
-            gone[s] += k != null && g < k.Gone.Length ? Math.Min(k.Gone[g], crew) : 0;
+            gone[s] += k is { } her && g < her.Gone.Length ? Math.Min(her.Gone[g], crew) : 0;
         }
     }
 }

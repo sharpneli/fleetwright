@@ -52,7 +52,7 @@ public class ForceTests(ITestOutputHelper output)
             squadrons.Add(w.Groups[w.Groups.Count - 1].GroupId);
         }
         w.Apply(GroupSystem.Form(squadrons[0], f, spacing));
-        int force = w.Groups.Get(squadrons[0])!.Parent;
+        int force = w.Groups.Get(squadrons[0])!.Value.Parent;
         foreach (int s in squadrons.Skip(1))
             w.Apply(GroupSystem.Enter(force, s));
         return force;
@@ -61,7 +61,7 @@ public class ForceTests(ITestOutputHelper output)
     /// <summary>The worst ship's distance from its station about the force's guide ship, and its heading off the guide's.</summary>
     (double Off, double Dh) Worst(World w, int force)
     {
-        var g = w.Groups.Get(force)!;
+        var g = w.Groups.Get(force)!.Value;
         w.Groups.LineOffsets(g, offsets);
         var guide = Ship(w, offsets[0].Ship);
         var gp = guide.Position;
@@ -178,7 +178,7 @@ public class ForceTests(ITestOutputHelper output)
             return w;
         }
         var force = Six(true);
-        var g = force.Groups.Get(force.Groups[2].GroupId)!;
+        var g = force.Groups.Get(force.Groups[2].GroupId)!.Value;
         force.Groups.LineOffsets(g, offsets);
         Assert.Equal(new[] { 0.0, 600, 1200, 1800, 2400, 3000 }, offsets.Select(o => o.AsternM));
         var one = Six(false);
@@ -308,7 +308,7 @@ public class ForceTests(ITestOutputHelper output)
         var (w, ai) = Make();
         int c = Class(w, "dreadnought");
         int f = Force(w, [c, c, c], 3, Formation.LineAbreast, 3000);
-        var force = w.Groups.Get(f)!;
+        var force = w.Groups.Get(f)!.Value;
         int sq2 = force.Members[1];
         Run(w, 5);
 
@@ -356,7 +356,7 @@ public class ForceTests(ITestOutputHelper output)
         var (w, ai) = Make();
         int c = Class(w, "dreadnought");
         int f = Force(w, [c, c, c], 3, Formation.LineAbreast, 3000);
-        var force = w.Groups.Get(f)!;
+        var force = w.Groups.Get(f)!.Value;
         int sq2 = force.Members[1];
         Run(w, 5);
 
@@ -380,7 +380,7 @@ public class ForceTests(ITestOutputHelper output)
         int sq3 = force.Members[2];
         w.Apply(ai.Orders.GoTo(Unit.Ship(9), Lat - 0.5, Lon, 15, OrderSource.Commander));
         Run(w, 2);
-        var squadron = w.Groups.Get(sq3)!;
+        var squadron = w.Groups.Get(sq3)!.Value;
         Assert.Equal(Detachment.Tasked, squadron.DetachmentOf(9));
         w.Apply(ai.Orders.Course(Unit.Group(sq3), 50, 0, OrderSource.Commander));
         Assert.False(ai.Captains.IsAsked(9));
@@ -407,7 +407,7 @@ public class ForceTests(ITestOutputHelper output)
         Assert.Equal(3000, Ship(w, 1).ClearanceM);   // the force's half-width, handed to the ship that leads it
         Assert.Equal(0, Ship(w, 3).ClearanceM);
 
-        w.Apply(ai.Orders.Detach(Unit.Group(w.Groups.Get(f)!.Members[1])));   // the battleships go their own way
+        w.Apply(ai.Orders.Detach(Unit.Group(w.Groups.Get(f)!.Value.Members[1])));   // the battleships go their own way
         Run(w, 2);
         Assert.Equal(0, Ship(w, 1).ClearanceM);
         Assert.True(Ship(w, 1).SpeedOrderKn > cap + 1, $"{Ship(w, 1).SpeedOrderKn:F1} kn: the cruisers alone may run");
@@ -428,9 +428,9 @@ public class ForceTests(ITestOutputHelper output)
         w.Apply(GroupSystem.EnterAlongside(2, 1));              // then the picked ships' squadrons alongside it
         w.Apply(GroupSystem.EnterAlongside(3, 1));
         w.Apply(GroupSystem.EnterAlongside(3, 1));              // twice: nothing changes
-        var force = w.Groups.Get(w.Groups.Get(1)!.Parent)!;
+        var force = w.Groups.Get(w.Groups.Get(1)!.Value.Parent)!.Value;
         Assert.True(force.IsForce);
-        Assert.Equal(new[] { 1, 2, 3 }, force.Members);
+        Assert.Equal(new[] { 1, 2, 3 }, force.Members.ToArray());
         w.Apply(GroupSystem.EnterAlongside(force.GroupId, 2));   // a force into itself: refused
         Assert.Equal(0, force.Parent);
     }
@@ -444,7 +444,7 @@ public class ForceTests(ITestOutputHelper output)
             int c = Class(w, "dreadnought");
             var o = ai.Orders;
             int f = Force(w, [c, c, c], 3, Formation.LineAbreast, 2500);
-            var force = w.Groups.Get(f)!;
+            var force = w.Groups.Get(f)!.Value;
             Run(w, 60.25);
             w.Apply(o.Course(Unit.Group(f), 30));
             Run(w, 300);

@@ -209,7 +209,7 @@ static class ExplodeBench
         Console.WriteLine(string.Format(Inv, "    the sea's way in: {0:0.0} m² of holes, of which under the waterline {1:0.0}", Sum(k.BreachM2), SumUnder(c, k)));
     }
 
-    static double Sum(double[] a) => a.Sum();
+    static double Sum(ReadOnlySpan<double> a) => a.ToArray().Sum();
 
     static double SumUnder(ShipClass c, ShipCondition k)
     {

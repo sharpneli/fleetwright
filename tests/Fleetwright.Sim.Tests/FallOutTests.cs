@@ -26,8 +26,8 @@ public class FallOutTests(ITestOutputHelper output)
         w.Apply(ShipSystem.Spawn(c, 55.995, 4.0, 0, 15, 0));
         w.Apply(ShipSystem.Spawn(c, 56.0, 4.195, 0, 15, 1));
         w.Apply(GroupSystem.Create(1));
-        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, 2));
-        int g = w.Groups.Of(1)!.GroupId;
+        w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, 2));
+        int g = w.Groups.Of(1)!.Value.GroupId;
         w.Apply(ai.Orders.Course(Unit.Group(g), 0));
         w.Apply(ai.Orders.Speed(Unit.Group(g), 15));
         return (w, ai, g);
@@ -48,7 +48,7 @@ public class FallOutTests(ITestOutputHelper output)
         w.Apply(DamageSystem.SideHole(1, HoleAt.Mid, 0, 3, 0.01));   // a scratch above the waterline: damaged, nothing lost
         w.AdvanceTo(w.Time + 5_000);
         Assert.Null(w.Groups.Of(1));
-        Assert.Equal(new[] { 2 }, w.Groups.Get(g)!.Line.ToArray());   // the line closed up: the other ship guides it
+        Assert.Equal(new[] { 2 }, w.Groups.Get(g)!.Value.Line.ToArray());   // the line closed up: the other ship guides it
         Assert.Equal(CaptainOrder.Home, ai.Captains.Of(1).Order);
         Assert.Equal(CaptainReason.OutGuns, ai.Captains.ReasonOf(1));
         var snap = new Snapshot();
@@ -61,7 +61,7 @@ public class FallOutTests(ITestOutputHelper output)
         off -= 360 * Math.Round(off / 360);
         output.WriteLine($"heading {Ship(w, 1).HeadingDeg:F0}°, the enemy {off:F0}° off her bow");
         Assert.True(Math.Abs(off) > 120, $"the enemy {off:F0}° off her bow");
-        Assert.Equal(g, w.Groups.Of(2)!.GroupId);   // the other ship, undamaged, keeps the squadron
+        Assert.Equal(g, w.Groups.Of(2)!.Value.GroupId);   // the other ship, undamaged, keeps the squadron
         var groups = snap.Groups;
         int gi = Array.IndexOf(groups.Id, g, 0, groups.Count);
         Assert.Equal((1, 2), (groups.MemberCount[gi], groups.GuideShip[gi]));
@@ -134,18 +134,18 @@ public class FallOutTests(ITestOutputHelper output)
         var rule = new FallOutRule(0.5, 0.5, 15, 0.5);
         foreach (double min in (double[])[3, 60])
         {
-            var k = new ShipCondition();
+            var k = ShipCondition.Alone();
             k.Reset(c);
             k.Damaged = true;
             long now = 600_000;
             Effects.PowerOut(c, k, new P3(0, 0, 0), -1, -1, double.PositiveInfinity, (long)(min * 60_000), now, Settings);
             Functions.Evaluate(k, Settings, now, now + (long)(Settings.FallOutWaitMin * 60_000));
             var fit = Fitness.Of(c, k, 1000);
-            output.WriteLine($"power out {min} min: mounts working {k.MountWorks.Count(m => m)} of {k.MountWorks.Length}, " +
+            output.WriteLine($"power out {min} min: mounts working {k.MountWorks.ToArray().Count(m => m)} of {k.MountWorks.Length}, " +
                              $"main guns {fit.MainGunsShare:P0} to the captain, fall-out {rule.Of(fit)}");
             for (int m = 0; m < c.Mounts.Length; m++)
                 Assert.Equal(c.OnElectric(m), k.ByHand(m, now));
-            Assert.DoesNotContain(false, k.MountWorks);
+            Assert.DoesNotContain(false, k.MountWorks.ToArray());
             Assert.Equal(1, fit.MainGunsShare);
             Assert.Equal(FallOutCause.None, rule.Of(fit));
         }

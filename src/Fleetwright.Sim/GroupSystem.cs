@@ -95,81 +95,169 @@ public sealed class GroupSystem : IWorldSystem
 {
     public const byte Id = 2;
 
-    /// <summary>One group: its id, name, formation, spacing in metres, the force it's in (0 for none), and members in
-    /// order (ships' entities in a squadron, group ids in a force), each in the line or detached.</summary>
-    public sealed class Group
+    /// <summary>A member's place in its group's run: the member (a ship's entity, a group's id) and its detachment; and, a list
+    /// of its own beside them, the line's member of the same place.</summary>
+    struct MemberRow
     {
-        public int GroupId { get; internal init; }
-        public string Name { get; internal set; } = "";
-        public Formation Formation { get; internal set; }
-        public double SpacingM { get; internal set; }
+        public int Member, InLine;
+        public Detachment Detached;
+    }
+
+    /// <summary>A group's row, by its id (ids are handed out increasing and never reused, so an id is its row for good): what
+    /// <see cref="Group"/> says of it, and its run of members.</summary>
+    struct Row
+    {
+        public string Name;
+        public double SpacingM, BearingDeg, WingM;
+        public int Parent, Stragglers, First, Room, MemberN, LineN;
+        public Formation Formation;
+        public bool IsForce, Alive;
+    }
+
+    Row[] rows = new Row[64];
+    readonly RunTable<MemberRow> members = new(256);
+
+    /// <summary>A group's members in order, or its line's: read through, as they are when asked. Not an
+    /// <see cref="IEnumerable{T}"/>, on purpose: passed as one it would be boxed, garbage in play; <see cref="ToArray"/> for a
+    /// copy.</summary>
+    public readonly struct Units
+    {
+        readonly GroupSystem of;
+        readonly int id;
+        readonly bool line;
+
+        internal Units(GroupSystem of, int id, bool line) => (this.of, this.id, this.line) = (of, id, line);
+
+        public int Count => line ? of.rows[id].LineN : of.rows[id].MemberN;
+
+        public int this[int i]
+        {
+            get
+            {
+                ref readonly var r = ref of.rows[id];
+                ref readonly var m = ref of.members.Run(r.First, line ? r.LineN : r.MemberN)[i];
+                return line ? m.InLine : m.Member;
+            }
+        }
+
+        public Enumerator GetEnumerator() => new(this);
+
+        public struct Enumerator(Units units)
+        {
+            int i = -1;
+            public readonly int Current => units[i];
+            public bool MoveNext() => ++i < units.Count;
+        }
+
+        public int[] ToArray()
+        {
+            var a = new int[Count];
+            for (int i = 0; i < a.Length; i++)
+                a[i] = this[i];
+            return a;
+        }
+    }
+
+    /// <summary>One group: its id, name, formation, spacing in metres, the force it's in (0 for none), and members in
+    /// order (ships' entities in a squadron, group ids in a force), each in the line or detached. A handle, the system and the
+    /// group's id (docs/battle/storage.md): two of the same group are equal.</summary>
+    public readonly struct Group : IEquatable<Group>
+    {
+        readonly GroupSystem of;
+
+        internal Group(GroupSystem of, int id) => (this.of, GroupId) = (of, id);
+
+        ref Row Row => ref of.rows[GroupId];
+
+        public int GroupId { get; }
+        public string Name { get => Row.Name; internal set => Row.Name = value; }
+        public Formation Formation { get => Row.Formation; internal set => Row.Formation = value; }
+        public double SpacingM { get => Row.SpacingM; internal set => Row.SpacingM = value; }
 
         /// <summary>A <see cref="Formation.Bearing"/>'s line: the bearing its members lie on from the guide, degrees
         /// clockwise from the guide's heading (180 astern, 90 abeam to starboard).</summary>
-        public double BearingDeg { get; internal set; }
+        public double BearingDeg { get => Row.BearingDeg; internal set => Row.BearingDeg = value; }
 
         /// <summary>The bearing its line lies on from the guide, whatever its formation (<see cref="BearingOf"/>).</summary>
         public double LineBearingDeg => BearingOf(Formation, BearingDeg);
 
         /// <summary>A squadron's lookouts on its bows (docs/battle/allocation.md AL4): how far off its guide, 0 for none. In
         /// line ahead its last ships take the stations (<see cref="Wings"/>), the rest keep the column.</summary>
-        public double WingM { get; internal set; }
+        public double WingM { get => Row.WingM; internal set => Row.WingM = value; }
 
         /// <summary>How many of its line are out on its bows: up to two (the last on the starboard bow, the one before her
         /// on the port), leaving two in the column; none but in a squadron in line ahead with <see cref="WingM"/>.</summary>
-        public int Wings => !IsForce && Formation == Formation.Column && WingM > 0 && StragglerCount == 0 ? Math.Clamp(line.Count - 2, 0, 2) : 0;
+        public int Wings => !IsForce && Formation == Formation.Column && WingM > 0 && StragglerCount == 0 ? Math.Clamp(Line.Count - 2, 0, 2) : 0;
 
         /// <summary>How many of a squadron's line straggle (<see cref="Straggle"/>): its last, nobody keeping station on them;
         /// none when they all do (then they're simply its line).</summary>
-        public int StragglerCount { get; private set; }
+        public int StragglerCount => Row.Stragglers;
 
         /// <summary>How many of its line keep the formation: all but its stragglers.</summary>
-        public int Keeping => line.Count - StragglerCount;
+        public int Keeping => Line.Count - StragglerCount;
 
         /// <summary>A force: its members are groups. A squadron's are ships.</summary>
-        public bool IsForce { get; internal set; }
+        public bool IsForce { get => Row.IsForce; internal set => Row.IsForce = value; }
 
         /// <summary>The id of the force it's in, or 0.</summary>
-        public int Parent { get; internal set; }
+        public int Parent { get => Row.Parent; internal set => Row.Parent = value; }
 
-        readonly List<int> members = [];
-        readonly List<Detachment> detached = [];
-        readonly List<int> line = [];
-        internal GroupSystem? Owner;   // a force asks it which of its groups have anyone in line
-        public IReadOnlyList<int> Members => members;
+        public Units Members => new(of, GroupId, line: false);
 
         /// <summary>The members in the formation, in order: the guide first.</summary>
-        public IReadOnlyList<int> Line => line;
+        public Units Line => new(of, GroupId, line: true);
 
         /// <summary>The first member in the line (a ship, or a group in a force), or 0 when every member is detached.</summary>
-        public int Guide => line.Count > 0 ? line[0] : 0;
+        public int Guide => Line is { Count: > 0 } line ? line[0] : 0;
 
-        public Detachment DetachmentAt(int i) => detached[i];
+        /// <summary>Its members' rows, in order.</summary>
+        Span<MemberRow> Rows => of.members.Run(Row.First, Row.MemberN);
+
+        int IndexOf(int member)
+        {
+            var m = Rows;
+            for (int i = 0; i < m.Length; i++)
+                if (m[i].Member == member)
+                    return i;
+            return -1;
+        }
+
+        public Detachment DetachmentAt(int i) => Rows[i].Detached;
 
         /// <summary>A member's detachment (<see cref="Detachment.InLine"/> for one that isn't a member).</summary>
-        public Detachment DetachmentOf(int member)
+        public Detachment DetachmentOf(int member) => IndexOf(member) is int i and >= 0 ? Rows[i].Detached : Detachment.InLine;
+
+        internal bool Contains(int member) => IndexOf(member) >= 0;
+
+        /// <summary>A member put in at a place, the rest moved down.</summary>
+        void PutIn(int member, Detachment d, int at)
         {
-            int i = members.IndexOf(member);
-            return i >= 0 ? detached[i] : Detachment.InLine;
+            ref var r = ref Row;
+            if (r.MemberN == r.Room)
+                of.members.Grow(ref r.First, ref r.Room, Math.Max(8, 2 * r.Room));
+            r.MemberN++;
+            var m = Rows;
+            for (int i = m.Length - 1; i > at; i--)
+                (m[i].Member, m[i].Detached) = (m[i - 1].Member, m[i - 1].Detached);
+            (m[at].Member, m[at].Detached) = (member, d);
         }
 
-        internal bool Contains(int member) => members.Contains(member);
-
-        internal void Add(int member)
+        /// <summary>The member at a place taken out, the rest moved up.</summary>
+        void TakeOut(int at)
         {
-            Owner?.MembershipChanged();
-            members.Add(member);
-            detached.Add(Detachment.InLine);
-            Relink();
+            var m = Rows;
+            for (int i = at; i + 1 < m.Length; i++)
+                (m[i].Member, m[i].Detached) = (m[i + 1].Member, m[i + 1].Detached);
+            Row.MemberN--;
         }
+
+        internal void Add(int member) => Insert(member, int.MaxValue);
 
         /// <summary>A member at a place in the order (past the end: the end), in the line.</summary>
         internal void Insert(int member, int at)
         {
-            Owner?.MembershipChanged();
-            at = Math.Clamp(at, 0, members.Count);
-            members.Insert(at, member);
-            detached.Insert(at, Detachment.InLine);
+            of.MembershipChanged();
+            PutIn(member, Detachment.InLine, Math.Clamp(at, 0, Row.MemberN));
             Relink();
         }
 
@@ -177,37 +265,33 @@ public sealed class GroupSystem : IWorldSystem
         /// detachment.</summary>
         internal void Move(int member, int at)
         {
-            int i = members.IndexOf(member);
+            int i = IndexOf(member);
             if (i < 0)
                 return;
-            var d = detached[i];
-            members.RemoveAt(i);
-            detached.RemoveAt(i);
-            at = Math.Clamp(at > i ? at - 1 : at, 0, members.Count);
-            members.Insert(at, member);
-            detached.Insert(at, d);
+            var d = Rows[i].Detached;
+            TakeOut(i);
+            PutIn(member, d, Math.Clamp(at > i ? at - 1 : at, 0, Row.MemberN));
             Relink();
         }
 
         /// <summary>A member's place taken by another group, as detached as it was (a squadron wrapped in a force).</summary>
         internal void Replace(int member, int by)
         {
-            int i = members.IndexOf(member);
+            int i = IndexOf(member);
             if (i < 0)
                 return;
-            Owner?.MembershipChanged();
-            members[i] = by;
+            of.MembershipChanged();
+            Rows[i].Member = by;
             Relink();
         }
 
         internal bool Remove(int member)
         {
-            int i = members.IndexOf(member);
+            int i = IndexOf(member);
             if (i < 0)
                 return false;
-            Owner?.MembershipChanged();
-            members.RemoveAt(i);
-            detached.RemoveAt(i);
+            of.MembershipChanged();
+            TakeOut(i);
             Relink();
             return true;
         }
@@ -215,27 +299,27 @@ public sealed class GroupSystem : IWorldSystem
         /// <summary>Every member out (a squadron becoming a force of its divisions).</summary>
         internal void Clear()
         {
-            Owner?.MembershipChanged();
-            members.Clear();
-            detached.Clear();
+            of.MembershipChanged();
+            Row.MemberN = 0;
             Relink();
         }
 
         /// <summary>The members in the reverse order: the far end of the line guides.</summary>
         internal void Reverse()
         {
-            Owner?.MembershipChanged();
-            members.Reverse();
-            detached.Reverse();
+            of.MembershipChanged();
+            var m = Rows;
+            for (int i = 0, j = m.Length - 1; i < j; i++, j--)
+                ((m[i].Member, m[i].Detached), (m[j].Member, m[j].Detached)) = ((m[j].Member, m[j].Detached), (m[i].Member, m[i].Detached));
             Relink();
         }
 
         internal void Detach(int member, Detachment d)
         {
-            int i = members.IndexOf(member);
+            int i = IndexOf(member);
             if (i < 0)
                 return;
-            detached[i] = d;
+            Rows[i].Detached = d;
             Relink();
         }
 
@@ -244,40 +328,45 @@ public sealed class GroupSystem : IWorldSystem
         /// Whether it changed.</summary>
         internal bool Relink()
         {
+            ref var r = ref Row;
+            var m = of.members.Run(r.First, r.Room);
             int n = 0, stragglers = 0;
             bool changed = false;
             // a squadron's stragglers go last (<see cref="Straggle"/>): the ships keeping the formation first, in their order
-            for (int pass = 0; pass < (IsForce ? 1 : 2); pass++)
-                for (int i = 0; i < members.Count; i++)
+            for (int pass = 0; pass < (r.IsForce ? 1 : 2); pass++)
+                for (int i = 0; i < r.MemberN; i++)
                 {
-                    if (detached[i] != Detachment.InLine || IsForce && Owner != null && !Owner.HasLine(members[i]))
+                    int member = m[i].Member;
+                    if (m[i].Detached != Detachment.InLine || r.IsForce && !of.HasLine(member))
                         continue;
-                    if (!IsForce && (Owner?.IsStraggling(members[i]) == true) != (pass == 1))
+                    if (!r.IsForce && of.IsStraggling(member) != (pass == 1))
                         continue;
                     stragglers += pass;
-                    if (n == line.Count)
-                        line.Add(members[i]);
-                    else if (line[n] != members[i])
-                        line[n] = members[i];
-                    else
+                    if (n == r.LineN || m[n].InLine != member)
                     {
-                        n++;
-                        continue;
+                        m[n].InLine = member;
+                        r.LineN = Math.Max(r.LineN, n + 1);
+                        changed = true;
                     }
-                    changed = true;
                     n++;
                 }
-            if (line.Count > n)
+            if (r.LineN > n)
             {
-                line.RemoveRange(n, line.Count - n);
+                r.LineN = n;
                 changed = true;
             }
-            StragglerCount = stragglers < n ? stragglers : 0;
+            r.Stragglers = stragglers < n ? stragglers : 0;
             return changed;
         }
+
+        public bool Equals(Group other) => GroupId == other.GroupId && ReferenceEquals(of, other.of);
+        public override bool Equals(object? obj) => obj is Group g && Equals(g);
+        public override int GetHashCode() => GroupId;
+        public static bool operator ==(Group a, Group b) => a.Equals(b);
+        public static bool operator !=(Group a, Group b) => !a.Equals(b);
     }
 
-    readonly List<Group> groups = [];   // by id order
+    readonly List<Group> groups = [];   // those there are, by id order
     int nextId = 1;
 
     internal GroupSystem()
@@ -316,10 +405,10 @@ public sealed class GroupSystem : IWorldSystem
     {
         if (squadronStale)
             IndexSquadrons();
-        return (uint)entity < (uint)squadronOf.Length ? squadronOf[entity] : null;
+        return (uint)entity < (uint)squadronOf.Length && squadronOf[entity] is int id and > 0 ? new Group(this, id) : null;
     }
 
-    Group?[] squadronOf = [];   // by entity
+    int[] squadronOf = [];   // by entity, her squadron's id (0: none)
     bool squadronStale = true;
 
     /// <summary>Whether a ship straggles (<see cref="Straggle"/>): out of her line's chain, at its tail, until she rejoins at its
@@ -356,7 +445,8 @@ public sealed class GroupSystem : IWorldSystem
                     continue;
                 if (e >= squadronOf.Length)
                     Array.Resize(ref squadronOf, Math.Max(e + 1, squadronOf.Length * 2));
-                squadronOf[e] ??= g;   // the first squadron that holds it, as the scan found
+                if (squadronOf[e] == 0)
+                    squadronOf[e] = g.GroupId;   // the first squadron that holds it, as the scan found
             }
         }
         if (straggling.Length < squadronOf.Length)
@@ -364,27 +454,17 @@ public sealed class GroupSystem : IWorldSystem
         squadronStale = false;
     }
 
-    /// <summary>A group by its id, or null: by an index (ids are handed out increasing and never reused), not a scan of
-    /// every group (it's asked per ship and per unit: the scan made those O(n²)).</summary>
-    public Group? Get(int groupId) => (uint)groupId < (uint)byId.Length ? byId[groupId] : null;
+    /// <summary>A group by its id, or null when there's none now.</summary>
+    public Group? Get(int groupId) => (uint)groupId < (uint)rows.Length && rows[groupId].Alive ? new Group(this, groupId) : null;
 
-    Group?[] byId = new Group?[64];
-
-    void AddGroup(Group g)
-    {
-        MembershipChanged();
-        groups.Add(g);
-        if (g.GroupId >= byId.Length)
-            Array.Resize(ref byId, Math.Max(g.GroupId + 1, byId.Length * 2));
-        byId[g.GroupId] = g;
-    }
-
+    /// <summary>A group gone, its members' run given back. Its row stays its id's, dead.</summary>
     void RemoveGroup(Group g)
     {
         MembershipChanged();
         groups.Remove(g);
-        if ((uint)g.GroupId < (uint)byId.Length && byId[g.GroupId] == g)
-            byId[g.GroupId] = null;
+        ref var r = ref rows[g.GroupId];
+        members.Give(r.First, r.Room);
+        (r.Alive, r.First, r.Room, r.MemberN, r.LineN) = (false, 0, 0, 0, 0);
     }
 
     /// <summary>Names a group: the start state's (a scenario's "2nd Battle Squadron"), set before the world runs, so a
@@ -470,7 +550,7 @@ public sealed class GroupSystem : IWorldSystem
     /// keeps station on, and how far astern of it and to its starboard. In column each ship follows the one before it
     /// (a turn goes round in succession, near enough); in any other line it's placed on the guide (the group turns
     /// together, the outer ships wheeling).</summary>
-    public static (int Target, double AsternM, double AbeamM) StationOf(Formation f, double spacing, IReadOnlyList<int> line, int i, double bearingDeg = 0)
+    public static (int Target, double AsternM, double AbeamM) StationOf(Formation f, double spacing, Units line, int i, double bearingDeg = 0)
     {
         var (astern, abeam) = OffsetFromGuide(f, spacing, i, bearingDeg);
         return f == Formation.Column ? (line[i - 1], spacing, 0) : (line[0], astern, abeam);
@@ -593,7 +673,7 @@ public sealed class GroupSystem : IWorldSystem
         {
             if (Get(line[k]) is not { } sub)
                 continue;
-            bool chained = before != null && Chains(g, before);
+            bool chained = before is { } last && Chains(g, last);
             if (before != null && !chained)
             {
                 for (int r = run; r < k; r++)
@@ -918,11 +998,11 @@ public sealed class GroupSystem : IWorldSystem
                 Group? made = null;
                 for (int e = Math.Max(world.Ships.NewestEntity - (int)c.A + 1, 1); e <= world.Ships.NewestEntity; e++)
                 {
-                    if (world.Ships.Store.SlotOf(e) < 0 || made != null && !SameSide(world, e, made.Members[0]))
+                    if (world.Ships.Store.SlotOf(e) < 0 || made is { } so && !SameSide(world, e, so.Members[0]))
                         continue;
                     Leave(e);
                     made ??= New(false, (Formation)c.B, c.X);
-                    made.Add(e);
+                    made.Value.Add(e);
                 }
                 break;
             case GroupCommand.Add:
@@ -1014,7 +1094,7 @@ public sealed class GroupSystem : IWorldSystem
                     Subordinate(under, over);
                 break;
             case GroupCommand.Merge:
-                if (Get((int)c.A) is { IsForce: true } merged && merged.Members.Count > 0 && merged.Members.All(m => Get(m) is { IsForce: false }))
+                if (Get((int)c.A) is { IsForce: true } merged && merged.Members.Count > 0 && merged.Members.ToArray().All(m => Get(m) is { IsForce: false }))
                     Merge(merged);
                 break;
             case GroupCommand.Disband:
@@ -1093,7 +1173,7 @@ public sealed class GroupSystem : IWorldSystem
     /// Allocates (a reorganisation).</summary>
     void Merge(Group f)
     {
-        var squadrons = f.Members.Select(m => Get(m)!).ToArray();
+        var squadrons = f.Members.ToArray().Select(m => Get(m)!.Value).ToArray();
         var first = squadrons[0];
         var ships = new List<(int Ship, Detachment D)>();
         foreach (var sq in squadrons)
@@ -1117,9 +1197,13 @@ public sealed class GroupSystem : IWorldSystem
 
     Group New(bool force, Formation f, double spacing)
     {
-        var g = new Group { GroupId = nextId++, Formation = f, SpacingM = Spacing(spacing), IsForce = force, Owner = this };
-        g.Name = force ? $"Force {g.GroupId}" : $"Group {g.GroupId}";
-        AddGroup(g);
+        int id = nextId++;
+        if (id >= rows.Length)
+            Array.Resize(ref rows, Math.Max(id + 1, rows.Length * 2));
+        rows[id] = new Row { Name = force ? $"Force {id}" : $"Group {id}", Formation = f, SpacingM = Spacing(spacing), IsForce = force, Alive = true };
+        var g = new Group(this, id);
+        MembershipChanged();
+        groups.Add(g);
         return g;
     }
 
@@ -1153,7 +1237,7 @@ public sealed class GroupSystem : IWorldSystem
     /// <summary>Whether a group is <paramref name="outer"/> or inside it, so it can't take it in.</summary>
     bool Within(Group g, Group outer)
     {
-        for (var at = g; ; at = Get(at.Parent)!)
+        for (var at = g; ; at = Get(at.Parent)!.Value)
         {
             if (at.GroupId == outer.GroupId)
                 return true;

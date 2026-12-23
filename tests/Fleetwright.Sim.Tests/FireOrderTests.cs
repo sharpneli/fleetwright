@@ -234,7 +234,7 @@ public class FireOrderTests(ITestOutputHelper output)
         // a group's Engage on the enemy's leader: his line counted without her
         var (wg, aig) = Lines(own: 3);
         Run(wg, 30);
-        wg.Apply(aig.Orders.Engage(Unit.Group(wg.Groups.Of(1)!.GroupId), 4));
+        wg.Apply(aig.Orders.Engage(Unit.Group(wg.Groups.Of(1)!.Value.GroupId), 4));
         Run(wg, 60);
         Assert.Equal([4, 5, 6], new[] { 1, 2, 3 }.Select(e => Target(wg, e, 0)));
         wg.Apply(DamageSystem.Sink(4, LossKind.Foundered));
@@ -365,7 +365,7 @@ public class FireOrderTests(ITestOutputHelper output)
     public void A_groups_engage_is_counted_from_the_van_and_a_ships_own_order_stands()
     {
         var (w, ai) = Lines();
-        int group = w.Groups.Of(1)!.GroupId;
+        int group = w.Groups.Of(1)!.Value.GroupId;
         Run(w, 30);   // the enemy sighted and made out
         w.Apply(ai.Orders.Engage(Unit.Group(group), 5));
         Run(w, 60);
@@ -386,7 +386,7 @@ public class FireOrderTests(ITestOutputHelper output)
         // three on three: ship k on enemy k
         var (w3, ai3) = Lines(own: 3);
         Run(w3, 30);
-        w3.Apply(ai3.Orders.Engage(Unit.Group(w3.Groups.Of(1)!.GroupId), 4));
+        w3.Apply(ai3.Orders.Engage(Unit.Group(w3.Groups.Of(1)!.Value.GroupId), 4));
         Run(w3, 60);
         Assert.Equal([4, 5, 6], new[] { 1, 2, 3 }.Select(e => Target(w3, e, 0)));
     }

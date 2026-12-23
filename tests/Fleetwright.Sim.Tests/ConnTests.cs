@@ -45,7 +45,7 @@ public class ConnTests(ITestOutputHelper output)
         {
             w.Apply(GroupSystem.Create(1, Formation.Column, 550));
             for (int i = 2; i <= battleships; i++)
-                w.Apply(GroupSystem.Add(w.Groups.Of(1)!.GroupId, i));
+                w.Apply(GroupSystem.Add(w.Groups.Of(1)!.Value.GroupId, i));
         }
         for (int e = 1; e <= dEntity; e++)
             w.Apply(ai.Orders.HoldFire(Unit.Ship(e)));
@@ -115,7 +115,7 @@ public class ConnTests(ITestOutputHelper output)
     public void A_column_on_the_conn_steams_through_a_spread()
     {
         var (w, ai) = Make(2);
-        int g = w.Groups.Of(1)!.GroupId;
+        int g = w.Groups.Of(1)!.Value.GroupId;
         var o = ai.Orders.ByHand;
         w.Apply(o.Course(Unit.Group(g), 0));
         w.Apply(o.Conn(Unit.Group(g), true));
@@ -140,7 +140,7 @@ public class ConnTests(ITestOutputHelper output)
     public void Without_the_conn_the_column_turns_from_the_spread()
     {
         var (w, ai) = Make(2);
-        int g = w.Groups.Of(1)!.GroupId;
+        int g = w.Groups.Of(1)!.Value.GroupId;
         w.Apply(ai.Orders.ByHand.Course(Unit.Group(g), 0));
         w.AdvanceTo(w.Time + 30_000);
         w.Apply(TorpedoSystem.Launch(3, 1, 4, truth: true));
@@ -158,7 +158,7 @@ public class ConnTests(ITestOutputHelper output)
     public void In_a_line_on_the_conn_she_does_not_fall_out()
     {
         var (w, ai) = Make(2);
-        int g = w.Groups.Of(1)!.GroupId;
+        int g = w.Groups.Of(1)!.Value.GroupId;
         w.Apply(ai.Orders.SideDoctrine(0, DoctrineField.FallOutGunsShare, 1.01));   // any damage at all
         w.Apply(ai.Orders.ByHand.Conn(Unit.Group(g), true));
         w.AdvanceTo(w.Time + 30_000);

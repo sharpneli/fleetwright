@@ -56,7 +56,7 @@ public class ManoeuvreTests(ITestOutputHelper output)
         throw new InvalidOperationException();
     }
 
-    static GroupSystem.Group TopGroup(World w) => w.Groups.Get(Top(w).GroupId)!;
+    static GroupSystem.Group TopGroup(World w) => w.Groups.Get(Top(w).GroupId)!.Value;
 
     static ShipState Ship(World w, int e) => w.Ships.Store[w.Ships.Store.SlotOf(e)];
 

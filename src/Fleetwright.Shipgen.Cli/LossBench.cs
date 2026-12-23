@@ -211,8 +211,7 @@ static class LossBench
             var (order, _, _) = ai.Captains.Of(r.Shooter);
             var (attacking, finishing, away) = ai.Captains.FightOf(r.Shooter);
             string doing = order == CaptainOrder.Fight ? attacking ? "Fight attacking" : finishing ? "Fight finishing" : away ? "Fight away" : "Fight band" : order.ToString();
-            var line = w.Groups.UnitOf(r.Shooter);
-            if (line != null)
+            if (w.Groups.UnitOf(r.Shooter) is { } line)
                 doing += $" / task {ai.Tasks.Of(Unit.Group(line.GroupId)).Kind} / admiral {ai.Admirals.Of(line.GroupId).Item1}" + (ai.Admirals.AttackOf(line.GroupId).Phase is var ph and not AttackPhase.None ? $" / attack {ph}" : "");
             string d = k + " | " + doing;
             var (a2, b2) = tally.FireBy.GetValueOrDefault(d);
@@ -356,10 +355,10 @@ static class LossBench
         var task = TaskKind.None;
         var attack = AttackPhase.None;
         var top = w.Groups.UnitOf(x.Entity);
-        if (top != null)
+        if (top is { } unit)
         {
-            task = ai.Tasks.Of(Unit.Group(top.GroupId)).Kind;
-            attack = ai.Admirals.AttackOf(top.GroupId).Phase;
+            task = ai.Tasks.Of(Unit.Group(unit.GroupId)).Kind;
+            attack = ai.Admirals.AttackOf(unit.GroupId).Phase;
         }
         return new Sample(w.Time.Ms, (float)(x.Speed / Handling.MsPerKnot), (float)fit.SpeedShare, (float)fit.MainGunsShare, (float)fit.WaterShare, (float)fit.ListDeg, (float)k.GmM, (float)k.PowerCap,
             k.Steering, order, attacking ? "attacking" : finishing ? "finishing" : away ? "away" : "band", ai.Captains.ReasonOf(x.Entity), w.Time.Ms - store.Combat.LastFired(slot) < Min,

@@ -200,8 +200,8 @@ public static class Terminal
                 int at = inPart ? among.Part : c.Cells[among.Cell].Room;
                 var rows = at < 0 ? default : inPart ? c.PartContents(at) : c.RoomContentsOf(at);
                 double ts = NextSolid(rows, path, i, among.FromT, out int row, ref r);
-                if (k is not null && !inPart)
-                    Media(c, k, path, i, among.Cell, among.FromT, Math.Min(ts, xs[i].T), shell, s, ref v, ref burstT, trace);
+                if (k is { } her && !inPart)
+                    Media(c, her, path, i, among.Cell, among.FromT, Math.Min(ts, xs[i].T), shell, s, ref v, ref burstT, trace);
                 if (ts < xs[i].T && Put(c, path, i, ts, dir, rows[row], inPart ? PlateKind.PartContents : PlateKind.Contents, at, ref among, ref r))
                     xs = path.Crossings;
             }
@@ -274,7 +274,7 @@ public static class Terminal
             // contents have no lot: only the shot's scatter (the user, 2026-10-19)
             double quality = (x.Plate.IsContents() ? 1 : PlateQuality(lots, x.Plate, x.Index, s))
                 * Math.Max(1 + s.PlateShotSigma * r.NextGaussian(), MinQuality);
-            if (x.Plate == PlateKind.SideArmour && k is not null && k.Loosened(x.Index, x.Point, s.BeltRepeatM))
+            if (x.Plate == PlateKind.SideArmour && k is { } hers && hers.Loosened(x.Index, x.Point, s.BeltRepeatM))
                 quality *= s.LoosenedPlate;   // a belt plate a leak loosened before (E4): its bolts pulled, its backing crushed
             // a face-hardened plate's face is outboard (its normal's way): a shell going out through it meets its soft back
             // first, and the face's rules don't apply (shatter, decapping, the body's quality); it's a plate of its q [EST]

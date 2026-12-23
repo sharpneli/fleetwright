@@ -104,13 +104,13 @@ public class MatchupPlayTests(ITestOutputHelper output)
         {
             w.AdvanceTo(w.Time + 10_000);
             var phase = ai.Admirals.AttackOf(pack.GroupId).Phase;
-            var guide = w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.GuideShip(w.Groups.Get(pack.GroupId)!))];
+            var guide = w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.GuideShip(w.Groups.Get(pack.GroupId)!.Value))];
             if (phase == AttackPhase.Gain)
                 gaining = Math.Min(gaining, Earth.Distance(guide.Position, w.Ships.Store[w.Ships.Store.SlotOf(1)].Position));
             if (seen.Count == 0 || seen[^1] != phase)
             {
                 seen.Add(phase);
-                var g = w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.GuideShip(w.Groups.Get(pack.GroupId)!))];
+                var g = w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.GuideShip(w.Groups.Get(pack.GroupId)!.Value))];
                 output.WriteLine($"  {t + 10} s: {phase}, {Earth.Distance(g.Position, w.Ships.Store[w.Ships.Store.SlotOf(1)].Position):0} m off her");
             }
         }
@@ -144,7 +144,7 @@ public class MatchupPlayTests(ITestOutputHelper output)
         {
             var was = ai.Admirals.AttackOf(pack.GroupId).Phase;
             var her = w.Ships.Store[w.Ships.Store.SlotOf(1)];
-            var them = w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.GuideShip(w.Groups.Get(pack.GroupId)!))];
+            var them = w.Ships.Store[w.Ships.Store.SlotOf(w.Groups.GuideShip(w.Groups.Get(pack.GroupId)!.Value))];
             w.Apply(ai.Orders.Course(Unit.Ship(1), was == AttackPhase.Run ? Earth.Bearing(them.Position, her.Position) : 180));
             w.AdvanceTo(w.Time + 10_000);
             var phase = ai.Admirals.AttackOf(pack.GroupId).Phase;
@@ -214,7 +214,7 @@ public class MatchupPlayTests(ITestOutputHelper output)
         var a = Column(w, ids[own], Earth.Position(Lat, Lon), 0, 2, side: 0);
         var b = Column(w, ids[own], Off(90, 3_000), 0, 2, side: 0);
         w.Apply(GroupSystem.Form(a.GroupId, Formation.LineAbreast, 3_000));
-        int force = w.Groups.Get(a.GroupId)!.Parent;
+        int force = w.Groups.Get(a.GroupId)!.Value.Parent;
         w.Apply(GroupSystem.Enter(force, b.GroupId));
         if (known != null)
         {

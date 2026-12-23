@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Fleetwright.Shipgen;
 using Fleetwright.Sim.Core;
 using Fleetwright.Sim.Ships;
@@ -183,16 +185,48 @@ public enum ShipStatus : byte
 /// the area of its holes to the sea (and their mean height and side, ship frame), whether it burns and whether its
 /// bulkheads are torn; the ship its crew lost, its status, the water aboard and the attitude and GM it settles to. What
 /// it can still do (<see cref="Functions"/>) is worked out from these when they change: which mounts, directors and
-/// eyes work, the power it can make and its steering. Allocated at spawn, sized by the class.</summary>
-public sealed class ShipCondition
+/// eyes work, the power it can make and its steering. A handle, a store and a slot, as <see cref="ShipState"/> is
+/// (docs/battle/storage.md): her plain fields are a row (<see cref="ConditionRow"/>), the rest runs of one block, laid out by
+/// her class (<see cref="ConditionLayout"/>) and taken when she spawns. Nothing asked of it is kept across a spawn.</summary>
+public readonly struct ShipCondition
 {
-    public ShipClass Class { get; private set; } = null!;
-    public PartState[] State = [];
-    public PartFlags[] Flags = [];
-    public double[] WaterM3 = [], BreachM2 = [], BreachY = [], BreachZ = [];
+    readonly ConditionStore store;
+    readonly int slot;
+
+    /// <summary>Not this: a handle to nothing. <see cref="Alone"/>, or a ship's (<see cref="CombatStore.Condition"/>).</summary>
+    [Obsolete("a handle to nothing: ShipCondition.Alone(), or a ship's", error: true)]
+    public ShipCondition() => (store, slot) = (null!, 0);
+
+    internal ShipCondition(ConditionStore store, int slot) => (this.store, this.slot) = (store, slot);
+
+    /// <summary>A condition of its own, in no world (the tests' and benches'): <see cref="Reset"/> it to a class.</summary>
+    public static ShipCondition Alone() => new(new ConditionStore(1), 0);
+
+    /// <summary>Whether it's a ship's at all (a default handle is nobody's).</summary>
+    public bool Exists => store != null;
+
+    ref ConditionRow Row => ref store.Rows[slot];
+
+    /// <summary>Everything of hers there's a row of for each cell, part, mount or man's station: a run of her block, by its
+    /// name below; a loop that asks often takes it once.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    Span<T> Run<T>(Col c) where T : unmanaged
+    {
+        ref var r = ref store.Rows[slot];
+        ref readonly var run = ref r.Runs[(int)c];
+        return MemoryMarshal.CreateSpan(ref Unsafe.As<byte, T>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(r.Page), r.At + run.At)), run.N);
+    }
+
+    public ShipClass Class => Row.Class;
+    public Span<PartState> State => Run<PartState>(Col.State);
+    public Span<PartFlags> Flags => Run<PartFlags>(Col.Flags);
+    public Span<double> WaterM3 => Run<double>(Col.WaterM3);
+    public Span<double> BreachM2 => Run<double>(Col.BreachM2);
+    public Span<double> BreachY => Run<double>(Col.BreachY);
+    public Span<double> BreachZ => Run<double>(Col.BreachZ);
     /// <summary>Each cell whose liquid has run out (docs/battle/explosions.md EX5c): a hole in it, or a boundary of it torn, and its
     /// oil or water leaks away; the next explosion finds it a void.</summary>
-    public bool[] Drained = [];
+    public Span<bool> Drained => Run<bool>(Col.Drained);
 
     /// <summary>The share of a cell's free space still full of liquid: its fill, until it's drained.</summary>
     public double Liquid(int cell) => cell < Drained.Length && Drained[cell] ? 0 : Class.Cells[cell].Liquid;
@@ -200,121 +234,145 @@ public sealed class ShipCondition
     /// and count still open, their mean height (ship frame), the area of those damage control has worked on and the share
     /// of it that still leaks (1 until worked on). <see cref="BreachM2"/> is their sum as the sea sees it: open + worked ×
     /// left.</summary>
-    public double[] HoleOpenM2 = [], HoleZ = [], HoleDoneM2 = [], HoleLeft = [];
-    public int[] HoleOpenN = [];
+    public Span<double> HoleOpenM2 => Run<double>(Col.HoleOpenM2);
+    public Span<double> HoleZ => Run<double>(Col.HoleZ);
+    public Span<double> HoleDoneM2 => Run<double>(Col.HoleDoneM2);
+    public Span<double> HoleLeft => Run<double>(Col.HoleLeft);
+    public Span<int> HoleOpenN => Run<int>(Col.HoleOpenN);
     public const int HoleClasses = 5;
     /// <summary>The sea's motion against her over each cell's holes (<see cref="Flooding.SeaSd"/>): the spread of its height
     /// there, m (NaN: not worked out under <see cref="SeaKey"/>), and the sea, heading, speed and GM it was worked out at
     /// (-1: none yet). A cache: the world's damage system fills it before her water's step, nothing else reads it.</summary>
-    public double[] SeaSd = [];
-    public long SeaKey = -1;
+    public Span<double> SeaSd => Run<double>(Col.SeaSd);
+    public ref long SeaKey => ref Row.SeaKey;
     /// <summary>What each room stows stands to this height in the ship's frame (NaN: nothing; docs/battle/shell-contents.md
     /// C2-C3): her oil, coal and feed water, made from her side's fuel share (<see cref="LevelsFuel"/>, NaN before) when she
     /// first needs them. Nothing is burnt in a battle (hours, a few percent).</summary>
-    public double[] Level = [];
-    public double LevelsFuel = double.NaN;
-    public bool[] CellFire = [], CellOpened = [];
+    public Span<double> Level => Run<double>(Col.Level);
+    public ref double LevelsFuel => ref Row.LevelsFuel;
+    public Span<bool> CellFire => Run<bool>(Col.CellFire);
+    public Span<bool> CellOpened => Run<bool>(Col.CellOpened);
     /// <summary>Each fire space's fire (the class's FireSpaces; docs/battle/fire.md): <see cref="CellFire"/> and a part's
     /// <see cref="PartFlags.Burning"/> show which burn.</summary>
-    public BurnState[] Fire = [];
+    public Span<BurnState> Fire => Run<BurnState>(Col.Fire);
     /// <summary>The water on each fire space now (docs/battle/fire.md B3): the firefighting's (B4) to set each step.</summary>
-    public FireWater[] FireFlow = [];
+    public Span<FireWater> FireFlow => Run<FireWater>(Col.FireFlow);
     /// <summary>Her orders before action for fire (docs/battle/fire.md B1): stripped, the doors, the decks wetted. The
     /// damage system keeps it to her side's.</summary>
-    public Readiness Readiness;
+    public ref Readiness Readiness => ref Row.Readiness;
     /// <summary>Her side's firefighting doctrine (docs/battle/fire.md B4; the damage system keeps it; none: nobody fights
     /// her fires), her fire parties (<see cref="PartyCount"/> of <see cref="MaxParties"/>, made at her first fire), whether
     /// her gun crews have turned to, when each section's fire main was cut (world ms, 0: whole), when she was last hit and
     /// when her parties are next sent.</summary>
-    public DamageControlDoctrine DamageControl;
+    public ref DamageControlDoctrine DamageControl => ref Row.DamageControl;
     /// <summary>Her side's flash discipline (docs/battle/magazines.md V5), by its doctrine; unset until her side's orders
     /// are read (<see cref="Magazines.Discipline"/> falls back to the default doctrine's).</summary>
-    public FlashDiscipline Flash;
+    public ref FlashDiscipline Flash => ref Row.Flash;
     /// <summary>Her own damage-control doctrine over her side's, an index of the settings' rows; -1: her side's (a
     /// scenario's unit or ship, docs/battle/magazines.md "Too safe": the BCF on rate first).</summary>
-    public int OwnDamageControl = -1;
+    public ref int OwnDamageControl => ref Row.OwnDamageControl;
     public const int MaxParties = 16;
-    public readonly RepairParty[] Parties = new RepairParty[MaxParties];
-    public int PartyCount;
-    public bool PartiesMade, TurnedTo;
-    public long[] MainCutMs = [];
-    public long LastHitMs, NextPlanMs;
+    public Span<RepairParty> Parties => Run<RepairParty>(Col.Parties);
+    public ref int PartyCount => ref Row.PartyCount;
+    public ref bool PartiesMade => ref Row.PartiesMade;
+    public ref bool TurnedTo => ref Row.TurnedTo;
+    public Span<long> MainCutMs => Run<long>(Col.MainCutMs);
+    public ref long LastHitMs => ref Row.LastHitMs;
+    public ref long NextPlanMs => ref Row.NextPlanMs;
     /// <summary>Each magazine's heat (docs/battle/fire.md B2; by room): the dose of its fires so far, the limit it goes up
     /// at (drawn when it first heats, 0 before), how long it's been threatened (s), and whether it's being flooded.</summary>
-    public double[] MagazineHeat = [], MagazineLimit = [], MagazineThreatS = [];
-    public bool[] MagazineFlood = [];
+    public Span<double> MagazineHeat => Run<double>(Col.MagazineHeat);
+    public Span<double> MagazineLimit => Run<double>(Col.MagazineLimit);
+    public Span<double> MagazineThreatS => Run<double>(Col.MagazineThreatS);
+    public Span<bool> MagazineFlood => Run<bool>(Col.MagazineFlood);
     /// <summary>Each launcher's warheads as a store aboard (docs/battle/explosions.md EX6c; by launcher): how many are aboard (its
     /// tubes' and its spares; fired ones gone), the heat its fires have given their cases (a share of the cook-off: 1 goes) and the
     /// limit drawn for it when it first heats (0 before), and whether something set them off, waiting for their own explosion.</summary>
-    public int[] Warheads = [];
-    public double[] StoreHeat = [], StoreLimit = [];
-    public bool[] StoreLit = [];
+    public Span<int> Warheads => Run<int>(Col.Warheads);
+    public Span<double> StoreHeat => Run<double>(Col.StoreHeat);
+    public Span<double> StoreLimit => Run<double>(Col.StoreLimit);
+    public Span<bool> StoreLit => Run<bool>(Col.StoreLit);
     /// <summary>A magazine's flood order (docs/battle/magazines.md V6): world ms its valves open (0: none), and the share of
     /// its stow its sprinklers have wetted.</summary>
-    public long[] MagazineOrderMs = [];
-    public double[] MagazineWet = [];
+    public Span<long> MagazineOrderMs => Run<long>(Col.MagazineOrderMs);
+    public Span<double> MagazineWet => Run<double>(Col.MagazineWet);
     /// <summary>The magazines that have gone up (by room): what they held has burned, and can't again.</summary>
-    public bool[] MagazineSpent = [];
+    public Span<bool> MagazineSpent => Run<bool>(Col.MagazineSpent);
     /// <summary>How the men are getting to each magazine's valves (research 11; by room).</summary>
-    public ValveStage[] MagazineValve = [];
+    public Span<ValveStage> MagazineValve => Run<ValveStage>(Col.MagazineValve);
     /// <summary>The machinery spaces (by room) abandoned to smoke (B2), until their outage runs out.</summary>
-    public bool[] Smoked = [];
+    public Span<bool> Smoked => Run<bool>(Col.Smoked);
     /// <summary>The heat release of her fires that show (B2: developed, on the open deck, burning charges), MW.</summary>
-    public double FireShowMW;
-    public bool[] MountWorks = [], DirectorWorks = [], EyeWorks = [], TubeWorks = [], SearchlightWorks = [];
+    public ref double FireShowMW => ref Row.FireShowMW;
+    public Span<bool> MountWorks => Run<bool>(Col.MountWorks);
+    public Span<bool> DirectorWorks => Run<bool>(Col.DirectorWorks);
+    public Span<bool> EyeWorks => Run<bool>(Col.EyeWorks);
+    public Span<bool> TubeWorks => Run<bool>(Col.TubeWorks);
+    public Span<bool> SearchlightWorks => Run<bool>(Col.SearchlightWorks);
     /// <summary>Each mount's gun crew and supply at work and each eye's men, 0-1 (docs/battle/crew.md N2,
     /// <see cref="BattleStations"/>): its reload, its hoists and its readings stretched by them.</summary>
-    public double[] MountCrew = [], MountSupply = [], EyeCrew = [];
+    public Span<double> MountCrew => Run<double>(Col.MountCrew);
+    public Span<double> MountSupply => Run<double>(Col.MountSupply);
+    public Span<double> EyeCrew => Run<double>(Col.EyeCrew);
     /// <summary>Which mounts work and the power the plant makes once the outages ending by <see cref="LastingMs"/> are over
     /// (<see cref="Functions.Evaluate"/>): what her captain's fall-out reads (<see cref="Fitness"/>), the lasting state.</summary>
-    public bool[] MountLasts = [];
+    public Span<bool> MountLasts => Run<bool>(Col.MountLasts);
     /// <summary>Each mount sound for the battle whatever its men (its lasting state without them: N3a's posture).</summary>
-    public bool[] MountSound = [];
-    public double PowerCapLasts = 1;
-    public long LastingMs;
+    public Span<bool> MountSound => Run<bool>(Col.MountSound);
+    public ref double PowerCapLasts => ref Row.PowerCapLasts;
+    public ref long LastingMs => ref Row.LastingMs;
     /// <summary>What hits that held left each mount (E4).</summary>
-    public MountHarm[] Mount = [];
+    public Span<MountHarm> Mount => Run<MountHarm>(Col.Mount);
     /// <summary>Each node's outage while it's <see cref="PartFlags.Down"/>: until when, world ms.</summary>
-    public long[] DownUntil = [];
+    public Span<long> DownUntil => Run<long>(Col.DownUntil);
     /// <summary>What put each node down, the longest outage's (<see cref="DownCause"/>): the benches' tally.</summary>
-    public DownCause[] DownWhy = [];
+    public Span<DownCause> DownWhy => Run<DownCause>(Col.DownWhy);
     /// <summary>Each director's, eye's and searchlight's outage of its own (E4's shock: a director's gyro, a rangefinder
     /// knocked out of adjustment, the power to a light), not its part's: until when, world ms (0: none).</summary>
-    public long[] DirectorDown = [], EyeDown = [], SearchlightDown = [];
+    public Span<long> DirectorDown => Run<long>(Col.DirectorDown);
+    public Span<long> EyeDown => Run<long>(Col.EyeDown);
+    public Span<long> SearchlightDown => Run<long>(Col.SearchlightDown);
     /// <summary>Each director's power off until when (docs/battle/electrics.md EL5): its receivers frozen, not the director
     /// itself out, as <see cref="DirectorDown"/>'s gyro is.</summary>
-    public long[] DirectorPower = [];
+    public Span<long> DirectorPower => Run<long>(Col.DirectorPower);
     /// <summary>The ship's whole power off until when, tripped; her gyros unsettled until when after it (electrics.md EL5).</summary>
-    public long BlackoutUntil, GyroUntil;
+    public ref long BlackoutUntil => ref Row.BlackoutUntil;
+    public ref long GyroUntil => ref Row.GyroUntil;
     /// <summary>Openings between spaces a burst's gas left (E5: ruptured boundaries, blown doors, sprung seams), m², on
     /// each edge of the cell graph's entry from its lower cell (the Neighbours pool's index): the flooding adds them.</summary>
-    public double[] JoinOpenM2 = [];
+    public Span<double> JoinOpenM2 => Run<double>(Col.JoinOpenM2);
     /// <summary>Each edge's leaks besides its openings (docs/battle/damage-control.md DC1; damage/17 §7), on the same entry
     /// as <see cref="JoinOpenM2"/>: its sprung seams (m², r(D)), its loosened closures (m²), how far its seams have worked
     /// open (×1 to ×4: 0 until sprung), the working's hazard so far and the threshold it fires at, the highest load it took
     /// (D), and its marks (<see cref="JoinMark"/>).</summary>
-    public double[] JoinSeamM2 = [], JoinClosureM2 = [], JoinWork = [], JoinWorkAcc = [], JoinWorkAt = [], JoinD = [];
-    public JoinMark[] JoinMarks = [];
+    public Span<double> JoinSeamM2 => Run<double>(Col.JoinSeamM2);
+    public Span<double> JoinClosureM2 => Run<double>(Col.JoinClosureM2);
+    public Span<double> JoinWork => Run<double>(Col.JoinWork);
+    public Span<double> JoinWorkAcc => Run<double>(Col.JoinWorkAcc);
+    public Span<double> JoinWorkAt => Run<double>(Col.JoinWorkAt);
+    public Span<double> JoinD => Run<double>(Col.JoinD);
+    public Span<JoinMark> JoinMarks => Run<JoinMark>(Col.JoinMarks);
     /// <summary>Each edge's flow in the last flooding step (m³/s, on its entry) and when water first stood at a door left
     /// open in it (world ms, 0: never); each cell's inflow from the sea (m³/s): damage control's measures (DC3).</summary>
-    public double[] JoinFlow = [], CellInflow = [];
+    public Span<double> JoinFlow => Run<double>(Col.JoinFlow);
+    public Span<double> CellInflow => Run<double>(Col.CellInflow);
     /// <summary>The portable pumps rigged in each cell, and how many are out of the store (DC4).</summary>
-    public byte[] PumpsIn = [];
-    public int PumpsRigged;
+    public Span<byte> PumpsIn => Run<byte>(Col.PumpsIn);
+    public ref int PumpsRigged => ref Row.PumpsRigged;
     /// <summary>DC Central's counterflooding (DC5): the cells flooded on purpose (the pumps leave them), the tank filling
     /// now (-1: none), the tonnes let in so far, and when the valves went to hand (world ms, 0: they haven't).</summary>
     /// <summary>The speed damage control asks for (DC6; knots, infinite: none), since when it has asked for less than she
     /// makes (world ms), and her orders to hold speed whatever it asks (the player's override, the benches').</summary>
     /// <summary>Why her steering went and when (DC7); each node's repair at sea (DC7: 0 not drawn yet, 1 can be fixed, 2
     /// can't), its man-minutes, and the rooms flooded out of action (to come back once pumped down).</summary>
-    public SteerCause SteerCause;
-    public long SteerSinceMs;
+    public ref SteerCause SteerCause => ref Row.SteerCause;
+    public ref long SteerSinceMs => ref Row.SteerSinceMs;
     /// <summary>Damage control's events waiting for the log (DC8: the damage system drains them each step), and which sides'
     /// counterflood tanks it has found full (1 port, 2 starboard).</summary>
     public const int NoteSlots = 8;
-    public readonly DcNote[] Notes = new DcNote[NoteSlots];
-    public int NoteCount;
-    public byte CounterOut;
+    public Span<DcNote> Notes => Run<DcNote>(Col.Notes);
+    public ref int NoteCount => ref Row.NoteCount;
+    public ref byte CounterOut => ref Row.CounterOut;
 
     /// <summary>A damage-control event for the log (the oldest kept when the ring is full: a step never makes many).</summary>
     public void Note(DcEvent what, int part, int value)
@@ -322,53 +380,58 @@ public sealed class ShipCondition
         if (NoteCount < NoteSlots)
             Notes[NoteCount++] = new DcNote(what, part, value);
     }
-    public byte[] Fix = [];
-    public double[] FixManMin = [];
-    public bool[] Drowned = [];
-    public double SafeSpeedKn = double.PositiveInfinity;
+    public Span<byte> Fix => Run<byte>(Col.Fix);
+    public Span<double> FixManMin => Run<double>(Col.FixManMin);
+    public Span<bool> Drowned => Run<bool>(Col.Drowned);
+    public ref double SafeSpeedKn => ref Row.SafeSpeedKn;
     /// <summary>The speed damage control would have her ease to, out of the action (infinite: none): her captain's to take
     /// (<see cref="SimSettings.EaseDownKn"/>).</summary>
-    public double EaseKn = double.PositiveInfinity;
-    public long SafeSinceMs;
-    public bool HoldsSpeed;
-    public bool[] Counterflooded = [];
-    public int CounterTank = -1;
-    public double CounterfloodT;
-    public long CounterHandMs;
-    public long[] JoinWetMs = [];
+    public ref double EaseKn => ref Row.EaseKn;
+    public ref long SafeSinceMs => ref Row.SafeSinceMs;
+    public ref bool HoldsSpeed => ref Row.HoldsSpeed;
+    public Span<bool> Counterflooded => Run<bool>(Col.Counterflooded);
+    public ref int CounterTank => ref Row.CounterTank;
+    public ref double CounterfloodT => ref Row.CounterfloodT;
+    public ref long CounterHandMs => ref Row.CounterHandMs;
+    public Span<long> JoinWetMs => Run<long>(Col.JoinWetMs);
     /// <summary>Whether her watertight doors left open have been drawn (at her first damage, by her readiness).</summary>
-    public bool DoorsDrawn;
+    public ref bool DoorsDrawn => ref Row.DoorsDrawn;
     /// <summary>The class's outside faces (<see cref="HullFaces"/>).</summary>
-    public HullFaces Faces = null!;
+    public ref HullFaces Faces => ref Row.Faces;
     /// <summary>What her explosions have left of her boundaries (docs/battle/explosions.md, <see cref="GasNetwork"/>): the share of
     /// each edge's tension gone, as <see cref="JoinOpenM2"/>, of each outside face's (cell x 4 + face), and the m² a face has
     /// torn. <see cref="HullGirder"/> reads them.</summary>
-    public double[] EdgeLost = [], FaceLost = [], FaceTornM2 = [];
+    public Span<double> EdgeLost => Run<double>(Col.EdgeLost);
+    public Span<double> FaceLost => Run<double>(Col.FaceLost);
+    public Span<double> FaceTornM2 => Run<double>(Col.FaceTornM2);
     /// <summary>When each outside face first tore, world ms (0: it hasn't), for the screens (docs/visuals/destruction.md D1):
     /// display only, read by nothing in the sim. <see cref="TearMs"/> is the moment a hit's own tears are stamped at.</summary>
-    public long[] FaceTornMs = [];
-    public long TearMs;
+    public Span<long> FaceTornMs => Run<long>(Col.FaceTornMs);
+    public ref long TearMs => ref Row.TearMs;
     /// <summary>The faces torn and the parts thrown so far, in the order they went (the screens list them without a scan).</summary>
-    public int[] TornList = [], ThrownList = [];
-    public int TornN, ThrownN;
+    public Span<int> TornList => Run<int>(Col.TornList);
+    public Span<int> ThrownList => Run<int>(Col.ThrownList);
+    public ref int TornN => ref Row.TornN;
+    public ref int ThrownN => ref Row.ThrownN;
     /// <summary>Where she broke in two, ship x (NaN: she hasn't), and when, world ms: each piece goes down about it
     /// (<see cref="Attitude.Piece"/>; docs/visuals/destruction.md decision 1).</summary>
-    public double BreakX = double.NaN;
-    public long BreakMs;
+    public ref double BreakX => ref Row.BreakX;
+    public ref long BreakMs => ref Row.BreakMs;
     /// <summary>The parts her gas threw off her (docs/visuals/destruction.md decision 2): when, world ms (0: not thrown), and the
     /// speed each left at, m/s. A record for the screens; the part is Destroyed as any wrecked one, and nothing else reads it.</summary>
-    public long[] ThrownMs = [];
-    public float[] ThrownV = [];
+    public Span<long> ThrownMs => Run<long>(Col.ThrownMs);
+    public Span<float> ThrownV => Run<float>(Col.ThrownV);
     /// <summary>Each section's modulus with what's gone gone, and whether what's gone has moved since (<see cref="HullGirder"/>).</summary>
-    public double[] GirderZ = [];
-    public bool GirderStale;
+    public Span<double> GirderZ => Run<double>(Col.GirderZ);
+    public ref bool GirderStale => ref Row.GirderStale;
     /// <summary>Her gas, live (docs/battle/workers.md ET): from her first explosion until it's done, stepped by the world on its own
     /// lattice; null when there's none. Its next step's world ms (-1: none due) and its events' generation.</summary>
-    public GasNetwork? Gas;
-    public long GasNextMs = -1, GasGen;
+    public ref GasNetwork? Gas => ref Row.Gas;
+    public ref long GasNextMs => ref Row.GasNextMs;
+    public ref long GasGen => ref Row.GasGen;
     /// <summary>Her whip so far (<see cref="HullGirder.Bear"/>): design moments squared (whips add as energies), as of a moment, world ms.</summary>
-    public double WhipSq;
-    public long WhipMs;
+    public ref double WhipSq => ref Row.WhipSq;
+    public ref long WhipMs => ref Row.WhipMs;
     /// <summary>A face's first tear stamped for the screens, at ms (once).</summary>
     public void Torn(int face, long ms)
     {
@@ -388,34 +451,42 @@ public sealed class ShipCondition
     }
 
     /// <summary>Where her bow and stern have come off, ship x (infinite: they haven't).</summary>
-    public double CutBowX = double.PositiveInfinity, CutSternX = double.NegativeInfinity;
+    public ref double CutBowX => ref Row.CutBowX;
+    public ref double CutSternX => ref Row.CutSternX;
     /// <summary>When they came off, world ms (the screens' record: the piece going down on its own).</summary>
-    public long CutBowMs, CutSternMs;
+    public ref long CutBowMs => ref Row.CutBowMs;
+    public ref long CutSternMs => ref Row.CutSternMs;
     /// <summary>When the next timed outage ends, world ms (-1: none does; one for the battle never ends), and the
     /// damage system's event for it: its generation and when it's set for.</summary>
-    public long NextClearMs = -1, ClearAtMs = -1;
-    public int ClearGen;
+    public ref long NextClearMs => ref Row.NextClearMs;
+    public ref long ClearAtMs => ref Row.ClearAtMs;
+    public ref int ClearGen => ref Row.ClearGen;
     /// <summary>Where its belt leaked from hits that held (E4): the plate loosened there, a ring of the latest
     /// <see cref="LeakMarks"/> (the side plate's row and the point, ship frame).</summary>
     public const int LeakMarks = 32;
-    public readonly int[] LeakRow = new int[LeakMarks];
-    public readonly P3[] LeakAt = new P3[LeakMarks];
-    public int Leaks;
+    public Span<int> LeakRow => Run<int>(Col.LeakRow);
+    public Span<P3> LeakAt => Run<P3>(Col.LeakAt);
+    public ref int Leaks => ref Row.Leaks;
 
     /// <summary>The crew (E6 of docs/battle/shells-armour-damage.md): the men out of action now (the killed, the wounded
     /// out for the action, the walking wounded not back yet; and the men the torpedo's rule takes, which aren't split
     /// yet), and the killed and wounded so far (the fire's too: docs/battle/fire.md B2).</summary>
-    public double CrewLost, Killed, Wounded;
+    public ref double CrewLost => ref Row.CrewLost;
+    public ref double Killed => ref Row.Killed;
+    public ref double Wounded => ref Row.Wounded;
     /// <summary>At each station, the men killed or out there now: a part's (by component), then a cell's
     /// (<see cref="Casualties"/>'s groups); and those away from it in a party (docs/battle/crew.md N1).</summary>
-    public int[] Gone = [], Away = [];
+    public Span<int> Gone => Run<int>(Col.Gone);
+    public Span<int> Away => Run<int>(Col.Away);
     /// <summary>Where the men stand by the captain's order (docs/battle/crew.md N3a, <see cref="Reliefs"/>): the men
     /// arrived at each station from elsewhere (reliefs), each mount closed up or under cover, its men under cover and the
     /// shelter they wait in (a cell's group, -1 none), and what each fire party has lent and to which station.</summary>
-    public int[] In = [];
-    public bool[] ClosedUp = [];
-    public int[] Covered = [], MountShelter = [];
-    public readonly int[] PartyLent = new int[MaxParties], PartyLentTo = new int[MaxParties];
+    public Span<int> In => Run<int>(Col.In);
+    public Span<bool> ClosedUp => Run<bool>(Col.ClosedUp);
+    public Span<int> Covered => Run<int>(Col.Covered);
+    public ReadOnlySpan<int> MountShelter => Row.Layout.MountShelter;
+    public Span<int> PartyLent => Run<int>(Col.PartyLent);
+    public Span<int> PartyLentTo => Run<int>(Col.PartyLentTo);
     /// <summary>The men's nerve (docs/battle/crew.md N3b, <see cref="Steadiness"/>): their experience (her side's, 0-3); the
     /// stations that have duress (by group: its index, -1 none; by station: its group, whether it's open, how its men are
     /// covered from a burst near it); and by station: its duress's channels (<see cref="Steadiness.Channels"/> a station, the
@@ -423,24 +494,31 @@ public sealed class ShipCondition
     /// working (frozen), since when it's been calm (0: it isn't), its officer (0 there, -1 hit and none coming, else when a
     /// relief officer gets there), the nerve it's lost for good, whether it's over its nerve, when it last burned, and
     /// this hit's marks; the open stations by x; the stations to look at again; the spare officers; when they're next due.</summary>
-    public double Experience = Core.Experience.Trained;
-    public int[] StationOf = [], StationGroup = [];
-    public bool[] StationOpen = [];
-    public byte[] StationCover = [];
-    public double[] Duress = [];
-    public long[] DuressMs = [], CalmMs = [], OfficerAt = [], BurnMs = [];
-    public int[] Shaken = [], Frozen = [];
-    public double[] NerveKept = [];
-    public bool[] Over = [];
-    internal int[] InsideStamp = [], NearStamp = [];
-    internal int[] OpenByX = [];
-    internal int[] Active = [];
-    internal bool[] IsActive = [];
-    internal int ActiveN, StirredId;
+    public ref double Experience => ref Row.Experience;
+    public ReadOnlySpan<int> StationOf => Row.Layout.StationOf;
+    public ReadOnlySpan<int> StationGroup => Row.Layout.StationGroup;
+    public ReadOnlySpan<bool> StationOpen => Row.Layout.StationOpen;
+    public ReadOnlySpan<byte> StationCover => Row.Layout.StationCover;
+    public Span<double> Duress => Run<double>(Col.Duress);
+    public Span<long> DuressMs => Run<long>(Col.DuressMs);
+    public Span<long> CalmMs => Run<long>(Col.CalmMs);
+    public Span<long> OfficerAt => Run<long>(Col.OfficerAt);
+    public Span<long> BurnMs => Run<long>(Col.BurnMs);
+    public Span<int> Shaken => Run<int>(Col.Shaken);
+    public Span<int> Frozen => Run<int>(Col.Frozen);
+    public Span<double> NerveKept => Run<double>(Col.NerveKept);
+    public Span<bool> Over => Run<bool>(Col.Over);
+    internal Span<int> InsideStamp => Run<int>(Col.InsideStamp);
+    internal Span<int> NearStamp => Run<int>(Col.NearStamp);
+    internal ReadOnlySpan<int> OpenByX => Row.Layout.OpenByX;
+    internal Span<int> Active => Run<int>(Col.Active);
+    internal Span<bool> IsActive => Run<bool>(Col.IsActive);
+    internal ref int ActiveN => ref Row.ActiveN;
+    internal ref int StirredId => ref Row.StirredId;
     /// <summary>Whether the hit (the casualty pass) under way added to a station's duress (N3b).</summary>
     public bool Stirred => StirredId == RiskId;
-    public int SpareOfficers;
-    public long NerveDueMs;
+    public ref int SpareOfficers => ref Row.SpareOfficers;
+    public ref long NerveDueMs => ref Row.NerveDueMs;
 
     internal void NerveDue(long at)
     {
@@ -450,9 +528,10 @@ public sealed class ShipCondition
     /// <summary>The men on their way (N3a): when they get there, to which station (-1 - g: back to their own g), how
     /// many; a pool of <see cref="MoveSlots"/>.</summary>
     public const int MoveSlots = 64;
-    public readonly long[] MoveMs = new long[MoveSlots];
-    public readonly int[] MoveTo = new int[MoveSlots], MoveMen = new int[MoveSlots];
-    public int Moves;
+    public Span<long> MoveMs => Run<long>(Col.MoveMs);
+    public Span<int> MoveTo => Run<int>(Col.MoveTo);
+    public Span<int> MoveMen => Run<int>(Col.MoveMen);
+    public ref int Moves => ref Row.Moves;
 
     /// <summary>Men on their way to a station (or back to their own: -1 - g), there then; with the pool full the soonest
     /// due arrive now to make room.</summary>
@@ -487,22 +566,29 @@ public sealed class ShipCondition
     /// <summary>The walking wounded on their way back (E6): when, to which station, how many; a pool of
     /// <see cref="ReturnSlots"/>.</summary>
     public const int ReturnSlots = 64;
-    public readonly long[] ReturnMs = new long[ReturnSlots];
-    public readonly int[] ReturnGroup = new int[ReturnSlots], ReturnMen = new int[ReturnSlots];
-    public int Returns;
+    public Span<long> ReturnMs => Run<long>(Col.ReturnMs);
+    public Span<int> ReturnGroup => Run<int>(Col.ReturnGroup);
+    public Span<int> ReturnMen => Run<int>(Col.ReturnMen);
+    public ref int Returns => ref Row.Returns;
     /// <summary>Scratch for one hit's risks on its groups of men (<see cref="Casualties"/>): the log of the share left
     /// unkilled and unhurt by each risk so far, the hit's stamp, the groups it touched.</summary>
-    internal double[] RiskK = [], RiskC = [];
-    internal int[] RiskStamp = [], Touched = [];
-    internal int RiskId, TouchedN;
+    internal Span<double> RiskK => Run<double>(Col.RiskK);
+    internal Span<double> RiskC => Run<double>(Col.RiskC);
+    internal Span<int> RiskStamp => Run<int>(Col.RiskStamp);
+    internal Span<int> Touched => Run<int>(Col.Touched);
+    internal ref int RiskId => ref Row.RiskId;
+    internal ref int TouchedN => ref Row.TouchedN;
     /// <summary>When the casualty pass under way happens (world ms): where the parties stand then.</summary>
-    internal long RiskMs;
-    public ShipStatus Status;
+    internal ref long RiskMs => ref Row.RiskMs;
+    public ref ShipStatus Status => ref Row.Status;
     /// <summary>How her people gave her up (docs/battle/striking.md SK1; None: they haven't), when her colours came down,
     /// when her men were ordered off her and when the last of them are off (the time to get them out of her, world ms), and
     /// when her scuttling charges go (0: none set). Afloat still: the water decides the rest.</summary>
-    public GivenUp GivenUp;
-    public long ColoursMs, AbandonMs, OffMs, ScuttleMs;
+    public ref GivenUp GivenUp => ref Row.GivenUp;
+    public ref long ColoursMs => ref Row.ColoursMs;
+    public ref long AbandonMs => ref Row.AbandonMs;
+    public ref long OffMs => ref Row.OffMs;
+    public ref long ScuttleMs => ref Row.ScuttleMs;
     /// <summary>Whether her people have given her up (her colours down or her men ordered off): out of the fight.</summary>
     public bool IsGivenUp => GivenUp != GivenUp.None;
     /// <summary>Her colours down: her guns stood down, the enemy may take her.</summary>
@@ -510,9 +596,10 @@ public sealed class ShipCondition
     /// <summary>Her men ordered off her: nobody works her guns, her plant, her pumps or her damage control.</summary>
     public bool Abandoned => (GivenUp & GivenUp.Abandoned) != 0;
     /// <summary>How it went down (None while afloat), when it began to and when it's gone under (ms).</summary>
-    public LossKind Loss;
-    public long LossMs, GoneMs;
-    public Attitude Attitude;
+    public ref LossKind Loss => ref Row.Loss;
+    public ref long LossMs => ref Row.LossMs;
+    public ref long GoneMs => ref Row.GoneMs;
+    public ref Attitude Attitude => ref Row.Attitude;
 
     /// <summary>Its attitude at a moment (ms): the one it settled to, or going down, how far under it is then
     /// (<see cref="Attitude.At"/>).</summary>
@@ -524,36 +611,39 @@ public sealed class ShipCondition
     /// <summary>A piece's attitude at a moment, the bow's or the stern's, once she's broken (<see cref="Attitude.Piece"/>).</summary>
     public Attitude PieceAt(long ms, bool bow) => Attitude.Piece(Class, Attitude, BreakX, bow, LossMs, GoneMs, ms);
     /// <summary>The water aboard, tonnes, and the transverse GM with it in, m (the class's while dry).</summary>
-    public double WaterT, GmM;
+    public ref double WaterT => ref Row.WaterT;
+    public ref double GmM => ref Row.GmM;
     /// <summary>The share of its power the plant can still make (boilers and shafts), 0-1.</summary>
-    public double PowerCap = 1;
+    public ref double PowerCap => ref Row.PowerCap;
     /// <summary>Worked out with the functions (docs/battle/electrics.md EL7): the kW her sets can make; none is her plant gone, no
     /// power anywhere for as long as that lasts; what she sheds short of that. NoSteam: no steam from any boiler room, which stops
     /// her steam sets and her steam-hydraulic turrets.</summary>
-    public double SupplyKw = double.NaN;
-    public bool PlantOut, NoSteam;
-    public Shedding Shed;
+    public ref double SupplyKw => ref Row.SupplyKw;
+    public ref bool PlantOut => ref Row.PlantOut;
+    public ref bool NoSteam => ref Row.NoSteam;
+    public ref Shedding Shed => ref Row.Shed;
     /// <summary>Worked out with the functions (electrics.md EL5): the share of her drainage and fire pumps working (those on
     /// steam by her steam, those on the plant none when it's off), and whether she's dark, her repairs slowed.</summary>
-    public double PumpShare = 1;
-    public bool Dark;
-    public Steering Steering;
+    public ref double PumpShare => ref Row.PumpShare;
+    public ref bool Dark => ref Row.Dark;
+    public ref Steering Steering => ref Row.Steering;
     /// <summary>The rudder's angle when it jammed, radians.</summary>
-    public double JamRudderRad;
+    public ref double JamRudderRad => ref Row.JamRudderRad;
     /// <summary>Whether it's conned (docs/battle/crew.md N2: a bridge or the conning tower standing with her command party
     /// there, else aft control once the control has shifted), where from (0 forward, 1 aft control, -1 nowhere) and when
     /// the control shifting aft gets there (world ms; 0: none shifting). What it costs beyond counterflooding by hand
     /// comes with the signals (5.1).</summary>
-    public bool Conned = true;
-    public int ConnAt;
-    public long ConnShiftMs;
+    public ref bool Conned => ref Row.Conned;
+    public ref int ConnAt => ref Row.ConnAt;
+    public ref long ConnShiftMs => ref Row.ConnShiftMs;
 
     /// <summary>Each boiler room's stokehold at work (docs/battle/crew.md N2: its steam's share by its men, by room), and
     /// until when a drop is held on what's already in the fires (world ms; 0: none held).</summary>
-    public double[] Stoke = [];
-    public long[] StokeUntilMs = [];
+    public Span<double> Stoke => Run<double>(Col.Stoke);
+    public Span<long> StokeUntilMs => Run<long>(Col.StokeUntilMs);
     /// <summary>Each part's and each cell's fire space (-1: none), the class's, for a station's space (N2).</summary>
-    public int[] PartSpace = [], CellSpace = [];
+    public ReadOnlySpan<int> PartSpace => Row.Layout.PartSpace;
+    public ReadOnlySpan<int> CellSpace => Row.Layout.CellSpace;
 
     /// <summary>A boiler room's fires burning on until then (on the outage clock).</summary>
     internal void HoldStoke(int room, long until)
@@ -570,181 +660,53 @@ public sealed class ShipCondition
     }
     /// <summary>Hits taken, and whether it's been touched at all (a ship never hit hashes as before); who hit it last (an
     /// entity and battery, for the log's line when it goes down).</summary>
-    public int Hits, LastShooter, LastBattery;
-    public bool Damaged;
+    public ref int Hits => ref Row.Hits;
+    public ref int LastShooter => ref Row.LastShooter;
+    public ref int LastBattery => ref Row.LastBattery;
+    public ref bool Damaged => ref Row.Damaged;
     /// <summary>Bumped each time what it can do may have changed (the gunnery system rebuilds a battery's instruments).</summary>
-    public int Version;
+    public ref int Version => ref Row.Version;
 
     /// <summary>The flooding and fire's clock (the damage system's): when it last stepped, when it steps next (-1: it
     /// doesn't, dry and not burning), the step's generation (a step brought sooner cancels the one it replaces), and the
     /// share of its power it was last held to with its water's weight in (the ship store's).</summary>
-    public long StepMs, NextStepMs = -1;
-    public int StepGen;
-    public double HeldCap = 1;
+    public ref long StepMs => ref Row.StepMs;
+    public ref long NextStepMs => ref Row.NextStepMs;
+    public ref int StepGen => ref Row.StepGen;
+    public ref double HeldCap => ref Row.HeldCap;
     /// <summary>The flooding's own clock within it (docs/battle/coarse.md J6): when the water last stepped, when it's due
     /// next (every FloodMs while it moves, FloodIdleMs once settled, whether or not she burns), and the hoses' water put in
     /// since, m³.</summary>
-    public long FloodStepMs, FloodDueMs, FloodEveryMs = 1000;
-    public double FireWaterM3;
+    public ref long FloodStepMs => ref Row.FloodStepMs;
+    public ref long FloodDueMs => ref Row.FloodDueMs;
+    public ref long FloodEveryMs => ref Row.FloodEveryMs;
+    public ref double FireWaterM3 => ref Row.FireWaterM3;
 
     internal void Reset(ShipClass c)
     {
         OwnDamageControl = -1;
         SeaKey = -1;
-        if (Class != c)
-        {
-            Class = c;
-            State = new PartState[c.NodeCount];
-            Flags = new PartFlags[c.NodeCount];
-            WaterM3 = new double[c.Cells.Length];
-            Drained = new bool[c.Cells.Length];
-            BreachM2 = new double[c.Cells.Length];
-            BreachY = new double[c.Cells.Length];
-            BreachZ = new double[c.Cells.Length];
-            SeaSd = new double[c.Cells.Length];
-            (HoleOpenM2, HoleZ, HoleDoneM2) = (new double[c.Cells.Length * HoleClasses], new double[c.Cells.Length * HoleClasses], new double[c.Cells.Length * HoleClasses]);
-            (HoleLeft, HoleOpenN) = (new double[c.Cells.Length * HoleClasses], new int[c.Cells.Length * HoleClasses]);
-            CellFire = new bool[c.Cells.Length];
-            CellOpened = new bool[c.Cells.Length];
-            Fire = new BurnState[c.FireSpaces.Length];
-            FireFlow = new FireWater[c.FireSpaces.Length];
-            MainCutMs = new long[c.Sections.Length];
-            (MagazineHeat, MagazineLimit, MagazineThreatS, MagazineFlood) =
-                (new double[c.Rooms.Length], new double[c.Rooms.Length], new double[c.Rooms.Length], new bool[c.Rooms.Length]);
-            (MagazineOrderMs, MagazineWet, MagazineValve) = (new long[c.Rooms.Length], new double[c.Rooms.Length], new ValveStage[c.Rooms.Length]);
-            MagazineSpent = new bool[c.Rooms.Length];
-            (Warheads, StoreHeat, StoreLimit, StoreLit) = (new int[c.Launchers.Length], new double[c.Launchers.Length], new double[c.Launchers.Length],
-                new bool[c.Launchers.Length]);
-            Smoked = new bool[c.Rooms.Length];
-            (Stoke, StokeUntilMs) = (new double[c.Rooms.Length], new long[c.Rooms.Length]);
-            (PartSpace, CellSpace) = (new int[c.Components.Length], new int[c.Cells.Length]);
-            Array.Fill(PartSpace, -1);
-            Array.Fill(CellSpace, -1);
-            for (int i = 0; i < c.FireSpaces.Length; i++)
-            {
-                ref readonly var row = ref c.FireSpaces[i];
-                if (row.Kind == FireSpaceKind.Part)
-                    PartSpace[row.Index] = i;
-                else if (row.Kind == FireSpaceKind.Cell)
-                    CellSpace[row.Index] = i;
-            }
-            (Level, LevelsFuel) = (new double[c.Rooms.Length], double.NaN);
-            MountWorks = new bool[c.Mounts.Length];
-            (MountCrew, MountSupply, EyeCrew) = (new double[c.Mounts.Length], new double[c.Mounts.Length], new double[c.Eyes.Length]);
-            MountLasts = new bool[c.Mounts.Length];
-            MountSound = new bool[c.Mounts.Length];
-            DirectorWorks = new bool[c.Directors.Length];
-            EyeWorks = new bool[c.Eyes.Length];
-            TubeWorks = new bool[c.Tubes.Length];
-            SearchlightWorks = new bool[c.Searchlights.Length];
-            Mount = new MountHarm[c.Mounts.Length];
-            DownUntil = new long[c.NodeCount];
-            DownWhy = new DownCause[c.NodeCount];
-            DirectorDown = new long[c.Directors.Length];
-            DirectorPower = new long[c.Directors.Length];
-            EyeDown = new long[c.Eyes.Length];
-            SearchlightDown = new long[c.Searchlights.Length];
-            JoinOpenM2 = new double[c.NeighbourCount];
-            (JoinSeamM2, JoinClosureM2, JoinWork) = (new double[c.NeighbourCount], new double[c.NeighbourCount], new double[c.NeighbourCount]);
-            (JoinWorkAcc, JoinWorkAt, JoinD) = (new double[c.NeighbourCount], new double[c.NeighbourCount], new double[c.NeighbourCount]);
-            JoinMarks = new JoinMark[c.NeighbourCount];
-            (JoinFlow, JoinWetMs, CellInflow) = (new double[c.NeighbourCount], new long[c.NeighbourCount], new double[c.Cells.Length]);
-            PumpsIn = new byte[c.Cells.Length];
-            Counterflooded = new bool[c.Cells.Length];
-            (Fix, FixManMin, Drowned) = (new byte[c.NodeCount], new double[c.NodeCount], new bool[c.NodeCount]);
-            Faces = HullFaces.Of(c);
-            (EdgeLost, FaceLost, FaceTornM2) = (new double[c.NeighbourCount], new double[4 * c.Cells.Length], new double[4 * c.Cells.Length]);
-            FaceTornMs = new long[4 * c.Cells.Length];
-            (ThrownMs, ThrownV) = (new long[c.Components.Length], new float[c.Components.Length]);
-            (TornList, ThrownList) = (new int[4 * c.Cells.Length], new int[c.Components.Length]);
-            GirderZ = new double[c.Sections.Length];
-            int groups = c.Components.Length + c.Cells.Length;
-            (Gone, Away, RiskK, RiskC, RiskStamp, Touched) = (new int[groups], new int[groups], new double[groups], new double[groups], new int[groups], new int[groups]);
-            In = new int[groups];
-            (ClosedUp, Covered, MountShelter) = (new bool[c.Mounts.Length], new int[c.Mounts.Length], new int[c.Mounts.Length]);
-            for (int m = 0; m < c.Mounts.Length; m++)
-                MountShelter[m] = Reliefs.ShelterOf(c, m);
-            Steadiness.Setup(c, this);
-        }
-        else
-        {
-            Array.Clear(Gone);
-            Array.Clear(Away);
-            Array.Clear(In);
-            Array.Clear(Covered);
-            Array.Clear(JoinOpenM2);
-            Array.Clear(JoinSeamM2);
-            Array.Clear(JoinClosureM2);
-            Array.Clear(JoinWork);
-            Array.Clear(JoinWorkAcc);
-            Array.Clear(JoinWorkAt);
-            Array.Clear(JoinD);
-            Array.Clear(JoinMarks);
-            Array.Clear(JoinFlow);
-            Array.Clear(JoinWetMs);
-            Array.Clear(CellInflow);
-            Array.Clear(PumpsIn);
-            Array.Clear(Counterflooded);
-            Array.Clear(Fix);
-            Array.Clear(FixManMin);
-            Array.Clear(Drowned);
-            Array.Clear(EdgeLost);
-            Array.Clear(FaceLost);
-            Array.Clear(FaceTornM2);
-            Array.Clear(FaceTornMs);
-            Array.Clear(ThrownMs);
-            Array.Clear(ThrownV);
-            Array.Clear(Mount);
-            Array.Clear(DownUntil);
-            Array.Clear(DownWhy);
-            Array.Clear(DirectorDown);
-            Array.Clear(DirectorPower);
-            Array.Clear(EyeDown);
-            Array.Clear(SearchlightDown);
-            Array.Clear(State);
-            Array.Clear(Flags);
-            Array.Clear(WaterM3);
-            Array.Clear(Drained);
-            Array.Clear(BreachM2);
-            Array.Clear(BreachY);
-            Array.Clear(BreachZ);
-            Array.Clear(HoleOpenM2);
-            Array.Clear(HoleZ);
-            Array.Clear(HoleDoneM2);
-            Array.Clear(HoleOpenN);
-            Array.Clear(CellFire);
-            Array.Clear(CellOpened);
-            Array.Clear(Fire);
-            Array.Clear(FireFlow);
-            Array.Clear(MainCutMs);
-            Array.Clear(MagazineHeat);
-            Array.Clear(MagazineLimit);
-            Array.Clear(MagazineThreatS);
-            Array.Clear(MagazineFlood);
-            Array.Clear(MagazineOrderMs);
-            Array.Clear(MagazineWet);
-            Array.Clear(MagazineSpent);
-            Array.Clear(MagazineValve);
-            Array.Clear(StoreHeat);
-            Array.Clear(StoreLimit);
-            Array.Clear(StoreLit);
-            Array.Clear(Smoked);
-        }
+        ref var r = ref Row;
+        var layout = ConditionLayout.Of(c);
+        store.Blocks.Give(r.Page, r.At, r.Layout.Bytes);   // the same one again, for a ship of as big a class
+        (r.Class, r.Layout, r.Runs, r.Faces) = (c, layout, layout.At, HullFaces.Of(c));
+        (r.Page, r.At) = store.Blocks.Take(layout.Bytes);
+        LevelsFuel = double.NaN;   // her stores' levels with it: worked out when next needed
         for (int l = 0; l < Warheads.Length; l++)
             Warheads[l] = c.Launchers[l].Torpedoes;
-        Array.Fill(HoleLeft, 1.0);
-        Array.Fill(MountWorks, true);
-        Array.Fill(MountSound, true);
-        Array.Fill(MountCrew, 1.0);
-        Array.Fill(MountSupply, 1.0);
-        Array.Fill(EyeCrew, 1.0);
-        Array.Fill(MountLasts, true);
+        HoleLeft.Fill(1.0);
+        MountWorks.Fill(true);
+        MountSound.Fill(true);
+        MountCrew.Fill(1.0);
+        MountSupply.Fill(1.0);
+        EyeCrew.Fill(1.0);
+        MountLasts.Fill(true);
         (PowerCapLasts, LastingMs, PlantOut, NoSteam, PumpShare, Dark, BlackoutUntil, GyroUntil) = (1, 0, false, false, 1, false, 0, 0);
         (SupplyKw, Shed) = (double.NaN, Shedding.None);
-        Array.Fill(DirectorWorks, true);
-        Array.Fill(EyeWorks, true);
-        Array.Fill(TubeWorks, true);
-        Array.Fill(SearchlightWorks, true);
+        DirectorWorks.Fill(true);
+        EyeWorks.Fill(true);
+        TubeWorks.Fill(true);
+        SearchlightWorks.Fill(true);
         (CrewLost, Killed, Wounded, Returns) = (0, 0, 0, 0);
         (GirderStale, WhipSq, WhipMs, CutBowX, CutSternX) = (true, 0, 0, double.PositiveInfinity, double.NegativeInfinity);
         (BreakX, BreakMs, TearMs, CutBowMs, CutSternMs, TornN, ThrownN) = (double.NaN, 0, 0, 0, 0, 0, 0);
@@ -754,13 +716,10 @@ public sealed class ShipCondition
         (Status, Loss, Attitude, PowerCap, Steering, JamRudderRad, Conned, Hits, Damaged) = (ShipStatus.Afloat, LossKind.None, Attitude.Upright, 1, Steering.Free, 0, true, 0, false);
         (ConnAt, ConnShiftMs) = (0, 0);
         (GivenUp, ColoursMs, AbandonMs, OffMs, ScuttleMs) = (GivenUp.None, 0, 0, 0, 0);
-        Array.Fill(ClosedUp, true);
+        ClosedUp.Fill(true);
         Moves = 0;
         Steadiness.Reset(this);
-        Array.Clear(PartyLent);
-        Array.Clear(PartyLentTo);
-        Array.Fill(Stoke, 1.0);
-        Array.Clear(StokeUntilMs);
+        Stoke.Fill(1.0);
         (WaterT, GmM, StepMs, NextStepMs, HeldCap, LastShooter, LastBattery, LossMs, GoneMs) = (0, c.Hydrostatics.GmT, 0, -1, 1, 0, 0, 0, 0);
         (FloodStepMs, FloodDueMs, FloodEveryMs, FireWaterM3) = (0, 0, 1000, 0);
         (NextClearMs, ClearAtMs, Leaks, DoorsDrawn, PumpsRigged) = (-1, -1, 0, false, 0);
@@ -808,8 +767,9 @@ public sealed class ShipCondition
     /// <summary>Whether any of a cell's holes is under a height (the sea outside it).</summary>
     public bool HoledUnder(int cell, double z)
     {
+        Span<double> open = HoleOpenM2, done = HoleDoneM2, left = HoleLeft, height = HoleZ;
         for (int h = cell * HoleClasses; h < (cell + 1) * HoleClasses; h++)
-            if (HoleM2(h) > 0 && HoleZ[h] < z)
+            if (open[h] + done[h] * left[h] > 0 && height[h] < z)
                 return true;
         return false;
     }
@@ -884,7 +844,7 @@ public sealed class ShipCondition
 
     /// <summary>A director or an eye out of its own for a while, from now for ms (E4's shock): until then, or later if it
     /// already was.</summary>
-    public void Out(long[] downs, int i, long now, long ms)
+    public void Out(Span<long> downs, int i, long now, long ms)
     {
         if (ms <= 0)
             return;
@@ -1161,7 +1121,7 @@ public sealed class ShipCondition
     }
 
     /// <summary>A row of outages ended by now (zeroed), the next of the rest's end; whether any ended.</summary>
-    static bool Clear(long[] downs, long now, ref long next)
+    static bool Clear(Span<long> downs, long now, ref long next)
     {
         bool any = false;
         for (int i = 0; i < downs.Length; i++)
@@ -1215,7 +1175,7 @@ public sealed class ShipCondition
         get
         {
             int n = 0;
-            foreach (ref readonly var f in Fire.AsSpan())
+            foreach (ref readonly var f in Fire)
                 if (f.Burning)
                     n++;
             return n;

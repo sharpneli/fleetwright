@@ -454,8 +454,8 @@ public sealed class Doctrine(GroupSystem groups, IReadOnlyDictionary<string, dou
 
     double AdmiralTemper(GroupSystem.Group? g)
     {
-        for (; g != null; g = g.Parent != 0 ? groups.Get(g.Parent) : null)
-            if (units.TryGetValue(-g.GroupId, out var r) && !double.IsNaN(r[(int)DoctrineField.Temper]))
+        for (; g is { } at; g = at.Parent != 0 ? groups.Get(at.Parent) : null)
+            if (units.TryGetValue(-at.GroupId, out var r) && !double.IsNaN(r[(int)DoctrineField.Temper]))
                 return r[(int)DoctrineField.Temper];
         return 0;
     }
@@ -469,8 +469,8 @@ public sealed class Doctrine(GroupSystem groups, IReadOnlyDictionary<string, dou
 
     double RawOfGroup(GroupSystem.Group? g, byte side, DoctrineField f)
     {
-        for (; g != null; g = g.Parent != 0 ? groups.Get(g.Parent) : null)
-            if (units.TryGetValue(-g.GroupId, out var r) && !double.IsNaN(r[(int)f]))
+        for (; g is { } at; g = at.Parent != 0 ? groups.Get(at.Parent) : null)
+            if (units.TryGetValue(-at.GroupId, out var r) && !double.IsNaN(r[(int)f]))
                 return r[(int)f];
         return sides[side] is { } s && !double.IsNaN(s[(int)f]) ? s[(int)f] : Default(f);
     }
