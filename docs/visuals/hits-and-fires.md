@@ -389,12 +389,30 @@ is the sim's, untouched.
   its trail from the start (a growing fire's was a smoulder's light grey over dark flames) [EST]. The trail starts inside the
   flames, and their own soot is thicker. The sim's contrasts for sighting are numbers of their own.
 - **Ships in smoke** (`smokeclear`, `-smokelook=clear:`): a mask, a soft capsule a ship, thins the field over her hull so a
-  line steaming with the wind astern can be read. 0 (as thick as it is) until the user picks (`img/v2-clear.jpg`: 0, 0.6,
-  0.85).
+  line steaming with the wind astern can be read: 0.6, the user's pick (2026-12-24, B of `img/v2-clear.jpg`: 0, 0.6, 0.85).
 - **Cost:** within the noise (1440p, four battlecruisers in their smoke at 0.35 m/px, the look's knobs on and off: 2.2 ms
   of GPU a frame at the median both ways; the trails' new pattern isn't in that comparison).
 
-**Next:** the user's pick for ships in smoke; burning ships at a Jutland by eye and in frame time, burning charges too.
+**V3, the curl (2026-12-24; `hits-and-fires/img/v3-curl.jpg`).** The user: V2 "looks bit rough, like blocky noise texture",
+and could a "cursed shader which is temporally stable" have curl in it. V2's was value noise, blended between numbers on a
+square lattice, whose squares show. Now flow noise (`Include/flow.glsl`, after Perlin and Neyret 2001):
+
+- **The noise:** simplex, its gradients turning in place, half one way and half the other, so eddies roll over instead of
+  sliding or boiling; small ones a whole number of times faster (about size to the -2/3).
+- **The curl:** each octave (64 m down to 4 in the field; round the puff's size in the puffs) is carried by the curl of those
+  above it, and the smoke itself is read from where the whole curl brought it, so edges roll into wisps. A curl has no
+  divergence, so it stirs and neither makes nor loses smoke.
+- **Stable:** closed form in the place (the air's frame) and the sea's clock, nothing kept between frames. Measured at 1x,
+  dense smoke at 0.35 m/px: a second apart, correlation 0.98 once shifted 10.8 m (a wind of 10.3 m/s), four seconds 0.82.
+- **The relief** gives an eddy height by its size (all alike, the light cut into two tones, like camouflage) and rounds off.
+  The field's grain (`smokefield.frag`) is gradient noise too, on the table as well.
+- **`-smokelook=curl:`** 0.035; 0.12 is marbled ink.
+- **Cost** (1440p, four battlecruisers in their smoke, two runs each): 2.2 and 2.7 ms of GPU a frame at the median, 2.2 and
+  2.0 with the look off: perhaps a third of a millisecond, near the noise.
+
+**Next:** burning ships at a Jutland by eye and in frame time, burning charges too. First the spikes: the deck fire close in
+(0.12 m/px, 1440p) has frames of 20-29 ms of GPU, with V2's shader as with V3's and with the fires' lights alone, and the same
+run's p95 anywhere from 3.6 to 10.7 ms; the one run with the fires off had none.
 
 ## Later
 

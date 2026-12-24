@@ -125,7 +125,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
         {
             SunL = new Vector4(sunL, (float)mpp), MoonL = new Vector4(Local(lights.MoonDir), 0),
             Look = new Vector4((float)FlashLook.SmokeCap, (float)FlashLook.SmokeYouthS, (float)FlashLook.SmokeStretch, (float)FlashLook.SmokeBillow),
-            Motion = new Vector4((float)FlashLook.SmokeChurn, (float)FlashLook.SmokeWarp, 0, 0),
+            Motion = new Vector4((float)FlashLook.SmokeChurn, (float)FlashLook.SmokeWarp, 0, (float)Map.Smoke.SmokeFieldLook.Curl),
         };
 
         // the trails' and the older puffs' billows: one pattern for them all, fixed in the air (it goes with the wind), so where they overlap
@@ -137,7 +137,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
         airDrift += blown * Math.Clamp(worldS - airS, 0, 3600);
         seaDrift += blown * Math.Clamp(shots.SeaClock - seaS, 0, 3600);   // the puffs on the sea's clock drift by it
         (airS, seaS) = (worldS, shots.SeaClock);
-        prms.Motion.Z = (float)(shots.SeaClock * 0.12 % 4096);
+        prms.Motion.Z = (float)(shots.SeaClock * Map.Smoke.SmokeFieldRenderer.EddyTurn % (2 * Math.PI));
 
         for (int i = 0; i < Book.Count; i++)
         {

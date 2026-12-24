@@ -9,7 +9,7 @@
 //  - mode 1, its shadow on the sea and the decks: black at the shadows' opacity times its (smooth) alpha.
 #define LIGHTS_BINDING 0
 #include "Include/shiplight.glsl"
-#include "Include/splash.glsl"
+#include "Include/flow.glsl"
 
 struct Puff
 {
@@ -23,7 +23,7 @@ layout(set = 3, binding = 1) uniform Params
     vec4 sunL;    // xyz: toward the sun, east, north, up; w: metres per pixel
     vec4 moonL;   // xyz: toward the moon
     vec4 smokeLook;   // x: the opacity cap; y: the youth's time, s; z: the stretch along the bore; w: the young billows
-    vec4 smokeMotion; // x: the churn; y: the warp; z: the shared billows' clock
+    vec4 smokeMotion; // x: the churn; y: the warp; z: the eddies' clock, radians; w: the curl's push
 };
 
 layout(location = 0) in vec2 fragLoc;
@@ -77,17 +77,18 @@ float tauAt(Puff p, vec2 d)
     float together = 0.0;
     if (p.air.z > 0.0)
     {
-        float j = log2(max(p.shape.x, 1.0) * 0.8), j0 = floor(j), f = j - j0, big = exp2(j0 + 1.0), n = 0.0;
-        vec2 at = p.air.xy + d;
+        float j = log2(max(p.shape.x, 1.0) * 2.2), j0 = floor(j), f = j - j0, big = exp2(j0 + 1.0);
+        vec2 n = vec2(0.0);
+        vec2 push = vec2(0.0);
         vec3 w = vec3(f, 1.0, 1.0 - f);
         for (int i = 0; i < 3; i++)
         {
-            float cell = big * exp2(-float(i)), oct = j0 - float(i), seen = w[i] * smoothstep(2.0, 6.0, cell / sunL.w);
+            float cell = big * exp2(-float(i)), oct = j0 + 1.0 - float(i), seen = w[i] * smoothstep(2.0, 6.0, cell / sunL.w);
             if (seen > 0.0)
-                n += seen * (2.0 * splashNoise(vec3(mat2(cos(oct), sin(oct), -sin(oct), cos(oct)) * at / cell + 19.7 * oct, smokeMotion.z * 6.0 / sqrt(cell))) - 1.0);
+                flowOctave(p.air.xy + d, oct, smokeMotion.z, 0.55 * seen * exp2(0.6 * (oct - j)), 1.6 * smokeMotion.w, push, n);
         }
-        float s0 = smoothTau(p, d, 1.0);
-        together = s0 * max(1.0 + mix(1.0, 0.6, smoothstep(0.2, 1.5, s0)) * n, 0.25);
+        float s0 = smoothTau(p, d + push, 1.0);   // read from where the curl brought it: its edges roll
+        together = s0 * max(1.0 + mix(1.0, 0.6, smoothstep(0.2, 1.5, s0)) * n.x, 0.25);
         if (p.air.z >= 1.0)
             return together;
     }
@@ -95,16 +96,20 @@ float tauAt(Puff p, vec2 d)
     float cell = mix(s / 1.3, 0.9 * pow(s, 0.8), y);
     float churn = p.centre.w * 17.0 + smokeMotion.x * log(1.0 + age / 0.4);
     vec2 q2 = d / cell + p.centre.w * 61.0;
-    vec2 warp = vec2(splashNoise(vec3(q2 * 0.5, churn * 0.7 + 3.0)), splashNoise(vec3(q2 * 0.5 + 19.0, churn * 0.7 + 11.0))) - 0.5;
-    q2 += smokeMotion.y * (0.3 + 0.7 * y) * warp;
-    vec3 q = vec3(q2, churn);
-    // two lookups turned 37 degrees against each other: value noise's grid hidden (alone, at a young puff's contrast,
-    // its cells showed as blocks); their spread restored
-    const mat2 Turn = mat2(0.7986, 0.6018, -0.6018, 0.7986);
-    float fine = smoothstep(6.0, 16.0, cell / sunL.w);
-    float n = 0.5 + 1.35 * (0.5 * (splashNoise(q) + splashNoise(vec3(Turn * q.xy * 1.13 + 7.0, q.z))) - 0.5);
-    if (fine > 0.0)
-        n = mix(n, 0.6 * n + 0.4 * splashNoise(vec3(Turn * q.xy * 2.7 + 5.0, q.z)), fine);
+    // three octaves of flow noise in the puff's own frame, their gradients turned by the churn, each carried by the curl of
+    // those above it; the finest only where its cells are big enough on the screen
+    float fine = smoothstep(6.0, 16.0, cell / sunL.w), n = 0.0, w = 0.6, c = 2.4;
+    vec2 push = vec2(0.0);
+    for (int i = 0; i < 3; i++)
+    {
+        vec3 f = flowNoise((q2 + push) / c + float(i) * 13.7, churn * (1.0 + float(i)));
+        push += smokeMotion.y * 0.12 * w * c * vec2(f.z, -f.y);
+        n += w * f.x * (i == 2 ? fine : 1.0);
+        w *= 0.5;
+        c *= 0.45;
+    }
+    n = 0.5 + 0.6 * n;
+    d += 0.5 * (1.0 - y) * push * cell;
     // the billows' contrast, raised while young (it tears into lobes), mostly at the edge (lobes out of a cloud, only a
     // mottling inside), their mean kept where it can be; never quite empty (small round holes through a white puff
     // read as dark dirt from above)

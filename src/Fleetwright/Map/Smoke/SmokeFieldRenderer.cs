@@ -113,8 +113,10 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     }
 
     /// <summary>The height the field's shadow is thrown from, m: about a funnel's plume's or a fire's as it settles [EST: one
-    /// height for the whole column]; and the billows' turning over, cells a second of the sea's clock [EST].</summary>
-    const double ShadowHeightM = 45, BillowHz = 0.05;
+    /// height for the whole column]; and the largest eddies' turning over, radians a second of the sea's clock
+    /// (the small ones a whole number of times faster: flow.glsl) [EST].</summary>
+    const double ShadowHeightM = 45;
+    public const double EddyTurn = 0.05;
 
     /// <summary>The height the point lights light the field's smoke at, m (smokeresolve.frag: one height for the
     /// column under a pixel) [EST: about a searchlight's, low in a funnel's or a screen's smoke].</summary>
@@ -213,7 +215,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         Vector3 Local(Vec3d d) => new((float)Vec3d.Dot(d, east), (float)Vec3d.Dot(d, north), (float)Vec3d.Dot(d, up));
         prms = new Params
         {
-            SunL = new Vector4(Local(lights.SunDir), 0), MoonL = new Vector4(Local(lights.MoonDir), 0),
+            SunL = new Vector4(Local(lights.SunDir), (float)(SmokeFieldLook.Curl * world)), MoonL = new Vector4(Local(lights.MoonDir), 0),
             PixView = new Vector4((float)(2 * v.TanHalfX / v.Width), (float)(2 * v.TanHalfY / v.Height), (float)v.TanHalfX, (float)v.TanHalfY),
             PixAt = new Vector4((float)v.Altitude, (float)Effects.K, (float)LitHeightM, (float)v.MetresPerPixel),
             World = new Vector4((float)(SmokeFieldLook.Relief * world), (float)(SmokeFieldLook.Shadow * world), (float)(SmokeFieldLook.Clear * world), (float)ShadowHeightM),
@@ -222,7 +224,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         var (we, wn) = (frame.ToWorld(ge), frame.ToWorld(gn));
         var mid = v.Forward * v.Altitude - anchor;
         prms.Air = new Vector4((float)Wrap(Vec3d.Dot(copy.Anchor, ge) + Vec3d.Dot(mid, we)), (float)Wrap(Vec3d.Dot(copy.Anchor, gn) + Vec3d.Dot(mid, wn)),
-            (float)(clock * BillowHz % 4096), (float)(SmokeFieldLook.Billow * world));
+            (float)(clock * EddyTurn % (2 * Math.PI)), (float)(SmokeFieldLook.Billow * world));
         prms.AirJ = new Vector4((float)Vec3d.Dot(east, we), (float)Vec3d.Dot(east, wn), (float)Vec3d.Dot(north, we), (float)Vec3d.Dot(north, wn));
         Hulls(v, s, drawMs, world, classOf);
     }

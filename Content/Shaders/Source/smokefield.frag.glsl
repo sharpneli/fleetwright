@@ -15,21 +15,26 @@ layout(location = 3) flat in vec4 fragGrainInfo;   // xyz: its three octaves' we
 
 layout(location = 0) out vec4 outTau;
 
-float grainHash(ivec2 c)
+// a lattice point's gradient (one of 8 ways) against x
+float grainCorner(ivec2 c, vec2 x)
 {
     uint h = uint(c.x) * 0x27d4eb2du ^ uint(c.y) * 0x165667b1u;
     h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12;
-    return float(h) * (2.0 / 4294967295.0) - 1.0;
+    vec2 g = (h & 1u) != 0u ? vec2(0.92388, 0.38268) : vec2(0.38268, 0.92388);
+    g *= vec2((h & 2u) != 0u ? 1.0 : -1.0, (h & 4u) != 0u ? 1.0 : -1.0);
+    return dot(g, x);
 }
 
-// value noise in [-1, 1] on a lattice of cells this wide, wrapped to the grain's period (a power of two of cells: a mask)
+// gradient noise in about [-1, 1] on a lattice of cells this wide, wrapped to the grain's period (a power of two of
+// cells: a mask); value noise, blended between numbers on the lattice, showed its squares
 float grainNoise(vec2 x, float cell)
 {
     vec2 q = x / cell, i = floor(q), f = q - i;
-    f = f * f * (3.0 - 2.0 * f);
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
     int mask = int(GRAIN_PERIOD / cell + 0.5) - 1;
     ivec2 c0 = ivec2(i) & mask, c1 = (c0 + 1) & mask;
-    return mix(mix(grainHash(c0), grainHash(ivec2(c1.x, c0.y)), f.x), mix(grainHash(ivec2(c0.x, c1.y)), grainHash(c1), f.x), f.y);
+    return 1.5 * mix(mix(grainCorner(c0, f), grainCorner(ivec2(c1.x, c0.y), f - vec2(1, 0)), u.x),
+                     mix(grainCorner(ivec2(c0.x, c1.y), f - vec2(0, 1)), grainCorner(c1, f - 1.0), u.x), u.y);
 }
 
 void main()

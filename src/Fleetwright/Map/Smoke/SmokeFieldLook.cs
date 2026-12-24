@@ -17,11 +17,15 @@ public static class SmokeFieldLook
 
     /// <summary>The world view's look (docs/visuals/hits-and-fires.md V2): the billows' gain, finer than the puffs; the
     /// relief's, its thickness lit from the sun's side; its shadow's strength on the sea and the decks.</summary>
-    public static double Billow = 0.9, Relief = 0.8, Shadow = 0.3;
+    public static double Billow = 0.6, Relief = 0.8, Shadow = 0.3;
+
+    /// <summary>How far the eddies' curl pushes the smoke as drawn (V3, flow.glsl): in an eddy's size, a unit of the noise's
+    /// slope (0: none; at 0.12 it was marbled ink).</summary>
+    public static double Curl = 0.035;
 
     /// <summary>The share of the smoke left out over a ship drawn as herself, so she reads through it (0: as thick as it
-    /// is), and how far off her hull that fades out, m. The drawing's alone: what blocks sight is the sim's.</summary>
-    public static double Clear, ClearEdgeM = 14;
+    /// is; 0.6 the user's pick, 2026-12-24), and how far off her hull that fades out, m. The drawing's alone: what blocks sight is the sim's.</summary>
+    public static double Clear = 0.6, ClearEdgeM = 14;
 
     /// <summary>Which passes run: 1 the accumulation, 2 the resolve.</summary>
     public static int Parts = 3;
@@ -42,6 +46,7 @@ public static class SmokeFieldLook
             case "edge": EdgeTau = Math.Clamp(v, 1e-4, 0.5); break;
             case "grain": Grain = Math.Clamp(v, 0, 2); break;
             case "billow": Billow = Math.Clamp(v, 0, 2); break;
+            case "curl": Curl = Math.Clamp(v, 0, 1); break;
             case "relief": Relief = Math.Clamp(v, 0, 3); break;
             case "shadow": Shadow = Math.Clamp(v, 0, 1); break;
             case "clear": Clear = Math.Clamp(v, 0, 1); break;
@@ -53,5 +58,5 @@ public static class SmokeFieldLook
         return true;
     }
 
-    public const string Knobs = "on, gain, lift, edge, grain, billow, relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels";
+    public const string Knobs = "on, gain, lift, edge, grain, billow, curl, relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels";
 }
