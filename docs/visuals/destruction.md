@@ -127,7 +127,10 @@ she had settled. The squadrons' hash is unchanged (`A_ship_broken_going_down_by_
 2. **Thrown parts in the sim, as a record**: a part standing over a weather deck the gas tore goes when the gas's
    pressure under its footprint beats its weight (the gunhouses' rule, `LiftKPa`, research 10 §2.2, with the part's
    weight from its plating), flagged with the moment and the speed it leaves at. It's already Destroyed; nothing else
-   reads the flag.
+   reads the flag. **By force since 2026-12-24:** the rule read as pressure against weight a square metre, as if the gas pressed on
+   the part's whole foot, so a 15" burst that tore a small hole lifted a superstructure 100 m long. Now the force is the pressure
+   on what was torn open under the part, against its whole weight. A battleship's upper works out against spaces below, after 30
+   medium HE: 1.38 from 1.53 (the test's limit 1.3 from 1.5, the user); speed 87% from 86%, main mounts and losses as before.
 3. **The fireball drifts off** (built). The user: "The reason jets stay with the ship is because the hole the jet comes
    from is with the ship, so the delayed visual means a solid block of steel is passing gas. So think of how the physics
    works in this." So a jet is fed from her hole and stays rooted in it, but the gas in it is the air's once out: it

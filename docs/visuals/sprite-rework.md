@@ -15,9 +15,6 @@ their method: they are placed by hand, have the sun baked in and know nothing of
 
 R1-R6e and R7's damage over the new decks are done (2026-12-24). Nothing is half done.
 
-- **Waiting for the user:** the lift fix on the local branch `lift-by-force` (docs/battle/bugs.md, "A shell's gas throws a whole
-  superstructure"). Until it's in, a superstructure can char from end to end after a few shells
-  (`img/r7-damage-lift-fixed.jpg`: Bismarck with it in).
 - Next: R7's awnings, recognition stripes and hull numbers in the new style, and R8, tuning at a Jutland.
 - Waiting until they enter the game (user): carriers' edges and flight decks, PT boats (R6f).
 
@@ -379,7 +376,9 @@ over the new decks.
   burns only on what stands over its foot, in patches when damaged and whole when destroyed, with rust where the paint is gone; a
   shell's mark throws its soot in rays; a hole has a torn edge with bare steel at its lip, dark below, the sun reaching in, and in a
   wide one beams every 1.2 m, some gone. Tears are measured in metres off their edge, so a wide one isn't ragged in lobes. The
-  noise is smooth and each octave goes when the pixels are wider than it. The GPU time wasn't measured.
+  noise is smooth and each octave goes when the pixels are wider than it. The GPU time wasn't measured, and
+  ends off and ships broken in two weren't captured. Found on the way: a shell's gas threw whole superstructures off
+  (docs/visuals/destruction.md decision 2), fixed the same day.
 
 **R8. Tuned by eye** at a Jutland and in the ship viewer; memory, bake time and frame time against today's.
 

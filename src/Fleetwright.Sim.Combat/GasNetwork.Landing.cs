@@ -128,34 +128,46 @@ public sealed partial class GasNetwork
     }
 
     /// <summary>The parts standing on a weather deck her gas tore open (docs/visuals/destruction.md decision 2; the user 2026-11-08:
-    /// "If the gas lifts the funnel off naturally it should get wrecked"): one goes when the most its cell felt beats its weight over
-    /// its footprint (the gunhouses' rule, <see cref="ShipClass.LiftKPa"/>), wrecked and flagged thrown with its speed
-    /// (<see cref="Throw"/>). An enclosed gunhouse goes by its own way up (<see cref="WaysUpLanded"/>).</summary>
+    /// "If the gas lifts the funnel off naturally it should get wrecked"): one goes when the gas's force beats its weight, wrecked
+    /// and flagged thrown with its speed (<see cref="Throw"/>). The force is each cell's highest pressure on what it can press: the
+    /// deck torn open under the part, no more than the part covers of the cell; a deck still whole holds the gas off the rest of its
+    /// foot. An enclosed gunhouse goes by its own way up (<see cref="WaysUpLanded"/>).</summary>
     void ThrownLanded(long now, ref EffectsResult fx)
     {
+        bool open = false;
+        for (int a = 0; a < n && !open; a++)
+            open = OpenAbove(region[a]);
+        if (!open)
+            return;
         var comps = c.Components;
-        for (int a = 0; a < n; a++)
+        for (int j = 0; j < comps.Length; j++)
         {
-            int i = region[a];
-            if (i == partNode || i >= c.Cells.Length || !(k.FaceTornM2[i * Faces + 2] > 0) || !(felt[i] > 0))
+            if (k.ThrownMs[j] != 0 || !Throwable(j))
                 continue;
-            var box = c.Cells[i].Box;
-            for (int j = 0; j < comps.Length; j++)
+            var b = comps[j].Bounds;
+            double lift = 0;   // kN
+            for (int a = 0; a < n; a++)
             {
-                if (k.ThrownMs[j] != 0 || !Throwable(j))
+                int i = region[a];
+                if (!OpenAbove(i))
                     continue;
-                var b = comps[j].Bounds;
+                var box = c.Cells[i].Box;
                 // standing on this deck (its foot within half a deck of the cell's top) over this cell
-                if (Math.Abs(b.Base - box.Top) > 1.5 || b.X1 <= box.X0 || b.X0 >= box.X1 || b.Y1 <= box.Y0 || b.Y0 >= box.Y1)
+                double over = Math.Min(b.X1, box.X1) - Math.Max(b.X0, box.X0), across = Math.Min(b.Y1, box.Y1) - Math.Max(b.Y0, box.Y0);
+                if (Math.Abs(b.Base - box.Top) > 1.5 || over <= 0 || across <= 0)
                     continue;
-                double weight = WeightKPa(j);
-                if (felt[i] * 1e3 < weight)
-                    continue;
-                Wreck(j, ref fx);
-                Throw(j, felt[i], weight * 1e-3, now);
+                lift += felt[i] * 1e3 * Math.Min(k.FaceTornM2[i * Faces + 2], over * across);
             }
+            double weight = WeightKN(j);
+            if (lift < weight)
+                continue;
+            Wreck(j, ref fx);
+            Throw(j, lift, weight, now);
         }
     }
+
+    /// <summary>A cell her gas reached, its deck over it torn open.</summary>
+    bool OpenAbove(int i) => i != partNode && i < c.Cells.Length && k.FaceTornM2[i * Faces + 2] > 0 && felt[i] > 0;
 
     /// <summary>A part that can be thrown off the deck: what stands on it, but an enclosed gunhouse (its own rule) and its barbette.</summary>
     bool Throwable(int j)
@@ -167,27 +179,27 @@ public sealed partial class GasNetwork
             or ComponentKind.Top or ComponentKind.Sponson or ComponentKind.Aa or ComponentKind.Torpedo or ComponentKind.TorpedoTube;
     }
 
-    /// <summary>A part's weight over its footprint, kPa: its box's surface at its plate (or armour), steel, times what's in and
+    /// <summary>A part's weight, kN: its box's surface at its plate (or armour), steel, times what's in and
     /// on it (<see cref="SimSettings.ThrownWeightK"/>).</summary>
-    double WeightKPa(int j)
+    double WeightKN(int j)
     {
         ref readonly var p = ref c.Components[j];
         var b = p.Bounds;
         double w = Math.Max(b.X1 - b.X0, 0.3), l = Math.Max(b.Y1 - b.Y0, 0.3), h = Math.Max(b.Top - b.Base, 0.3);
         double mm = Math.Max(Math.Max(p.PlateMm, p.ArmourMm), 6);
         double tonnes = 7.85 * mm / 1000 * (2 * w * l + 2 * h * (w + l)) * s.ThrownWeightK;
-        return tonnes * 9.81 / (w * l);
+        return tonnes * 9.81;
     }
 
-    /// <summary>A part thrown at a moment: the gas at <paramref name="mpa"/> under it against its weight of
-    /// <paramref name="weightMPa"/> over its footprint drives it up through its own height, at most
+    /// <summary>A part thrown at a moment: the gas's <paramref name="lift"/> under it against its
+    /// <paramref name="weight"/> (in one unit) drives it up through its own height, at most
     /// <see cref="SimSettings.ThrownMostMs"/>.</summary>
-    void Throw(int j, double mpa, double weightMPa, long now)
+    void Throw(int j, double lift, double weight, long now)
     {
         if (k.ThrownMs[j] != 0)
             return;
         var b = c.Components[j].Bounds;
-        double excess = Math.Max(mpa / Math.Max(weightMPa, 1e-6) - 1, 0) * 9.81;   // its rise's acceleration, m/s²
+        double excess = Math.Max(lift / Math.Max(weight, 1e-6) - 1, 0) * 9.81;   // its rise's acceleration, m/s²
         double v = Math.Min(Math.Sqrt(2 * excess * Math.Max(b.Top - b.Base, 1)), s.ThrownMostMs);
         k.Thrown(j, now, v);
     }
