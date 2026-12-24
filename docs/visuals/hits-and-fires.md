@@ -375,8 +375,26 @@ white by day (a real one is far dimmer than a sunlit deck), `soot` 1.2 lengths o
 is a sooty flame's, `hue` 1,850 K: at 1,250 K, which still sets its strength, it lit the ship a flat deep red. GPU time of one
 fire at 0.1 m/px: within the noise (3.0 ms a frame at the median with and without).
 
-**Next:** the field's plume starts light grey, a growing fire's, over dark flames; funnel smoke lying over a line that
-steams with the wind behind her hides it at middle zooms (seen at the Jutland, 16:15); burning ships at a Jutland by eye.
+**V2, the smoke (2026-12-24, for the user's look; `hits-and-fires/img/v2-smoke.jpg`).** The drawing alone: what blocks sight
+is the sim's, untouched.
+
+- **The field, in the world view** (`smokeresolve.frag`): it was a smooth blur, one flat light over it. Now billows finer
+  than the puffs (cells of 44, 18 and 8 m, each fading out before it's a few pixels wide), fixed in the air's frame and
+  slowly turning over, their mean kept, more at the edges; its thickness as relief, lit from the sun's side; its shadow on
+  the sea and the decks, thrown from one height (45 m) [EST]. All fade out with the world view: the table's as it was.
+- **The puffs** (`gunsmoke.frag`: the fires' and funnels' trails, and guns' and hits' smoke from 3 to 12 s old): one
+  pattern for them all, fixed in the air. Each puff's own averaged to a smooth cone where they overlapped, and left an old
+  puff alone a smooth disc.
+- **The colours:** coal's a dark grey (a tan before, the decks' own colour), a fire's near black in the field, and dark in
+  its trail from the start (a growing fire's was a smoulder's light grey over dark flames) [EST]. The trail starts inside the
+  flames, and their own soot is thicker. The sim's contrasts for sighting are numbers of their own.
+- **Ships in smoke** (`smokeclear`, `-smokelook=clear:`): a mask, a soft capsule a ship, thins the field over her hull so a
+  line steaming with the wind astern can be read. 0 (as thick as it is) until the user picks (`img/v2-clear.jpg`: 0, 0.6,
+  0.85).
+- **Cost:** within the noise (1440p, four battlecruisers in their smoke at 0.35 m/px, the look's knobs on and off: 2.2 ms
+  of GPU a frame at the median both ways; the trails' new pattern isn't in that comparison).
+
+**Next:** the user's pick for ships in smoke; burning ships at a Jutland by eye and in frame time, burning charges too.
 
 ## Later
 

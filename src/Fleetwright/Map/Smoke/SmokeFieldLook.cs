@@ -15,6 +15,14 @@ public static class SmokeFieldLook
     /// <summary>The grain's gain (docs/battle/smoke.md Z5d): the noise's spread about 1 on each puff's τ (0: plain).</summary>
     public static double Grain = 0.6;
 
+    /// <summary>The world view's look (docs/visuals/hits-and-fires.md V2): the billows' gain, finer than the puffs; the
+    /// relief's, its thickness lit from the sun's side; its shadow's strength on the sea and the decks.</summary>
+    public static double Billow = 0.9, Relief = 0.8, Shadow = 0.3;
+
+    /// <summary>The share of the smoke left out over a ship drawn as herself, so she reads through it (0: as thick as it
+    /// is), and how far off her hull that fades out, m. The drawing's alone: what blocks sight is the sim's.</summary>
+    public static double Clear, ClearEdgeM = 14;
+
     /// <summary>Which passes run: 1 the accumulation, 2 the resolve.</summary>
     public static int Parts = 3;
 
@@ -33,6 +41,11 @@ public static class SmokeFieldLook
             case "lift": Lift = v != 0; break;
             case "edge": EdgeTau = Math.Clamp(v, 1e-4, 0.5); break;
             case "grain": Grain = Math.Clamp(v, 0, 2); break;
+            case "billow": Billow = Math.Clamp(v, 0, 2); break;
+            case "relief": Relief = Math.Clamp(v, 0, 3); break;
+            case "shadow": Shadow = Math.Clamp(v, 0, 1); break;
+            case "clear": Clear = Math.Clamp(v, 0, 1); break;
+            case "clearedge": ClearEdgeM = Math.Max(v, 1); break;
             case "parts": Parts = (int)v; break;
             case "levels": Levels = Math.Clamp((int)v, 1, 10); break;
             default: return false;
@@ -40,5 +53,5 @@ public static class SmokeFieldLook
         return true;
     }
 
-    public const string Knobs = "on, gain, lift, edge, grain, parts (1 accumulate, 2 resolve), levels";
+    public const string Knobs = "on, gain, lift, edge, grain, billow, relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels";
 }

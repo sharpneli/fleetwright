@@ -13,7 +13,7 @@
 
 struct Puff
 {
-    vec4 centre, shape, light, tint, shadow, stem;
+    vec4 centre, shape, light, tint, shadow, stem, air;
 };
 
 layout(std430, set = 2, binding = 0) readonly buffer Puffs { Puff puffs[]; };
@@ -23,7 +23,7 @@ layout(set = 3, binding = 1) uniform Params
     vec4 sunL;    // xyz: toward the sun, east, north, up; w: metres per pixel
     vec4 moonL;   // xyz: toward the moon
     vec4 smokeLook;   // x: the opacity cap; y: the youth's time, s; z: the stretch along the bore; w: the young billows
-    vec4 smokeMotion; // x: the churn; y: the warp
+    vec4 smokeMotion; // x: the churn; y: the warp; z: the shared billows' clock
 };
 
 layout(location = 0) in vec2 fragLoc;
@@ -71,6 +71,26 @@ float smoothTau(Puff p, vec2 d, float blur)
 // them, and old smoke's are the size of the puff. The finer octave only where its cells are big enough on the screen.
 float tauAt(Puff p, vec2 d)
 {
+    // a trail's puff (a fire's, a funnel's), and any other once it's older: one pattern for all of them, fixed in the air,
+    // its cells about the puff's size (three octaves, the outer two trading places as it grows): each its own, overlapping
+    // puffs averaged to a smooth cone, and an old puff alone was a smooth disc
+    float together = 0.0;
+    if (p.air.z > 0.0)
+    {
+        float j = log2(max(p.shape.x, 1.0) * 0.8), j0 = floor(j), f = j - j0, big = exp2(j0 + 1.0), n = 0.0;
+        vec2 at = p.air.xy + d;
+        vec3 w = vec3(f, 1.0, 1.0 - f);
+        for (int i = 0; i < 3; i++)
+        {
+            float cell = big * exp2(-float(i)), oct = j0 - float(i), seen = w[i] * smoothstep(2.0, 6.0, cell / sunL.w);
+            if (seen > 0.0)
+                n += seen * (2.0 * splashNoise(vec3(mat2(cos(oct), sin(oct), -sin(oct), cos(oct)) * at / cell + 19.7 * oct, smokeMotion.z * 6.0 / sqrt(cell))) - 1.0);
+        }
+        float s0 = smoothTau(p, d, 1.0);
+        together = s0 * max(1.0 + mix(1.0, 0.6, smoothstep(0.2, 1.5, s0)) * n, 0.25);
+        if (p.air.z >= 1.0)
+            return together;
+    }
     float s = p.shape.x, y = youth(p), age = p.light.y;
     float cell = mix(s / 1.3, 0.9 * pow(s, 0.8), y);
     float churn = p.centre.w * 17.0 + smokeMotion.x * log(1.0 + age / 0.4);
@@ -89,7 +109,7 @@ float tauAt(Puff p, vec2 d)
     // mottling inside), their mean kept where it can be; never quite empty (small round holes through a white puff
     // read as dark dirt from above)
     float k = (1.1 + smokeLook.w * y) * mix(0.35, 1.0, smoothstep(0.3, 1.6, length(d) / s));
-    return smoothTau(p, d, 1.0) * max(1.0 + k * (n - 0.5), 0.3);
+    return mix(smoothTau(p, d, 1.0) * max(1.0 + k * (n - 0.5), 0.3), together, p.air.z);
 }
 
 // how much of the smoke round d lies toward the light (h toward it) rather than away: 0 on the near side, up to 1 on

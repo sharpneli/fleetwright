@@ -730,7 +730,8 @@ accumulation and collapse passes before the main pass and a resolve in it. Logge
   depth-weighted mean, lit as the gun smoke is (the sky's and the sea's ambient, the sun and the moon on a dome seen from
   above), premultiplied.
 - **Two looks on one τ:** on the table it lies flat; in the world view each puff is lifted its height up the screen (the
-  effects camera's tan 45°, by the world view's share). Plain: no noise, no lit edge, no shadows yet.
+  effects camera's tan 45°, by the world view's share). Plain: no noise, no lit edge, no shadows (the world view has them since
+  2026-12-24: `docs/visuals/hits-and-fires.md` V2).
 - **The drawing rule** (decision 3): a flag a trail at the copy: the player's and allied or peaceful sides' smoke always,
   an enemy's once her maker is held as a contact, everyone's in the dev's truth. The open item stands: smoke laid
   before she was seen shows once she is, and goes when she's forgotten.

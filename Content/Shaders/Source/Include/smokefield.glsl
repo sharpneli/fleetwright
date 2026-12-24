@@ -67,11 +67,11 @@ void fieldState(FieldPuff p, float age, float sigmaV, float lagrangianH, out flo
     area = p.misc.x > 0.0 ? p.rise.w * exp(-age / p.misc.x) : p.rise.w;
 }
 
-// the tints, linear (SmokeTint: coal's grey-brown, oil's light grey, powder's white, a fire's soot, a chemical screen's
+// the tints, linear (SmokeTint: coal's dark grey, oil's light grey, powder's white, a fire's soot, a chemical screen's
 // white) [EST: the map's placeholders]
 vec3 fieldTint(float tint)
 {
     int t = clamp(int(tint + 0.5), 0, 4);
-    return t == 0 ? vec3(0.27, 0.25, 0.23) : t == 1 ? vec3(0.58, 0.58, 0.58) : t == 2 ? vec3(0.90, 0.89, 0.86)
-         : t == 3 ? vec3(0.13, 0.115, 0.10) : vec3(0.92, 0.92, 0.92);
+    return t == 0 ? vec3(0.135, 0.13, 0.125) : t == 1 ? vec3(0.58, 0.58, 0.58) : t == 2 ? vec3(0.90, 0.89, 0.86)
+         : t == 3 ? vec3(0.075, 0.068, 0.062) : vec3(0.92, 0.92, 0.92);
 }

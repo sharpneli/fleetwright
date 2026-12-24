@@ -113,12 +113,12 @@ public static class FireEffects
         static Vec3d up(Vec3d x) => x.Normalized();
     }
 
-    /// <summary>A fire's smoke (I5), a trail of puffs on the gun smoke's book (<see cref="SmokeTrails"/>), from its flames'
-    /// tips:
+    /// <summary>A fire's smoke (I5), a trail of puffs on the gun smoke's book (<see cref="SmokeTrails"/>), from inside
+    /// its flames:
     /// <list type="bullet">
     /// <item>its smoke, rise and flames from the field's source (<see cref="SmokeSources.Fire"/>, docs/battle/smoke.md Z4:
-    /// one implementation), times <see cref="FireLook.SmokeGain"/>: a growing fire's soot in a light grey, a developed
-    /// one's in a grey-brown going black, burning charges a yellow-brown [EST, gaps 1 and 3];</item>
+    /// one implementation), times <see cref="FireLook.SmokeGain"/>: a growing fire's soot in a dark grey, a developed
+    /// one's near black, burning charges a yellow-brown [EST, gaps 1 and 3];</item>
     /// <item>steam while water is on it: the water it boils (the hoses' flow times its boil share) as water fog, white,
     /// evaporating over <see cref="FireLook.SteamS"/> [EST]: the drawing's alone (gone in seconds, the field leaves it
     /// out).</item>
@@ -138,7 +138,7 @@ public static class FireEffects
         var tint = Vector3.Lerp(GrowSmoke, DevelopedSmoke, (float)dev);
         if (qc > 0)
             tint = Vector3.Lerp(tint, ChargeSmoke, (float)(qc / (q + qc)));
-        double z = at.Z - wl + plume.FlameM * FireLook.Height;
+        double z = at.Z - wl + 0.5 * plume.FlameM * FireLook.Height;   // out of the flames, not from over them
         var sea = p + f * at.X + stbd * at.Y;
         long key = (long)entity << 20 | (uint)v.ShowSpace[j];
         int owner = (int)((uint)(entity * 64 + v.ShowSpace[j] % 64) & 0xffffff) | 1 << 29;
@@ -146,9 +146,9 @@ public static class FireEffects
             plume.RiseM, plume.RiseS, (float)U((uint)key, 99), FireLook.Spare);
     }
 
-    /// <summary>A fire's smoke's tints, linear [EST, gap 1]: growing a light grey, developed a grey-brown near black,
+    /// <summary>A fire's smoke's tints, linear [EST, gap 1]: growing a dark grey (it flames, so it soots: the light grey of a smoulder sat pale on dark flames), developed near black as the field's,
     /// burning charges a yellow-brown.</summary>
-    static readonly Vector3 GrowSmoke = new(0.5f, 0.49f, 0.47f), DevelopedSmoke = new(0.13f, 0.115f, 0.1f), ChargeSmoke = new(0.45f, 0.37f, 0.22f);
+    static readonly Vector3 GrowSmoke = new(0.14f, 0.13f, 0.12f), DevelopedSmoke = new(0.075f, 0.068f, 0.062f), ChargeSmoke = new(0.45f, 0.37f, 0.22f);
 
     /// <summary>A number in [0, 1) from a fire's seed, one per <paramref name="k"/>.</summary>
     static double U(uint seed, uint k)

@@ -13,6 +13,7 @@ struct Puff
     vec4 tint;     // rgb: tint near the muzzle, linear; w: the bore's way east
     vec4 shadow;   // xy: the shadow's offset, m; z: its opacity; w: the bore's way north
     vec4 stem;     // xy: back to the muzzle from the drawn centre, m; z: the stem's strength
+    vec4 air;      // the shared billows' plane (the fragment shader's)
 };
 
 layout(std430, set = 0, binding = 0) readonly buffer Puffs { Puff puffs[]; };

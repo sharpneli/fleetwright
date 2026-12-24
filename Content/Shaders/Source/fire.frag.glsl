@@ -84,7 +84,7 @@ void main()
         float f = clamp(4.5 * (n - (0.42 + 0.30 * h) + 0.22 * in01 + 0.55 * (seat - 0.5)), 0.0, 1.0) * (1.0 - smoothstep(0.95, 1.25, h));
         float s = clamp(2.5 * (n - 0.40 + 0.35 * in01), 0.0, 1.0) * smoothstep(0.2, 0.8, h) * (1.0 - smoothstep(0.55, 1.0, h / top));
         float path = dh * max(len, r);
-        float af = 1.0 - exp(-1.5 * f * path), as = 1.0 - exp(-(0.25 + 0.5 * j.shape.y) * s * path);
+        float af = 1.0 - exp(-1.5 * f * path), as = 1.0 - exp(-(0.45 + 0.5 * j.shape.y) * s * path);
         // the smoke first (it's over the flame at its height), then the flame
         vec3 lit = soot * white + glow * soot * 2.5 * exp(-2.5 * max(h - 0.6, 0.0));
         c += (1.0 - a) * as * lit;

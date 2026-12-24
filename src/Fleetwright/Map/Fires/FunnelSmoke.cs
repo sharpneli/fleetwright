@@ -72,8 +72,8 @@ public static class FunnelSmoke
             }
     }
 
-    /// <summary>Funnel smoke's tints, linear [EST, gap 4]: coal's grey-brown, oil's light grey.</summary>
-    static readonly Vector3 CoalSmoke = new(0.27f, 0.25f, 0.23f), OilSmoke = new(0.58f, 0.58f, 0.58f);
+    /// <summary>Funnel smoke's tints, linear [EST, gap 4]: coal's dark grey (the field's, smokefield.glsl), oil's light grey.</summary>
+    static readonly Vector3 CoalSmoke = new(0.135f, 0.13f, 0.125f), OilSmoke = new(0.58f, 0.58f, 0.58f);
 
     public static bool Set(string kv)
     {
