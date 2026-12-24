@@ -22,6 +22,9 @@ struct FieldPuff
 // the large eddies' modes (Z5c, Fleetwright.Sim.Combat.SmokeEddies)
 #define FIELD_EDDY_MODES 8
 
+// how far the smoke has gone is kept in the half-float target over this, m (it's times the optical depth)
+#define FIELD_GONE 8.0
+
 // a puff's offset by the large eddies, in the air's frame, m: its share of sum A_i d_i cos(k_i . key + phase_i), with
 // k (xyz) and A (w) in eddyK, d (xyz) and the phase at the frame's time (w: k . anchor - omega t + phi, worked in double
 // on the CPU) in eddyD. The GLSL twin of SmokeEddies.At.
@@ -32,6 +35,17 @@ vec3 fieldEddy(FieldPuff p, vec4 eddyK[FIELD_EDDY_MODES], vec4 eddyD[FIELD_EDDY_
         return sum;
     for (int i = 0; i < FIELD_EDDY_MODES; i++)
         sum += eddyD[i].xyz * (eddyK[i].w * cos(dot(eddyK[i].xyz, p.key.xyz) + eddyD[i].w));
+    return sum * p.key.w;
+}
+
+// the same, back seconds before the frame's time (w: the modes' turning, rad/s, four and four)
+vec3 fieldEddyBack(FieldPuff p, vec4 eddyK[FIELD_EDDY_MODES], vec4 eddyD[FIELD_EDDY_MODES], vec4 w[2], float back)
+{
+    vec3 sum = vec3(0.0);
+    if (!(p.key.w > 0.0))
+        return sum;
+    for (int i = 0; i < FIELD_EDDY_MODES; i++)
+        sum += eddyD[i].xyz * (eddyK[i].w * cos(dot(eddyK[i].xyz, p.key.xyz) + eddyD[i].w + w[i / 4][i % 4] * back));
     return sum * p.key.w;
 }
 

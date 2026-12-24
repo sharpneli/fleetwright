@@ -22,6 +22,7 @@ public sealed partial class MapScene
 
     /// <summary>The continuous smoke sources: fires (I5), funnels (I6).</summary>
     readonly Fires.SmokeTrails smokeTrails = new();
+    readonly Smoke.SmokeLayers smokeLayers = new();
 
     /// <summary>Ships going down in the world view (I7).</summary>
     readonly Sinking.SinkingEffects sinking = new();

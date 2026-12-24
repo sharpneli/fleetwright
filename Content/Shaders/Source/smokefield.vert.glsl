@@ -29,11 +29,16 @@ layout(set = 1, binding = 0) uniform View
     vec4 grainE;   // the grain's plane in the air's frame (Z5d): xyz its first axis; w: the gain (0 none)
     vec4 grainN;   // xyz: its second axis
     vec4 grainO;   // xy: the anchor's place on it, m, wrapped to the grain's period
+    vec4 eddyW[2]; // the large eddies' turning, rad/s
+    vec4 flow;     // x, y: when the pattern's two layers last began, s before the frame; z: the first's share
+    vec4 flowO;    // xy, zw: each layer's own place on the plane, m
 };
 
 layout(location = 0) out vec2 fragLoc;
 layout(location = 1) flat out vec4 fragPuff;   // x: the peak column depth; y: 1 / (2 sigma_long^2); z: the tint; w: 1 / (2 sigma_short^2)
-layout(location = 2) out vec2 fragGrain;            // its place on the grain's plane (Z5d)
+layout(location = 2) out vec4 fragGrain;            // its place on the grain's plane (Z5d) in each layer (V4)
+layout(location = 4) out vec4 fragGone;             // how far the smoke here has gone in the air since each layer began, m (east, north)
+layout(location = 5) flat out vec3 fragFrom;        // log2 of its sigma, m, when each began; how long it's mixed (0-1)
 layout(location = 3) flat out vec4 fragGrainInfo;   // the grain's three octaves' weights (its gain in them); the first's cell, m
 
 void main()
@@ -66,6 +71,23 @@ void main()
     vec2 corners[6] = vec2[](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(-1, 1));
     vec2 loc = reach * corners[gl_VertexIndex];   // along its long axis, across it
     vec2 plane = dirL * loc.x + vec2(-dirL.y, dirL.x) * loc.y;
+    // since a layer of the pattern began (or the puff did), its smoke's own way through the air: its drift, the large
+    // eddies, its rise as it's drawn, and its spreading out from its middle. The pattern's read from where it was
+    vec4 gone;
+    vec2 from;
+    for (int k = 0; k < 2; k++)
+    {
+        float back = min(flow[k], age), z0, h0, v0, a0;
+        fieldState(p, age - back, m0.w, m1.w, z0, h0, v0, a0);
+        vec3 da = at - p.at.xyz - fieldEddyBack(p, eddyK, eddyD, eddyW, back);
+        vec3 dw = vec3(dot(m0.xyz, da), dot(m1.xyz, da), dot(m2.xyz, da)) + wind.xyz * (p.misc.w * back);
+        float grown = clamp(sqrt(h0 / max(h2, 1e-3)), 0.35, 1.0);
+        vec2 d = vec2(dot(dw, east.xyz), dot(dw, north.xyz) + fwd.w * (z - z0)) + plane * (1.0 - grown);
+        if (k == 0) gone.xy = d; else gone.zw = d;
+        from[k] = log2(max(sqrt(h2) * grown, 1.0));
+    }
+    fragGone = gone;
+    fragFrom = vec3(from, age / (age + 150.0));
     vec3 r = rel + east.xyz * plane.x + north.xyz * (plane.y + fwd.w * z);
     float d = dot(r, fwd.xyz);
     gl_Position = vec4(dot(r, right.xyz) / right.w, dot(r, up.xyz) / up.w, depth.y * (d - depth.x) / (depth.y - depth.x), d);
@@ -74,7 +96,12 @@ void main()
     // the corner's place on the sea back in the air's frame (unlifted), onto the grain's plane
     vec3 w = east.xyz * plane.x + north.xyz * plane.y;
     vec3 airAt = at + m0.xyz * w.x + m1.xyz * w.y + m2.xyz * w.z;
-    fragGrain = vec2(dot(airAt, grainE.xyz), dot(airAt, grainN.xyz)) + grainO.xy;
+    vec2 onPlane = vec2(dot(airAt, grainE.xyz), dot(airAt, grainN.xyz)) + grainO.xy;
+    vec3 gA = east.xyz * gone.x + north.xyz * gone.y, gB = east.xyz * gone.z + north.xyz * gone.w;
+    gA = m0.xyz * gA.x + m1.xyz * gA.y + m2.xyz * gA.z;
+    gB = m0.xyz * gB.x + m1.xyz * gB.y + m2.xyz * gB.z;
+    fragGrain = vec4(onPlane - vec2(dot(gA, grainE.xyz), dot(gA, grainN.xyz)) + flowO.xy,
+                     onPlane - vec2(dot(gB, grainE.xyz), dot(gB, grainN.xyz)) + flowO.zw);
     // its three octaves round its own short sigma, weighted by their distance from it in octaves (smoothly as it grows)
     float centre = log2(max(sqrt(max(h2, 0.0)), 1.0) / GRAIN_FINEST);
     int j0 = clamp(int(floor(centre)) - 1, 0, GRAIN_OCTAVES - 3);

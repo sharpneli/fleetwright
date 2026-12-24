@@ -24,6 +24,7 @@ public unsafe class GpuPipelineBuilder
     private SDL_GPUTextureFormat _depthFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
     private bool _hasDepthTarget = true;
     private SDL_GPUSampleCount _sampleCount = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1;
+    private int _colorTargets = 1;
     private bool _blendEnabled = false;
     private SDL_GPUBlendFactor _srcColorBlendFactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE;
     private SDL_GPUBlendFactor _dstColorBlendFactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ZERO;
@@ -105,6 +106,15 @@ public unsafe class GpuPipelineBuilder
     public GpuPipelineBuilder SetColorFormat(SDL_GPUTextureFormat format)
     {
         _colorFormat = format;
+        return this;
+    }
+
+    /// <summary>
+    /// Draws into this many colour targets at once, all of the one format and blending.
+    /// </summary>
+    public GpuPipelineBuilder SetColorTargets(int count)
+    {
+        _colorTargets = count;
         return this;
     }
 
@@ -400,7 +410,9 @@ public unsafe class GpuPipelineBuilder
             }
         };
 
-        SDL_GPUColorTargetDescription* colorTargetDescPtr = &colorTargetDesc;
+        SDL_GPUColorTargetDescription* colorTargetDescPtr = stackalloc SDL_GPUColorTargetDescription[_colorTargets];
+        for (int i = 0; i < _colorTargets; i++)
+            colorTargetDescPtr[i] = colorTargetDesc;
 
         // Pipeline create info
         SDL_GPUGraphicsPipelineCreateInfo createInfo = new SDL_GPUGraphicsPipelineCreateInfo
@@ -442,7 +454,7 @@ public unsafe class GpuPipelineBuilder
             target_info = new SDL_GPUGraphicsPipelineTargetInfo
             {
                 color_target_descriptions = colorTargetDescPtr,
-                num_color_targets = 1,
+                num_color_targets = (uint)_colorTargets,
                 depth_stencil_format = _hasDepthTarget ? _depthFormat : 0,
                 has_depth_stencil_target = _hasDepthTarget
             }

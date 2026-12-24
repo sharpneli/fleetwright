@@ -7,14 +7,19 @@
 // the pixel is: its place rebuilt from the view at a height (SmokeLitHeightM), lifted up the screen by the effects
 // camera as the field draws it. Premultiplied, through the ships' shoulder.
 // The world view's look over it (docs/visuals/hits-and-fires.md V2): stirred by a curl finer than the
-// puffs (flow.glsl), fixed in the air's frame, its eddies turning over; its thickness as relief, lit from the sun's side; its shadow on the
+// puffs (flow.glsl), its eddies turning over, fixed in the smoke itself (V4: read from where the smoke here came from,
+// two layers in turn, each begun again before it's drawn out; as large as the smoke is, gone soft as it ages); its thickness as relief, lit from the sun's side; its shadow on the
 // sea and the decks; and thinned over the ships drawn (a mask: smokeclear.frag). All of it fades out on the table.
 #define LIGHTS_BINDING 0
 #include "Include/shiplight.glsl"
 #include "Include/flow.glsl"
+#define FIELD_GONE 8.0   // smokefield.glsl's
+const float DrawnOut = 0.3;   // the pattern's stretch (its gradient's square) it fades over
 
 layout(set = 2, binding = 0) uniform sampler2D field;
 layout(set = 2, binding = 1) uniform sampler2D clearing;
+layout(set = 2, binding = 2) uniform sampler2D gone;   // how far the smoke's gone since each layer of the pattern began
+layout(set = 2, binding = 3) uniform sampler2D from;   // its size then, and how long it's mixed
 
 layout(set = 3, binding = 1) uniform Params
 {
@@ -25,71 +30,71 @@ layout(set = 3, binding = 1) uniform Params
     vec4 pixAt;   // x: the eye's altitude, m; y: the effects camera's screen metres north a metre up; z: the smoke's height, m; w: metres per pixel
     vec4 air;     // xy: the view's middle on the air's plane, m; z: the eddies' clock, radians; w: the billows' gain (0 none)
     vec4 airJ;    // xy: that plane's place a metre east; zw: a metre north
+    vec4 flow;    // z: the first layer's share
+    vec4 flowO;   // xy, zw: each layer's own place, m
     vec4 world;   // x: the relief's gain; y: the shadow's; z: the share thinned over a ship; w: the shadow's smoke's height, m
 };
 
 layout(location = 0) in vec2 fragUv;
 layout(location = 0) out vec4 outColor;
 
-// a level's B-spline bicubic at uv, from four bilinear taps
-vec4 bspline(vec2 uv, float lod, vec2 size)
+// the collapsed level's B-spline bicubic at a pixel, from four bilinear taps
+vec4 smooth4(sampler2D tex, vec2 px)
 {
-    vec2 st = uv * size - 0.5, i = floor(st), f = st - i;
+    float lod = floor(moonL.w + 0.5);
+    vec2 size = max(floor(info.zw / exp2(lod)), vec2(1.0));
+    vec2 st = px / (2.0 * pixView.zw / pixView.xy) * size - 0.5, i = floor(st), f = st - i;
     vec2 f2 = f * f, f3 = f2 * f;
     vec2 w0 = (-f3 + 3.0 * f2 - 3.0 * f + 1.0) / 6.0, w1 = (3.0 * f3 - 6.0 * f2 + 4.0) / 6.0;
     vec2 w2 = (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0) / 6.0, w3 = f3 / 6.0;
     vec2 g0 = w0 + w1, g1 = w2 + w3;
     vec2 h0 = (i - 0.5 + w1 / g0) / size, h1 = (i + 1.5 + w3 / g1) / size;
-    return g0.y * (g0.x * textureLod(field, vec2(h0.x, h0.y), lod) + g1.x * textureLod(field, vec2(h1.x, h0.y), lod))
-         + g1.y * (g0.x * textureLod(field, vec2(h0.x, h1.y), lod) + g1.x * textureLod(field, vec2(h1.x, h1.y), lod));
+    return g0.y * (g0.x * textureLod(tex, vec2(h0.x, h0.y), lod) + g1.x * textureLod(tex, vec2(h1.x, h0.y), lod))
+         + g1.y * (g0.x * textureLod(tex, vec2(h0.x, h1.y), lod) + g1.x * textureLod(tex, vec2(h1.x, h1.y), lod));
 }
 
-// the smoke at a pixel, its levels summed
 vec4 fieldAt(vec2 px)
 {
-    vec4 sum = vec4(0.0);
-    vec2 uv = px / (2.0 * pixView.zw / pixView.xy);
-    int levels = int(info.x + 0.5);
-    for (int l = int(moonL.w + 0.5); l < levels; l++)
-        sum += bspline(uv, float(l), max(floor(info.zw / exp2(float(l))), vec2(1.0)));
-    return sum * info.y;
+    return smooth4(field, px) * info.y;
 }
 
-// the smoke at a pixel, stirred: read from where the eddies' curl brought it (five octaves of cells, 64 m and down, each
-// gone before its cells are a few pixels wide), so its edges roll up into wisps and nothing's made or lost; n: the
-// billows about 0, carried by the same curl, and their height, m
-vec4 stirred(vec2 px, out vec2 n)
+// the smoke's stirring at a pixel: its push and slope turned to east and north
+Stir stirAt(vec2 px)
 {
-    n = vec2(0.0);
-    if (air.w <= 0.0 && sunL.w <= 0.0)
-        return fieldAt(px);
-    vec2 m = (px * pixView.xy - pixView.zw) * pixAt.x, push = vec2(0.0);
-    vec2 q = air.xy + airJ.xy * m.x - airJ.zw * m.y;
-    float w = 0.55;
-    for (int i = 0; i < 5; i++)
-    {
-        float oct = 6.0 - float(i), seen = smoothstep(2.0, 6.0, exp2(oct) / pixAt.w);
-        if (seen <= 0.0)
-            break;
-        flowOctave(q, oct, air.z, w * seen, sunL.w, push, n);
-        w *= 0.66;
-    }
-    vec2 moved = vec2(dot(airJ.xy, push), dot(airJ.zw, push));   // back to east and north
-    return fieldAt(px + vec2(moved.x, -moved.y) / pixAt.w);
+    float tau = fieldAt(px).a / info.y;
+    vec4 g = smooth4(gone, px) * (FIELD_GONE / max(tau, 2e-4));
+    vec4 gx = dFdx(g) / pixAt.w, gy = dFdy(g) / pixAt.w;
+    if ((air.w <= 0.0 && sunL.w <= 0.0) || tau < 2e-4)
+        return Stir(vec2(0.0), 0.0, vec2(0.0));
+    // where smokes that went different ways lie over each other a layer is drawn out into rings: it's left out there
+    float outA = dot(gx.xy, gx.xy) + dot(gy.xy, gy.xy), outB = dot(gx.zw, gx.zw) + dot(gy.zw, gy.zw);
+    float a = flow.z * exp(-outA / DrawnOut), b = (1.0 - flow.z) * exp(-outB / DrawnOut), keep = min((a + b) * 1.5, 1.0);
+    vec3 was = smooth4(from, px).xyz / tau;
+    vec2 m = (px * pixView.xy - pixView.zw) * pixAt.x;
+    vec2 e = airJ.xy, n = airJ.zw, q = air.xy + e * m.x - n * m.y;
+    float size = 0.7, old = clamp(was.z, 0.0, 1.0);
+    Stir s = flowBlend(flowStir(q - e * g.x - n * g.y + flowO.xy, was.x + size, old, pixAt.w, air.z, sunL.w),
+                       flowStir(q - e * g.z - n * g.w + flowO.zw, was.y + size, old, pixAt.w, air.z, sunL.w), a + 1e-4, b + 1e-4);
+    s.push = keep * vec2(dot(e, s.push), dot(n, s.push));
+    s.slope = keep * vec2(dot(e, s.slope), dot(n, s.slope));
+    s.value *= keep;
+    return s;
 }
 
 // the smoke's thickness as relief, m: it stands higher where there's more of it, rounding off
-float thick(float tau, float high)
+float thick(float tau)
 {
-    return 26.0 * log(1.0 + tau) + high * (1.0 - exp(-tau));
+    return 26.0 * log(1.0 + tau);
 }
 
 void main()
 {
-    vec2 n;
-    vec4 sum = stirred(gl_FragCoord.xy, n);
+    // read from where the eddies' curl brought it, so its edges roll up into wisps and nothing's made or lost
+    Stir st = stirAt(gl_FragCoord.xy);
+    vec2 px = gl_FragCoord.xy + vec2(st.push.x, -st.push.y) / pixAt.w;
+    vec4 sum = fieldAt(px);
     // torn at its edges, only mottled inside; the mean kept
-    float tau = sum.a * max(1.0 + air.w * n.x * mix(2.2, 1.0, smoothstep(0.3, 2.0, sum.a)), 0.0);
+    float tau = sum.a * max(1.0 + air.w * st.value * mix(2.2, 1.0, smoothstep(0.3, 2.0, sum.a)), 0.0);
     tau *= 1.0 - world.z * textureLod(clearing, fragUv, 0.0).r;
     float alpha = 1.0 - exp(-tau);
     // its shadow: the smoke between here and the sun (its height's shift along the light, and up the screen as it's drawn)
@@ -111,14 +116,12 @@ void main()
         vec2 to = sunL.z > 0.02 ? sunL.xy : moonL.xy;
         float stepM = max(4.0, 3.0 * pixAt.w);
         vec2 way = normalize(to + vec2(1e-5));
-        vec2 at = gl_FragCoord.xy + vec2(way.x, -way.y) * stepM / pixAt.w;
-        vec2 nTo;
-        float there = stirred(at, nTo).a;
-        float slope = (thick(there, nTo.y) - thick(sum.a, n.y)) / stepM * world.x;
+        float there = fieldAt(px + vec2(way.x, -way.y) * stepM / pixAt.w).a;
+        float slope = ((thick(there) - thick(sum.a)) / stepM + dot(st.slope, way) * (1.0 - exp(-sum.a))) * world.x;
         float lean = 1.0 - 0.55 * slope / sqrt(1.0 + slope * slope);   // rounding off, never cut
         sunLit *= lean;
         moonLit *= lean;
-        open = clamp(1.0 + 0.35 * world.x * n.x, 0.6, 1.3);
+        open = clamp(1.0 + 0.35 * world.x * st.value, 0.6, 1.3);
     }
     vec3 lit = nightSee(mix(seaAmb.rgb, skyAmb.rgb, 0.7) * open + sunRad.rgb * sunLit + moonRad.rgb * moonLit);   // the rods' view at night
     int nf = flashCount();

@@ -7,7 +7,7 @@ using static SDL.SDL3;
 
 namespace Fleetwright.Map.Flashes;
 
-/// <summary>One puff as gunsmoke.vert/.frag read it (std430: 5 vec4s).</summary>
+/// <summary>One puff as gunsmoke.vert/.frag read it (std430: 8 vec4s).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct SmokeGpu
 {
@@ -28,10 +28,13 @@ public struct SmokeGpu
     /// back to the muzzle, m; z: its strength (0: none).</summary>
     public Vector4 Stem;
 
-    /// <summary>xy: its place on the shared billows' plane, fixed in the air, m; z: how much of its billows are theirs (0 its
-    /// own, a young gun's puff; 1 theirs).</summary>
+    /// <summary>Where its middle was in the air when each of the shared billows' two layers began, on their plane, m
+    /// (<see cref="Map.Smoke.SmokeLayers"/>).</summary>
     public Vector4 Air;
-    public const int SizeInBytes = 112;
+    /// <summary>xy: its σ_h then over its σ_h now; z: how much of its billows are the shared ones (0 its own, a young gun's puff;
+    /// 1 theirs); w: how long it's mixed, 0-1.</summary>
+    public Vector4 Mat;
+    public const int SizeInBytes = 128;
 }
 
 /// <summary>The world view's gun smoke (docs/visuals/muzzle-flashes.md F6): the smoke book's puffs as instances, built on
@@ -102,7 +105,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
 
     /// <summary>A frame: the book updated from the shot book's new shots (and the trails' puffs on the world's clock,
     /// <paramref name="worldS"/>), then the puffs in view as instances.</summary>
-    public void Build(in MapView view, ShotBook shots, double worldS, WeatherHere weather, double world, ShipLights frameLights)
+    public void Build(in MapView view, ShotBook shots, double worldS, WeatherHere weather, double world, ShipLights frameLights, Map.Smoke.SmokeLayers layers)
     {
         Book.Update(shots, shots.SeaClock, worldS, weather.WindFromDeg, weather.WindMs, Fleetwright.Sim.Combat.SmokeAir.Of(weather));
         lights = frameLights;
@@ -123,7 +126,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
         double mpp = view.MetresPerPixel, k = Effects.K;
         prms = new Params
         {
-            SunL = new Vector4(sunL, (float)mpp), MoonL = new Vector4(Local(lights.MoonDir), 0),
+            SunL = new Vector4(sunL, (float)mpp), MoonL = new Vector4(Local(lights.MoonDir), (float)layers.Share),
             Look = new Vector4((float)FlashLook.SmokeCap, (float)FlashLook.SmokeYouthS, (float)FlashLook.SmokeStretch, (float)FlashLook.SmokeBillow),
             Motion = new Vector4((float)FlashLook.SmokeChurn, (float)FlashLook.SmokeWarp, 0, (float)Map.Smoke.SmokeFieldLook.Curl),
         };
@@ -173,6 +176,17 @@ public sealed unsafe class SmokeRenderer : IDisposable
                 Array.Resize(ref keys, count * 2);
             }
             var inAir = at + north * lift - airAt - (p.World ? airDrift : seaDrift);
+            Vector4 place = default, mat = new(1, 1, p.World ? 1 : (float)SmoothStep(3, 12, age), (float)(age / (age + 150)));
+            for (int layer = 0; layer < 2 && mat.Z > 0; layer++)
+            {
+                double back = p.World ? worldS - layers.WorldBegan(layer) : shots.SeaClock - layers.SeaBegan(layer);
+                Book.Since(i, back, out double carried, out double risen, out double grown);
+                var was = inAir - p.Bore * carried - north * (k * risen);
+                var on = layers.Place(layer);
+                place[2 * layer] = (float)Vec3d.Dot(was, airE) + on.X;
+                place[2 * layer + 1] = (float)Vec3d.Dot(was, airN) + on.Y;
+                mat[layer] = (float)Math.Max(grown, 0.35);
+            }
             double fog = area > 0 ? Math.Min(p.Aw0 * Math.Exp(-age / p.FogS) / Math.Max(area, 1e-6), 1) : 0;
             items[count] = new SmokeGpu
             {
@@ -183,7 +197,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
                 // its shadow only where it falls clear of the puff (under a high sun it lies beneath it: half the fragments)
                 Shadow = new Vector4(shadowOff, shadowOff.Length() > 0.5 * sigma ? shadowOn : 0, bore.Y),
                 Stem = new Vector4(stem, stemOn > 0.01f ? stemOn : 0, 0),
-                Air = new Vector4((float)Vec3d.Dot(inAir, airE), (float)Vec3d.Dot(inAir, airN), p.World ? 1 : (float)SmoothStep(3, 12, age), 0),
+                Air = place, Mat = mat,
             };
             keys[count] = -(float)(Vec3d.Dot(rel, north) + lift);   // north first: the effects camera looks north
             count++;

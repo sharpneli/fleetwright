@@ -827,7 +827,7 @@ with side-by-side captures and the bench's cost, the field still off by default:
   neighbours part by more than their σ and it breaks. A merge keeps the centroid exactly (the key and η A-weighted, the
   origin set so it's where the two were). Closed form at any speed and on replay; the drawing's twin evaluates the same
   modes. [EST: ~300 m of meander at saturation in 8 m/s; research request filed.]
-- **Z5d The drawing's grain.** The plan's noise in the air's frame, multiplicative about 1 (the mean τ holds), its
+- **Z5d The drawing's grain.** The plan's noise in the air's frame (since 2026-12-24 in the smoke's own: `docs/visuals/hits-and-fires.md` V4), multiplicative about 1 (the mean τ holds), its
   octaves by each puff's size in world metres (no swimming as the zoom changes), in the accumulation: the gun smoke's
   smooth discs and the big ellipses get billows. Below the sim's resolution, so fluff that doesn't mislead.
 

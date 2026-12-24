@@ -402,13 +402,33 @@ square lattice, whose squares show. Now flow noise (`Include/flow.glsl`, after P
 - **The curl:** each octave (64 m down to 4 in the field; round the puff's size in the puffs) is carried by the curl of those
   above it, and the smoke itself is read from where the whole curl brought it, so edges roll into wisps. A curl has no
   divergence, so it stirs and neither makes nor loses smoke.
-- **Stable:** closed form in the place (the air's frame) and the sea's clock, nothing kept between frames. Measured at 1x,
+- **Stable** (superseded by V4): closed form in the place (the air's frame) and the sea's clock, nothing kept between frames. Measured at 1x,
   dense smoke at 0.35 m/px: a second apart, correlation 0.98 once shifted 10.8 m (a wind of 10.3 m/s), four seconds 0.82.
 - **The relief** gives an eddy height by its size (all alike, the light cut into two tones, like camouflage) and rounds off.
   The field's grain (`smokefield.frag`) is gradient noise too, on the table as well.
 - **`-smokelook=curl:`** 0.035; 0.12 is marbled ink.
 - **Cost** (1440p, four battlecruisers in their smoke, two runs each): 2.2 and 2.7 ms of GPU a frame at the median, 2.2 and
   2.0 with the look off: perhaps a third of a millisecond, near the noise.
+
+**V4, the eddies carried by the smoke (2026-12-24; `hits-and-fires/img/v4-carried.jpg`, V3 left, V4 right).** The user, in game:
+V3 "looks like a screen on top of the real smoke", its eddies barely turn, and all are of one scale; could it mix into a blob
+with time? V3's pattern was one sheet going with the mean wind, while each parcel also rises, drifts against that wind by its
+height, is carried by the large eddies and spreads: the smoke slid under it. Now:
+
+- **Fixed in the smoke:** a puff's way is closed form, so the accumulation also writes how far it has gone (its spreading
+  too) since the pattern began, weighted by its optical depth (two more half-resolution targets, collapsed with the first),
+  and the resolve reads the pattern where the smoke here was then. The drawn puffs do the same on the CPU (`SmokeBook.Since`),
+  and the field's grain with them.
+- **Two layers** (`SmokeLayers`): left alone the pattern would be drawn out to threads, so each lives 24 s of the world's
+  clock (at least 1 s on the screen), fading in and out in turn and beginning again unseen. Where smokes that went different
+  ways overlap it's wound into rings (a "fingerprint"), so it fades by its stretch there (`DrawnOut`).
+- **Scale and age** (`flowStir`): eddies from about the smoke's own size (when the layer began) down five octaves, larger in
+  some patches and smaller in others; over minutes the small ones go and the rest grow faint, so old smoke is a soft blob.
+- **Turning:** `-smokelook=turn:` 0.03 rad/s for 256 m, so 64 m turn over in about 70 s and 16 m in 21; `life:` and `seen:` the layers'.
+- **Measured** at 1x on one salvo's smoke, 24 to 25 s old: V3's texture went 0.6 m down the screen while its outline rose
+  1.6; V4's rose 1.5 with an outline that rose 1.3. The texture a second apart matches 0.86 (V3 0.96: it only slid).
+- **Cost** (1440p medians, two runs each): four battlecruisers in smoke 2.5 and 2.8 ms before, 2.6 and 2.1 after; a deck fire close
+  in 2.9 and 2.9 before, 2.9 and 2.8 after. The fire's spikes (below) are in both builds.
 
 **Next:** burning ships at a Jutland by eye and in frame time, burning charges too. First the spikes: the deck fire close in
 (0.12 m/px, 1440p) has frames of 20-29 ms of GPU, with V2's shader as with V3's and with the fires' lights alone, and the same

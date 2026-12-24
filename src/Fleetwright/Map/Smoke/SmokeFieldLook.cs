@@ -47,6 +47,9 @@ public static class SmokeFieldLook
             case "grain": Grain = Math.Clamp(v, 0, 2); break;
             case "billow": Billow = Math.Clamp(v, 0, 2); break;
             case "curl": Curl = Math.Clamp(v, 0, 1); break;
+            case "turn": SmokeFieldRenderer.EddyTurn = Math.Clamp(v, 0, 1); break;
+            case "life": SmokeLayers.LifeS = Math.Max(v, 1); break;
+            case "seen": SmokeLayers.LeastSeenS = Math.Max(v, 0); break;
             case "relief": Relief = Math.Clamp(v, 0, 3); break;
             case "shadow": Shadow = Math.Clamp(v, 0, 1); break;
             case "clear": Clear = Math.Clamp(v, 0, 1); break;
@@ -58,5 +61,5 @@ public static class SmokeFieldLook
         return true;
     }
 
-    public const string Knobs = "on, gain, lift, edge, grain, billow, curl, relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels";
+    public const string Knobs = "on, gain, lift, edge, grain, billow, curl, turn (the eddies' turning, radians a second), life and seen (the pattern's layers' lives: s of the world's, and at least on the screen), relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels";
 }

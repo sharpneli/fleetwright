@@ -162,6 +162,20 @@ public sealed class SmokeBook
         area = ramp * (p.Ap * Fade(p, age) + p.Aw0 * Math.Exp(-age / p.FogS));
     }
 
+    /// <summary>What puff i has done in the air (its wind's drift left out) over the last <paramref name="back"/> s: carried
+    /// along its bore, m, risen, m, and its σ_h then over its σ_h now.</summary>
+    public void Since(int i, double back, out double along, out double risen, out double grown)
+    {
+        ref readonly var p = ref puffs[i];
+        double age = Math.Max(Now(p) - p.Born, 0), was = Math.Max(age - Math.Max(back, 0), 0);
+        double jet = p.JetS > 0 ? Math.Exp(-was / p.JetS) - Math.Exp(-age / p.JetS) : 0;
+        along = p.Jet * jet;
+        risen = p.JetZ * jet + Lift(p, age) - Lift(p, was);
+        double g = Growth, core = 0.35 * p.Lambda;
+        double s0 = core * core + g * g * was * was + 0.5 * was, s1 = core * core + g * g * age * age + 0.5 * age;
+        grown = s1 > 0 ? Math.Sqrt(s0 / s1) : 1;
+    }
+
     /// <summary>Each ship's settled puffs, oldest first, into the one before when they overlap within
     /// <paramref name="k"/> times the larger σ: A, the centre and the second moment kept.</summary>
     void Merge(double k)

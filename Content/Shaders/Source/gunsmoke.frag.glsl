@@ -13,7 +13,7 @@
 
 struct Puff
 {
-    vec4 centre, shape, light, tint, shadow, stem, air;
+    vec4 centre, shape, light, tint, shadow, stem, air, mat;
 };
 
 layout(std430, set = 2, binding = 0) readonly buffer Puffs { Puff puffs[]; };
@@ -21,7 +21,7 @@ layout(std430, set = 2, binding = 0) readonly buffer Puffs { Puff puffs[]; };
 layout(set = 3, binding = 1) uniform Params
 {
     vec4 sunL;    // xyz: toward the sun, east, north, up; w: metres per pixel
-    vec4 moonL;   // xyz: toward the moon
+    vec4 moonL;   // xyz: toward the moon; w: the pattern's first layer's share
     vec4 smokeLook;   // x: the opacity cap; y: the youth's time, s; z: the stretch along the bore; w: the young billows
     vec4 smokeMotion; // x: the churn; y: the warp; z: the eddies' clock, radians; w: the curl's push
 };
@@ -71,25 +71,18 @@ float smoothTau(Puff p, vec2 d, float blur)
 // them, and old smoke's are the size of the puff. The finer octave only where its cells are big enough on the screen.
 float tauAt(Puff p, vec2 d)
 {
-    // a trail's puff (a fire's, a funnel's), and any other once it's older: one pattern for all of them, fixed in the air,
-    // its cells about the puff's size (three octaves, the outer two trading places as it grows): each its own, overlapping
-    // puffs averaged to a smooth cone, and an old puff alone was a smooth disc
+    // a trail's puff (a fire's, a funnel's), and any other once it's older: one pattern for all of them, fixed in the smoke
+    // (V4: air, mat: where its middle was, and how small it was, when each of the pattern's two layers began), its cells about
+    // the puff's size: each its own, overlapping puffs averaged to a smooth cone, and an old puff alone was a smooth disc
     float together = 0.0;
-    if (p.air.z > 0.0)
+    if (p.mat.z > 0.0)
     {
-        float j = log2(max(p.shape.x, 1.0) * 2.2), j0 = floor(j), f = j - j0, big = exp2(j0 + 1.0);
-        vec2 n = vec2(0.0);
-        vec2 push = vec2(0.0);
-        vec3 w = vec3(f, 1.0, 1.0 - f);
-        for (int i = 0; i < 3; i++)
-        {
-            float cell = big * exp2(-float(i)), oct = j0 + 1.0 - float(i), seen = w[i] * smoothstep(2.0, 6.0, cell / sunL.w);
-            if (seen > 0.0)
-                flowOctave(p.air.xy + d, oct, smokeMotion.z, 0.55 * seen * exp2(0.6 * (oct - j)), 1.6 * smokeMotion.w, push, n);
-        }
-        float s0 = smoothTau(p, d + push, 1.0);   // read from where the curl brought it: its edges roll
-        together = s0 * max(1.0 + mix(1.0, 0.6, smoothstep(0.2, 1.5, s0)) * n.x, 0.25);
-        if (p.air.z >= 1.0)
+        float s = log2(max(p.shape.x, 1.0)) + 1.0;
+        Stir st = flowBlend(flowStir(p.air.xy + d * p.mat.x, s + log2(p.mat.x), p.mat.w, sunL.w, smokeMotion.z, 1.6 * smokeMotion.w),
+                            flowStir(p.air.zw + d * p.mat.y, s + log2(p.mat.y), p.mat.w, sunL.w, smokeMotion.z, 1.6 * smokeMotion.w), moonL.w, 1.0 - moonL.w);
+        float s0 = smoothTau(p, d + st.push, 1.0);   // read from where the curl brought it: its edges roll
+        together = s0 * max(1.0 + mix(1.0, 0.6, smoothstep(0.2, 1.5, s0)) * st.value, 0.25);
+        if (p.mat.z >= 1.0)
             return together;
     }
     float s = p.shape.x, y = youth(p), age = p.light.y;
@@ -114,7 +107,7 @@ float tauAt(Puff p, vec2 d)
     // mottling inside), their mean kept where it can be; never quite empty (small round holes through a white puff
     // read as dark dirt from above)
     float k = (1.1 + smokeLook.w * y) * mix(0.35, 1.0, smoothstep(0.3, 1.6, length(d) / s));
-    return mix(smoothTau(p, d, 1.0) * max(1.0 + k * (n - 0.5), 0.3), together, p.air.z);
+    return mix(smoothTau(p, d, 1.0) * max(1.0 + k * (n - 0.5), 0.3), together, p.mat.z);
 }
 
 // how much of the smoke round d lies toward the light (h toward it) rather than away: 0 on the near side, up to 1 on
