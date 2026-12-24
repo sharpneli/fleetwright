@@ -169,6 +169,7 @@ public sealed unsafe class ProfileScene : IScene
         if (planTarget != null && printTarget != null && plan.Meta != null && session.Ship is { } ship)
         {
             var view = ShipSpriteView.Default;
+            view.Gain = 1;   // the print has an exposure of its own (AerialPhoto): the map's gain washed the roofs out
             view.Zoom = planZoom;
             view.Centre = Vector2.Zero;
             (view.SunAzimuthDeg, view.SunElevationDeg) = (AerialPhoto.SunAzimuthDeg, AerialPhoto.SunElevationDeg);

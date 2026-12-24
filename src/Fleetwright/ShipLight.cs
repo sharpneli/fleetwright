@@ -74,9 +74,9 @@ public sealed class LightTable
 
     /// <summary>A gain by day on the natural light the ships send back, theirs alone (not the sea's or the effects'):
     /// with <see cref="SunZenith"/> a deck shows its colour as drawn only under the sun overhead, and at a mid height is
-    /// a quarter darker (docs/visuals/sprite-rework.md decision 3). Gone by night, where the night eye sets the
-    /// level.</summary>
-    public float ShipGain = 1f;
+    /// a quarter darker (docs/visuals/sprite-rework.md decision 3: 1.28, the user's pick by eye). Gone by night, where
+    /// the night eye sets the level.</summary>
+    public float ShipGain = 1.28f;
 
     /// <summary>Sets one scalar knob from "name:value" (the -lights= flag); false if it isn't one.</summary>
     public bool Set(string nameValue)

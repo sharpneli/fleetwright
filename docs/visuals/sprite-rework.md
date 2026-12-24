@@ -13,9 +13,9 @@ their method: they are placed by hand, have the sun baked in and know nothing of
 
 ## Where to pick up
 
-R1-R7 are done (2026-12-24), carriers and PT boats aside. Nothing is half done.
+R1-R8 are done (2026-12-24), carriers and PT boats aside. Nothing is half done.
 
-- Next: R8, tuning by eye at a Jutland: measured, the ships' daylight gain awaits the user's pick (R8 below). After the sprites, a VFX pass on the fire effects (user, 2026-12-24).
+- Next: the VFX pass on the fire effects (user, 2026-12-24; `hits-and-fires.md` I4-I5).
 - With the campaign: a peacetime setup, awnings rigged and the like (user, 2026-12-24). Its first drawing is kept in
   `bench/awning_rigged.cs.txt`.
 - Waiting until they enter the game (user): carriers' edges and flight decks, PT boats (R6f).
@@ -398,7 +398,8 @@ over the new decks.
   (0.05-0.08 ms more at the median).
 - **The light** (decision 3; `img/r8-light.jpg`): the rework's wear and gear made decks 4-16% darker by day than before (six
   ships, mean linear luminance; to 20% at a 5° sun), on top of the mid sun's dimming. `LightTable.ShipGain` (`-lights=gain:1.28`)
-  is a gain by day on the ships alone, gone by night. It stands at 1 (nothing changed) until the user picks 1, 1.28 or 1.5.
+  is a gain by day on the ships alone, gone by night: 1.28, the user's pick over 1 and 1.5 (2026-12-24). The ship card's
+  photograph keeps 1: its print has an exposure of its own, and the gain washed out the turret roofs.
 - **Seen:** steaming with the wind behind them, the battlecruisers at 16:15 all but vanish at 1.2 m/px under their own
   funnel smoke; without the smoke field they read well. The smoke's look, not the sprites'.
 
@@ -411,7 +412,7 @@ parameters go in the goldens as text; what the shader makes of them is judged on
 
 ## Seen on the way
 
-- **Ships look dim under a mid-height sun.** `LightTable` is set so a deck shows its palette colour with the sun
+- ~~**Ships look dim under a mid-height sun.**~~ Settled in R8. `LightTable` is set so a deck shows its palette colour with the sun
   overhead; at 46° it is about a fifth darker. The mockups raise the light by 1.28. Today's flat ships need this as much
   as the new ones do (decision 3).
 - ~~**Bare midships.**~~ Filled by R6. On the dreadnoughts the new decks show how little stands between the funnels and turrets: Iron Duke
@@ -430,7 +431,7 @@ parameters go in the goldens as text; what the shader makes of them is judged on
    it** (raked stems up to 4 m out, cut transoms up to 3.5 m in): what counts is the error against the part's size, and 4 m
    is under 2% of a ship's length. The numbers above are mine, inside that.
 2. **Wear** (2026-12-23): relatively worn, on a smooth slider in the generator.
-3. **The light at a mid sun** (2026-12-23): settled in the game, later. The mockups use 1.28.
+3. **The light at a mid sun** (2026-12-24): 1.28, as the mockups use, settled in the game (R8).
 4. **Dazzled decks** (2026-12-23): milder, tuned in the game. The mockups now paint decks at half the look's `dazzle_decks`;
    sides, upperworks and turret bands keep their full strength, since they are what tells a navy at a glance.
 5. **The profile and the ship card** (2026-12-23): the profile stays inked on purpose, for now: a stylised drawing there.

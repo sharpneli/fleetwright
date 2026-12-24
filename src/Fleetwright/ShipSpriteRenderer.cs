@@ -31,13 +31,16 @@ public struct ShipSpriteView
     /// <summary>Lit by the sun and moon, or flat: the albedo as drawn.</summary>
     public bool Lit;
 
+    /// <summary>The gain on the ship by day; below 0: the light table's (<see cref="LightTable.ShipGain"/>).</summary>
+    public float Gain;
+
     /// <summary>What a lit view shows: the lit sprite, or one of the lighting's inputs (the bench for
     /// docs/visuals/ship-lighting.md).</summary>
     public ShadeView Show;
 
     public static ShipSpriteView Default => new()
     {
-        Zoom = 1, Mip = -1, Wear = -1, SunAzimuthDeg = 300, SunElevationDeg = 50, MoonAzimuthDeg = 120, MoonElevationDeg = 35,
+        Zoom = 1, Mip = -1, Wear = -1, Gain = -1, SunAzimuthDeg = 300, SunElevationDeg = 50, MoonAzimuthDeg = 120, MoonElevationDeg = 35,
         Shadows = true, Lit = true, Show = ShadeView.Lit,
     };
 
@@ -56,6 +59,8 @@ public struct ShipSpriteView
         var l = ShipLights.Compute(LightTable.Current, new Vec3d(0, 0, 1), Toward(SunAzimuthDeg, SunElevationDeg), moon,
             Moon.Light(moon.Z, MoonPhaseDeg), Moon.PhaseLaw(MoonPhaseDeg));
         l.Uniforms.Look.X = (float)Show;
+        if (Gain >= 0)
+            l.Uniforms.SunRad.W = Gain;
         return l;
     }
 }
