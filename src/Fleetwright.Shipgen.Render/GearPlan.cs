@@ -118,6 +118,11 @@ public sealed class GearPlan
         if (KitOf(sh.Gear, sh.Navy) is not { } kit)
             return [];
         var p = new GearPlan(v, deck, kit, sh.Gear!);
+        if (HullArt.NumberSpot(v, deck, sh) is { } n)   // her number is painted there
+        {
+            double across = 0.31 * HullArt.HullNumber(v.Id, sh).Length * n.Size + 0.2;
+            p.Box(n.X - 0.42 * n.Size, n.X + 0.42 * n.Size, -across, across, p.Shut);
+        }
         p.Place();
         return p.items;
     }

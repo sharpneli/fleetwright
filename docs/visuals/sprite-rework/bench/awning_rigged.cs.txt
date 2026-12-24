@@ -1,0 +1,40 @@
+// Option A of docs/visuals/sprite-rework.md R7: an awning rigged, for a peacetime setup (user, 2026-12-24: with the campaign).
+// From HullArt.cs, beside AwningDeck. Known fault: the canvas shades itself in steps along its slope.
+    /// <summary>An awning rigged: canvas over the quarterdeck on a ridge along the centreline, falling to stanchions at the side and
+    /// hauled out to them, so its edge hangs in between; what stands on deck is under it.</summary>
+    static void AwningSpread(TopView v, Planform hull, Painter P, Parts parts)
+    {
+        var (x0, x1, bays) = AwningDeck(v, hull);
+        if (bays == 0)
+            return;
+        const double Ridge = 2.9, Fall = 0.75, In = 0.75, Sag = 0.45;
+        double z = v.FloorAt((x0 + x1) / 2, 0), bay = (x1 - x0) / bays;
+        string col = P.P.Or("awning", "#ece7d6");
+        var o = parts.At(z + Ridge);
+        double Side(double x) => Math.Max(hull.HalfWidth(x) - In, 0.5);
+        for (int i = 0; i < bays; i++)
+        {
+            double a = x0 + i * bay, b = a + bay, h = Math.Max(Side((a + b) / 2), 1);
+            foreach (int s in new[] { -1, 1 })
+            {
+                var pts = new List<Pt> { new(a, 0) };
+                for (int k = 0; k <= 8; k++)
+                {
+                    double u = k / 8.0, x = a + u * bay;
+                    pts.Add(new(x, s * (Side(x) - Sag * 4 * u * (1 - u))));
+                }
+                pts.Add(new(b, 0));
+                o.Add(new PathNode(Painter.Poly(pts)).Fill(Painter.Shade(col, i % 2 == 0 ? 0.97 : 0.93)).Profile(Relief.Slope(a, 0, z + Ridge, 0, -s * Fall / h)));
+                o.Add(new LineNode(b, 0, b, s * Side(b)).Stroke(Painter.Shade(col, 0.8), 0.09));          // the seams over the spars
+                o.Add(new LineNode((a + b) / 2, 0, (a + b) / 2, s * (Side((a + b) / 2) - Sag)).Stroke(Painter.Shade(col, 0.87), 0.05));
+            }
+        }
+        for (int i = 0; i <= bays; i++)
+            foreach (int s in new[] { -1, 1 })
+            {
+                double x = x0 + i * bay, y = s * Side(x);
+                o.Add(new LineNode(x, y, x, s * (Side(x) + 0.45)).Stroke(P.C("chain"), 0.07));
+                o.Add(new CircleNode(x, s * (Side(x) + 0.4), 0.13).Fill(P.C("fitting")).Plateau(z + 1.8));
+            }
+        o.Add(new LineNode(x0, 0, x1, 0).Stroke(Painter.Shade(col, 0.72), 0.14));
+    }

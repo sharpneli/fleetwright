@@ -13,9 +13,11 @@ their method: they are placed by hand, have the sun baked in and know nothing of
 
 ## Where to pick up
 
-R1-R6e and R7's damage over the new decks are done (2026-12-24). Nothing is half done.
+R1-R7 are done (2026-12-24), carriers and PT boats aside. Nothing is half done.
 
-- Next: R7's awnings, recognition stripes and hull numbers in the new style, and R8, tuning at a Jutland.
+- Next: R8, tuning by eye at a Jutland. After the sprites, a VFX pass on the fire effects (user, 2026-12-24).
+- With the campaign: a peacetime setup, awnings rigged and the like (user, 2026-12-24). Its first drawing is kept in
+  `bench/awning_rigged.cs.txt`.
 - Waiting until they enter the game (user): carriers' edges and flight decks, PT boats (R6f).
 
 ## The mockups
@@ -376,9 +378,16 @@ over the new decks.
   burns only on what stands over its foot, in patches when damaged and whole when destroyed, with rust where the paint is gone; a
   shell's mark throws its soot in rays; a hole has a torn edge with bare steel at its lip, dark below, the sun reaching in, and in a
   wide one beams every 1.2 m, some gone. Tears are measured in metres off their edge, so a wide one isn't ragged in lobes. The
-  noise is smooth and each octave goes when the pixels are wider than it. The GPU time wasn't measured, and
-  ends off and ships broken in two weren't captured. Found on the way: a shell's gas threw whole superstructures off
+  noise is smooth and each octave goes when the pixels are wider than it. The GPU time wasn't measured. Ends
+  off and ships broken in two needed nothing (`img/r7-breaks.jpg`). Found on the way: a shell's gas threw whole superstructures off
   (docs/visuals/destruction.md decision 2), fixed the same day.
+- **Awnings.** Done 2026-12-24 (`img/r7-awnings.jpg`: before, A rigged, B struck). They were a flat sheet with the hatches and
+  vents standing on the canvas. The user picked B for now: struck for action, each bay's canvas rolled and lashed along the
+  quarterdeck's rails, cut short of the bollards and gear there (`HullArt.AwningsStruck`).
+- **Hull numbers.** Done 2026-12-24 (`img/r7-numbers.jpg`). They lay under the capstans; now between the breakwater and the capstans,
+  the deck gear keeping off them (`HullArt.NumberSpot`, `GearPlanTests`). A small ship with no room there keeps hers over the
+  ground tackle; a merchant has hers on the bow alone.
+- **Recognition stripes** stay as they are: R2's paint and R3's wear already show the planks through them.
 
 **R8. Tuned by eye** at a Jutland and in the ship viewer; memory, bake time and frame time against today's.
 

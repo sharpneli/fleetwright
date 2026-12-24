@@ -41,6 +41,39 @@ public class GearPlanTests(ITestOutputHelper log)
         _ => 0.5,
     };
 
+    /// <summary>A number painted on the foredeck is clear of the deck gear and the capstans, and on the deck; a small ship's, with no
+    /// room abaft her capstans, may lie over her ground tackle.</summary>
+    [Fact]
+    public void Hull_numbers_are_clear_of_the_gear_on_every_design()
+    {
+        var probs = new List<string>();
+        int clear = 0, tackle = 0, none = 0;
+        Parallel.ForEach(Directory.GetFiles(Paths.Shipgen("designs"), "*.json"), file =>
+        {
+            var design = Design.Load(file);
+            var ship = ShipDesign.Build(design);
+            var v = HullShape.Of(TopView.Of(ship), Render.Looks.HullEnds(design, ship.Hitboxes.Beam));
+            var sh = Render.Looks.Shapes(design) with { HullNumber = true };
+            if (HullArt.NumberSpot(v, v.Deck, sh) is not { } n)
+            {
+                Interlocked.Increment(ref none);
+                return;
+            }
+            double along = 0.4 * n.Size, across = 0.31 * HullArt.HullNumber(v.Id, sh).Length * n.Size;
+            var box = new List<Pt> { new(n.X - along, -across), new(n.X + along, -across), new(n.X + along, across), new(n.X - along, across) };
+            bool over = v.Dressing.ChainX is double chain && n.X + along > chain - 0.9;
+            Interlocked.Increment(ref over ? ref tackle : ref clear);
+            foreach (var it in GearPlan.Of(v, v.Deck, sh).Where(g => !Loose.Contains(g.Kind) && Meet(Corners(g, 0.1), box)))
+                lock (probs)
+                    probs.Add($"{Path.GetFileNameWithoutExtension(file)}: {it.Kind} at {it.X:0.0}, {it.Y:0.0} on the number at {n.X:0.0}, {n.Size:0.0} m");
+            if (!over && across > v.Deck.HalfWidth(n.X + along))
+                lock (probs)
+                    probs.Add($"{Path.GetFileNameWithoutExtension(file)}: the number over the side");
+        });
+        log.WriteLine($"{clear} clear, {tackle} over the ground tackle, {none} without room; {string.Join("; ", probs)}");
+        Assert.Empty(probs);
+    }
+
     [Fact]
     public void Gear_stands_clear_on_every_design_in_every_kit()
     {

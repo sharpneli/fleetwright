@@ -56,7 +56,7 @@
   },
   "colorado": {
    "max_height_m": 24.35,
-   "gear": 114
+   "gear": 112
   },
   "connecticut": {
    "max_height_m": 26.51,
@@ -80,7 +80,7 @@
   },
   "des_moines": {
    "max_height_m": 24.79,
-   "gear": 84
+   "gear": 82
   },
   "destroyer": {
    "max_height_m": 22.97,
@@ -337,7 +337,7 @@
   },
   "fuzz_lim_012": {
    "max_height_m": 24.62,
-   "gear": 127
+   "gear": 124
   },
   "fuzz_lim_013": {
    "max_height_m": 23.43,
@@ -361,7 +361,7 @@
   },
   "fuzz_lim_018": {
    "max_height_m": 24.82,
-   "gear": 85
+   "gear": 83
   },
   "fuzz_lim_019": {
    "max_height_m": 22.96,
@@ -576,7 +576,7 @@
   "fuzz_lim_082": "invalid",
   "fuzz_lim_083": {
    "max_height_m": 24.73,
-   "gear": 129
+   "gear": 123
   },
   "fuzz_lim_084": {
    "max_height_m": 24.34,
@@ -600,7 +600,7 @@
   },
   "fuzz_lim_089": {
    "max_height_m": 24.79,
-   "gear": 84
+   "gear": 82
   },
   "fuzz_lim_090": {
    "max_height_m": 22.96,
@@ -868,7 +868,7 @@
   "fuzz_free_011": "invalid",
   "fuzz_free_012": {
    "max_height_m": 24.36,
-   "gear": 102
+   "gear": 100
   },
   "fuzz_free_013": {
    "max_height_m": 23.95,
@@ -892,7 +892,7 @@
   },
   "fuzz_free_018": {
    "max_height_m": 24.44,
-   "gear": 87
+   "gear": 84
   },
   "fuzz_free_019": "invalid",
   "fuzz_free_020": {
@@ -1131,7 +1131,7 @@
   },
   "fuzz_free_083": {
    "max_height_m": 24.36,
-   "gear": 99
+   "gear": 97
   },
   "fuzz_free_084": {
    "max_height_m": 23.4,

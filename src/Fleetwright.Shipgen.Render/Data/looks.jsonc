@@ -34,7 +34,7 @@
 //                                 "colours": ["recog_a", "recog_b"]}: recognition stripes on the open foredeck
 //                                 (and quarterdeck)
 //                  turret_bands   palette keys, e.g. ["recog_a", "recog_b"]: bands across armoured turret roofs
-//                  awnings        true: canvas ("awning") over the open quarterdeck
+//                  awnings        true: a ship that rigs them: struck for action, rolled ("awning") along the quarterdeck's rails
 //                  hull_number    true: a number across the foredeck, the look's "number" or one made from the id
 //     shapes_by_style   further shape overrides for one style (optional)
 //     materials  {key: [roughness, metallic]} over the era's and the defaults' (optional, see default_materials)

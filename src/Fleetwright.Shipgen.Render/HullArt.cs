@@ -77,8 +77,30 @@ public static class HullArt
 
     /// <summary>The hull number a look with hull_number paints: the look's own, or one made from the design's id (the
     /// plan's foredeck and the profile's bow carry the same).</summary>
-    internal static string HullNumber(string id, Shapes sh) =>
+    public static string HullNumber(string id, Shapes sh) =>
         !string.IsNullOrEmpty(sh.Number) ? sh.Number : (100 + Crc32(Encoding.UTF8.GetBytes(id)) % 900).ToString();
+
+    /// <summary>Where a look's hull number is painted on the foredeck (its middle, and the letters' size), or null: between the
+    /// breakwater and the capstans, where only guns pass over it (the deck gear keeps off it: <see cref="GearPlan"/>); on a ship
+    /// with no room there, over her ground tackle.</summary>
+    public static (double X, double Size)? NumberSpot(TopView v, Planform hull, Shapes sh)
+    {
+        if (sh.HullNumber != true || v.FlightDeck != null || GearPlan.KitOf(sh.Gear, sh.Navy) is { Merchant: true })   // (a merchant's is on her bow)
+            return null;
+        double L = hull.L, wide = 0.62 * HullNumber(v.Id, sh).Length;
+        var (fwd, _) = OpenEnds(v);
+        if (v.Dressing.ChainX is double chain && chain > fwd)
+        {
+            double x1 = chain - 1.6, x0 = (v.Dressing.BreakwaterX is double bw && bw > fwd && bw < x1 - 3 ? bw : fwd) + 0.6;
+            double clear = Math.Min(Math.Min(2 * (hull.HalfWidth(x1) - 1.6) / wide, (x1 - x0) / 0.8), 0.05 * L);
+            if (clear > 2)
+                return ((x0 + x1) / 2, clear);
+        }
+        double size = 0.75 * 2 * hull.HalfWidth(0.35 * L) / wide, end = 0.38 * L;
+        (fwd, _) = OpenEnds(v, halfY: wide * size / 2, small: true);
+        size = Math.Min(size, Math.Min((end - fwd) * 0.8, 0.05 * L));
+        return size > 1.2 ? (end - size * 0.6, size) : null;
+    }
 
     /// <summary>zlib.crc32.</summary>
     internal static uint Crc32(byte[] data)
@@ -93,8 +115,8 @@ public static class HullArt
         return ~c;
     }
 
-    /// <summary>A look's paint and canvas on the open deck: recognition stripes on the forecastle (and quarterdeck)
-    /// and peacetime awnings over the quarterdeck; then, separately (drawn over the anchor chains), a hull number on
+    /// <summary>A look's paint and canvas on the open deck: recognition stripes on the forecastle (and quarterdeck);
+    /// then, separately (drawn over the anchor chains), a hull number on
     /// the foredeck.</summary>
     static (List<Node> Paint, List<Node> Number) DeckPaint(TopView v, Planform hull, Painter P, PathData deckD)
     {
@@ -133,45 +155,59 @@ public static class HullArt
                 result.Add(outer);
             }
         }
-        if (sh.Awnings == true && !flight)   // canvas on stanchions over the quarterdeck, ridged along the centreline
-        {
-            var (_, aft) = OpenEnds(v);
-            double x0 = hull.X0 + 0.03 * L, x1 = aft - 1.2;
-            if (x1 - x0 > 6.0)
-            {
-                var d = Painter.HullPath(hull, inset: 1.1, xMin: x0, xMax: x1);
-                string col = P.P.Or("awning", "#ece7d6");
-                result.Add(P.Ln(new PathNode(d).Fill(col), 0.9));
-                var g = new Group { Clip = [new PathNode(d)] };
-                g.Items.Add(new RectNode(x0, 0, x1 - x0, hull.B).Fill("#000").FillOp(0.1));
-                var ribs = new Group().Stroke(Painter.Shade(col, 0.72), P.Sw * 0.8);
-                for (long i = 1; i < (long)((x1 - x0) / 2.5) + 1; i++)
-                {
-                    double x = x0 + 2.5 * i;
-                    ribs.Items.Add(new LineNode(x, -hull.B, x, hull.B));
-                }
-                g.Items.Add(ribs);
-                g.Items.Add(new LineNode(x0, 0, x1, 0).Stroke(Painter.Shade(col, 0.65), P.Sw * 1.2));
-                result.Add(g);
-            }
-        }
         var num = new List<Node>();
-        if (sh.HullNumber == true && !flight)   // painted big across the foredeck
+        if (NumberSpot(v, hull, sh) is { } at)   // painted big across the foredeck
         {
-            string text = HullNumber(v.Id, sh);
-            double hw = hull.HalfWidth(L / 2 - 0.15 * L);
-            double size = 0.75 * 2 * hw / (0.62 * text.Length);
-            var (fwd, _) = OpenEnds(v, halfY: 0.62 * text.Length * size / 2, small: true);
-            double x1 = L / 2 - 0.12 * L;
-            size = Math.Min(size, Math.Min((x1 - fwd) * 0.8, 0.05 * L));
-            if (size > 1.2)
-            {
-                double nx = x1 - size * 0.6;
-                string col = P.P.Or("number", P.C("marking"));
-                num.Add(new TextNode(nx, 0, size, text).Fill(col).FillOp(0.92).Tr(new Rotate(90, nx, 0, About: true)));
-            }
+            string col = P.P.Or("number", P.C("marking"));
+            num.Add(new TextNode(at.X, 0, at.Size, HullNumber(v.Id, sh)).Fill(col).FillOp(0.92).Tr(new Rotate(90, at.X, 0, About: true)));
         }
         return (result, num);
+    }
+
+    /// <summary>The quarterdeck an awning covers, and its bays between stanchions; none if it's too short.</summary>
+    static (double X0, double X1, int Bays) AwningDeck(TopView v, Planform hull)
+    {
+        var (_, aft) = OpenEnds(v);
+        double x0 = hull.X0 + 0.03 * hull.L, x1 = aft - 1.2;
+        return x1 - x0 > 6 ? (x0, x1, Math.Max(2, (int)Math.Round((x1 - x0) / 4.5))) : (0, 0, 0);
+    }
+
+    /// <summary>Awnings struck, as in action: each bay's canvas rolled and lashed along the rail, where the deck's edge is free.</summary>
+    static void AwningsStruck(TopView v, Planform hull, Painter P, Parts parts, List<GearPlan.Item> gear)
+    {
+        var (x0, x1, bays) = AwningDeck(v, hull);
+        if (bays == 0)
+            return;
+        double z = v.FloorAt((x0 + x1) / 2, 0), bay = (x1 - x0) / bays;
+        string col = P.P.Or("awning", "#ece7d6");
+        var bollards = HullShape.Bollards(v).ToList();
+        for (int i = 0; i < bays; i++)
+            foreach (int s in new[] { -1, 1 })
+            {
+                double Y(double x) => s * (hull.HalfWidth(x) - 1.15);
+                double from = x0 + i * bay + 0.35, to = from + bay - 0.7;
+                // cut short of what stands at the rail there
+                var taken = bollards.Select(x => (A: x - 0.7, B: x + 1.6)).Concat(gear
+                    .Where(g => Math.Abs(g.Y - Y(Math.Clamp(g.X, from, to))) < g.W / 2 + 0.5).Select(g => (A: g.X - g.L / 2 - 0.3, B: g.X + g.L / 2 + 0.3)))
+                    .Where(q => q.B > from && q.A < to).OrderBy(q => q.A).Append((A: to, B: to));
+                foreach (var (stop, next) in taken)
+                {
+                    if (stop - from >= 1.6)
+                        Roll(from, stop);
+                    from = Math.Max(from, next);
+                }
+                void Roll(double a, double b)
+                {
+                    var o = parts.At(z + 0.55);
+                    o.Add(new LineNode(a, Y(a), b, Y(b)).Stroke(Painter.Shade(col, 0.88), 0.5).Profile(Relief.Cylinder(a, Y(a), b, Y(b), 0.25, z + 0.55)));
+                    int lashings = Math.Max(2, (int)Math.Round((b - a) / 0.8));
+                    for (int k = 1; k < lashings; k++)
+                    {
+                        double x = a + (b - a) * k / lashings, y = Y(a) + (Y(b) - Y(a)) * k / lashings;
+                        o.Add(new LineNode(x, y - 0.26, x, y + 0.26).Stroke(P.C("chain"), 0.07));
+                    }
+                }
+            }
     }
 
     /// <summary>What build_hull returns: the drawing and the deck gear on it.</summary>
@@ -386,6 +422,8 @@ public static class HullArt
             foreach (var it in gear)
                 art.Draw(it);
         }
+        if (sh.Awnings == true && v.FlightDeck == null)
+            AwningsStruck(v, hull, P, parts, gear);
         foreach (var ft in kit is { Merchant: true } ? [] : spec.Fittings ?? [])   // (a merchant's are gear: GearPlan)
             P.Fitting(parts.At(v.FloorAt(ft.X, ft.Y)), ft);
         foreach (var a in v.AaMounts)
