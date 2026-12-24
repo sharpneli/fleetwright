@@ -45,13 +45,15 @@ public sealed class SmokeLayers
     {
         double dt = worldS - lastWorld;
         lastWorld = worldS;
-        if (double.IsNaN(u) || dt < 0 || dt > 3600)
+        if (double.IsNaN(u) || dt < -600 || dt > 86400)
         {
             u = 0;   // begun as if it had always run
             for (int k = 0; k < Count; k++)
                 (world[k], sea[k]) = (worldS - Phase(k) * LifeS, seaS - Phase(k) * LifeS);
             return;
         }
+        if (dt <= 0)
+            return;   // a pause, or the drawn clock a little back to the world: not begun again
         double was = u;
         u += Math.Min(dt / Math.Max(LifeS, LeastSeenS * speed), 0.25);
         for (int k = 0; k < Count; k++)

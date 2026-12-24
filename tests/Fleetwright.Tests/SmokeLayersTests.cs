@@ -41,6 +41,20 @@ public class SmokeLayersTests
         Assert.InRange(began, 3 * 120 * speed / life - 4, 3 * 120 * speed / life + 4);
     }
 
+    /// <summary>The drawn clock may go a little back when the speed drops: the pattern goes on, not begun again.</summary>
+    [Fact]
+    public void AStepBackDoesNotBeginThemAgain()
+    {
+        var l = new SmokeLayers();
+        l.Update(1000, 1000, 60);
+        for (int i = 1; i <= 100; i++)
+            l.Update(1000 + i, 1000 + i, 60);
+        var (shares, began) = (l.Shares, l.WorldBegan(1));
+        l.Update(1090, 1100, 1);
+        Assert.Equal(shares, l.Shares);
+        Assert.Equal(began, l.WorldBegan(1));
+    }
+
     [Fact]
     public void APuffsWaySinceIsItsStatesDifference()
     {

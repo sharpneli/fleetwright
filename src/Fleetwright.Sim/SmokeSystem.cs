@@ -125,6 +125,9 @@ public sealed partial class SmokeSystem : IWorldSystem
     AirFrame frame = AirFrame.Identity;
     Vec3d frameAt;
     bool frameSet, scheduled, idle;
+    IWeather? weather;   // the world's, and its tier, as of the last tick: for the drawing's way ahead
+    bool coarse;
+    double copiedSpeed;
     long frameMs, nextMs, handledMs = long.MinValue;
     SmokeAir air;
 
@@ -209,8 +212,9 @@ public sealed partial class SmokeSystem : IWorldSystem
         if (!settings.Smoke || version == copied)
             return;
         long ticks = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (ticks < nextCopyTicks)
+        if (ticks < nextCopyTicks && s.Speed == copiedSpeed)   // a new speed: at once, so what the last copy lacks shows with the change, not after it
             return;
+        copiedSpeed = s.Speed;
         (copied, nextCopyTicks) = (version, ticks + settings.SmokeCopyMs * System.Diagnostics.Stopwatch.Frequency / 1000);
         held.Clear();
         for (int i = 0; i < s.Contacts.Count; i++)
@@ -219,6 +223,7 @@ public sealed partial class SmokeSystem : IWorldSystem
         c.Ensure(live);
         (c.Version, c.CopiedMs, c.Frame, c.FrameMs, c.FrameAt) = (++copyVersion, s.Time.Ms, frame, frameMs, frameAt);
         (c.WindToDeg, c.DriftMs, c.SigmaV, c.LagrangianH, c.Eddies) = (air.WindToDeg, air.DriftMs, air.SigmaV, air.LagrangianH, eddies);
+        WayAhead(c, s.Speed);
         var plain = air with { Eddies = null };   // a puff's place without its eddies' offset: the drawing adds it at its time
         int n = 0;
         double copiedS = s.Time.Ms / 1000.0, minH2 = double.MaxValue, maxH2 = 0;
@@ -230,9 +235,11 @@ public sealed partial class SmokeSystem : IWorldSystem
             for (int i = src.Oldest; i >= 0; i = next[i])
             {
                 ref readonly var p = ref puffs[i];
-                // where it is in the air now but for the eddies, its drift so far folded in: the drawing carries it on from
-                // the copy and adds the eddies' offset at its own time (Z5c)
-                var at = frame.ToAir(SmokeModel.Centre(p, copiedS, frame, plain).Normalized() * Earth.Radius);
+                // where it is in the air but for the eddies and its own drift along the wind: the drawing adds both at its own
+                // time (Z5c), the drift along the wind's way then, as the sim has it
+                var still = p;
+                still.ShearMs = 0;
+                var at = frame.ToAir(SmokeModel.Centre(still, copiedS, frame, plain).Normalized() * Earth.Radius);
                 if (n == 0)
                     anchor = at;
                 var d = at - anchor;
@@ -243,7 +250,7 @@ public sealed partial class SmokeSystem : IWorldSystem
                 (r.S0h2, r.S0z2) = (p.S0h2, p.S0z2);
                 // as SmokeModel.State: a puff's own turbulence up, else the air's at its settled height
                 (r.SigmaW, r.LagrangianW) = p.SigmaW > 0 ? (p.SigmaW, p.LagrangianW) : ((float)air.SigmaW(settled), (float)air.LagrangianW(settled));
-                (r.LifeS, r.Tint, r.Shown, r.ShearMs) = (p.LifeS, (float)p.Tint, shown, p.ShearMs);
+                (r.LifeS, r.Tint, r.Shown, r.ShearMs) = (p.LifeS, (float)p.Tint, shown > 0 ? 1 + (float)Math.Max(copiedS - p.ShearFromS, 0) : 0, p.ShearMs);
                 (r.AxisX, r.AxisY, r.AxisZ, r.Along2) = ((float)p.Axis.X, (float)p.Axis.Y, (float)p.Axis.Z, p.Along2);
                 var key = p.Key - anchor;
                 (r.KeyX, r.KeyY, r.KeyZ, r.Eddy) = ((float)key.X, (float)key.Y, (float)key.Z, eddies != null ? p.Eddy : 0);
@@ -257,6 +264,37 @@ public sealed partial class SmokeSystem : IWorldSystem
         }
         (c.Count, c.Anchor, c.MinH2, c.MaxH2) = (n, anchor, minH2 == double.MaxValue ? 0 : minH2, maxH2);
         copies.Publish();
+    }
+
+    /// <summary>The air's way over the coming ticks into a copy, as <see cref="Blow"/> will carry it: far enough for the
+    /// drawing until well past the next copy at this speed (<see cref="AheadRealS"/> of real time; and as at <see cref="AheadLeastX"/> however slow it is now: the clock may be
+    /// quickened before the next copy), <see cref="SmokeCopy.MostSteps"/> ticks at most.</summary>
+    void WayAhead(SmokeCopy c, double speed)
+    {
+        c.AheadCount = 0;
+        if (!frameSet || weather == null)
+            return;
+        long t = frameMs, end = frameMs + (long)(Math.Max(speed, AheadLeastX) * AheadRealS * 1000);
+        var f = frame;
+        var (e, n) = (0.0, 0.0);
+        while (t < end && c.AheadCount < SmokeCopy.MostSteps)
+        {
+            long next = NextTick(t, coarse);
+            var (way, drift) = AirAt(next);
+            double dt = (next - t) / 1000.0, r = way * Math.PI / 180;
+            f.Advance(frameAt, way, drift, dt);
+            (e, n) = (e + Maths.Sin(r) * dt, n + Maths.Cos(r) * dt);
+            t = next;
+            c.Ahead[c.AheadCount++] = new SmokeCopy.Step { Ms = t, Frame = f, WindToDeg = way, DriftMs = drift, BlownE = e, BlownN = n };
+        }
+    }
+
+    const double AheadRealS = 1, AheadLeastX = 240;
+
+    (double WayDeg, double DriftMs) AirAt(long ms)
+    {
+        var a = SmokeAir.Of(Wandered(weather!.At(frameAt, new WorldTime(ms)), ms / 1000.0));
+        return (a.WindToDeg, a.DriftMs);
     }
 
     /// <summary>The ticks start when a ship is off rails (and stop when no trail is left).</summary>
@@ -284,12 +322,16 @@ public sealed partial class SmokeSystem : IWorldSystem
     /// in fine; the air, the merges, the retiring and the full rebuild keep the minute.</summary>
     bool Young(World world) => world.Coarse && !idle;
 
+    /// <summary>The first tick (or young step) after a world time.</summary>
+    long NextTick(long now, bool coarse)
+    {
+        long step = coarse || idle ? settings.SmokeCoarseTickMs : settings.SmokeTickMs, next = (now / step + 1) * step;
+        return coarse && !idle ? Math.Min(next, (now / settings.SmokeYoungMs + 1) * settings.SmokeYoungMs) : next;
+    }
+
     void Schedule(World world)
     {
-        long step = TickMs(world), now = world.Time.Ms;
-        nextMs = (now / step + 1) * step;
-        if (Young(world))
-            nextMs = Math.Min(nextMs, (now / settings.SmokeYoungMs + 1) * settings.SmokeYoungMs);
+        nextMs = NextTick(world.Time.Ms, world.Coarse);
         world.Schedule(new WorldTime(nextMs), EventTier.Fine, 0, Id, TickEvent);
         scheduled = true;
     }
@@ -365,6 +407,7 @@ public sealed partial class SmokeSystem : IWorldSystem
     /// tier's young steps too, docs/battle/coarse.md: a gust held for a minute put the whole minute's smoke off).</summary>
     void Blow(World world, long t)
     {
+        (weather, coarse) = (world.Weather, world.Coarse);   // for the drawing's way ahead
         air = SmokeAir.Of(Wandered(world.Weather.At(frameAt, world.Time), t / 1000.0));
         if (frameSet)
             air = air with { WindDir = Earth.Forward(frameAt, air.WindToDeg) };   // the drift's way, once a tick

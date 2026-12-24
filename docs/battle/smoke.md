@@ -715,6 +715,10 @@ accumulation and collapse passes before the main pass and a resolve in it. Logge
   last copy is `SmokeCopyMs` (250 ms) of real time old, into a triple buffer of its own (a copy outlives the
   snapshots). Not every fill: 43k puffs at Jutland take 1.85 ms on the sim's thread, at most four times a real second.
   The air's frame and its drift go with it.
+- **The way ahead** (2026-12-24): a copy also holds the air's frame and wind at each of the sim's coming ticks
+  (`SmokeCopy.Ahead`, `SmokeSystem.WayAhead`: four minutes, or a second of real time at the speed), so the drawing has the air as the
+  sim will, gusts and all; a puff's place is copied without its own drift, which the drawing adds along the wind as it turns.
+  The last copy is drawn on while the next fades in.
 - **Exact between copies:** a puff's state is closed form in its age and the air's frame a rotation at a steady rate,
   so the render thread carries the frame on to its own frame's time (`SmokeCopy.FrameAtMs`) and the vertex shader works
   each puff out there (`smokefield.glsl`, the GLSL twin of `SmokeModel.State`). Only a puff laid since the copy shows

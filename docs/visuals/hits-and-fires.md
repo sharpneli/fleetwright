@@ -448,6 +448,22 @@ be mild, not fully opaque in the thin parts.
   size, `smokeresolve.frag`); and where it's thick and fresh the billows are rounded heaps with creases between (`puffy`).
 - **Cost** (1440p medians): four battlecruisers in smoke 2.3 and 2.4 ms before, 2.5 and 2.2 after; a deck fire close in 3.2 and 3.0.
 
+**V6, no jumps when the speed changes (2026-12-24).** The user: dropping from a high speed to a low one, "some of the smoke
+blobs jump"; "time compression should not cause visual changes like that". The field comes to the drawing as a copy every 250 ms
+of real time, and the drawing carried it on by the wind as it blew at the copy: at 60x a guess of 15 s, at 240x of a minute, and
+the gusts made each new copy move all the smoke. In motion that didn't show; after a drop the last correction, and what had
+been laid and merged since, landed on a picture nearly still. Now (`docs/battle/smoke.md` "The way ahead"):
+
+- the copy brings the air's way over the sim's coming ticks (exact: the gusts are closed form), and each puff's own drift is added
+  up along the turning wind; what a copy brings that the last lacked fades over in 0.22 s, both drawn meanwhile; and a new
+  speed brings a copy at once;
+- the pattern's layers go on when the drawn clock steps back; that clock (`WorldSession.Clock`), left a little ahead by a drop,
+  runs at half speed till the world has caught up instead of going back, and eases to where a pause stopped.
+
+How far a new copy moved the smoke (the mean of the copies' medians, and the worst of it on dropping to 1x): 60x 9 m before, 0.1 after; 240x
+48 and 0.8; after the drop 14 and about 1. Every frame of a drop filmed: the picture's jump a moment later, 6 to 24 times
+a frame's usual change, is gone. At 3,000x few puffs outlive a copy's 12 minutes, and those still move by some 100 m.
+
 **Next:** burning ships at a Jutland by eye and in frame time, burning charges too. First the spikes: the deck fire close in
 (0.12 m/px, 1440p) has frames of 20-29 ms of GPU, with V2's shader as with V3's and with the fires' lights alone, and the same
 run's p95 anywhere from 3.6 to 10.7 ms; the one run with the fires off had none.

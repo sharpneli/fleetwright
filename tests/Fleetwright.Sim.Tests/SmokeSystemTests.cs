@@ -314,6 +314,63 @@ public class SmokeSystemTests(ITestOutputHelper output)
         Assert.Equal(clear.All, clear.Shown);   // in sight: held, all of it drawn
     }
 
+    /// <summary>A copy drawn on until the next one comes has the smoke where the next one has it, however long that is (at a high
+    /// speed a quarter of a second is a minute of gusts): nothing moves when a copy arrives (the user, 2026-12-24: blobs jumped
+    /// when the clock was slowed).</summary>
+    [Theory]
+    [InlineData(1, 60)]
+    [InlineData(60, 60)]
+    [InlineData(240, 120)]
+    public void The_next_copy_finds_the_smoke_where_the_last_one_drew_it(double speed, double laterS)
+    {
+        var w = Engaged(On with { SmokeCopyMs = 0 });
+        w.Apply(Command.SetWeather(25_000, 225, 10));
+        Run(w, 5);
+        w.Apply(Command.SetSpeed(speed));
+        Run(w, 3);
+        var snap = new Snapshot();
+        SmokeCopy Copied()
+        {
+            w.Fill(snap, true);
+            snap.SmokeCopies!.Acquire();
+            return snap.SmokeCopies.Front;
+        }
+        var first = Copied();
+        var last = new SmokeCopy();
+        last.TakeAllButRecords(first);
+        var records = first.Records[..first.Count];
+        w.AdvanceTo(new WorldTime(w.Time.Ms + (long)(laterS * 1000)));
+        var next = Copied();
+        Assert.True(next.CopiedMs - last.CopiedMs >= laterS * 1000 - 1);
+
+        var a = last.FrameAtMs(next.FrameMs).ToWorld(last.Anchor);
+        var b = next.Frame.ToWorld(last.Anchor);
+        var steady = last.Frame;   // as it was: the wind at the copy kept up
+        steady.Advance(last.FrameAt, last.WindToDeg, last.DriftMs, (next.FrameMs - last.FrameMs) / 1000.0);
+        output.WriteLine($"{speed}x, {laterS} s on: the air {(a - b).Length:F3} m off, by the copy's own wind {(steady.ToWorld(last.Anchor) - b).Length:F1} m");
+        Assert.InRange((a - b).Length, 0, 0.05);
+
+        static Vec3d Drawn(SmokeCopy c, in SmokeRecord r, long ms)
+        {
+            var f = c.FrameAtMs(ms, out _, out var blown);
+            var at = f.ToWorld(c.Anchor);
+            return f.ToWorld(c.Anchor + new Vec3d(r.X, r.Y, r.Z)) + (Earth.Forward(at, c.WindToDeg) * (r.Shown - 1)
+                + Earth.Forward(at, 90) * blown.E + Earth.Forward(at, 0) * blown.N) * r.ShearMs;
+        }
+        static (long, long, long, long) Id(SmokeCopy c, in SmokeRecord r) => ((long)Math.Round((c.CopiedMs / 1000.0 + r.Born) * 10),
+            (long)Math.Round((c.Anchor.X + r.KeyX) / 4), (long)Math.Round((c.Anchor.Y + r.KeyY) / 4), (long)Math.Round((c.Anchor.Z + r.KeyZ) / 4));
+        var had = new Dictionary<(long, long, long, long), Vec3d>();
+        foreach (var r in records)
+            had[Id(last, r)] = Drawn(last, r, next.CopiedMs);
+        var off = new List<double>();
+        for (int i = 0; i < next.Count; i++)
+            if (had.TryGetValue(Id(next, next.Records[i]), out var was))
+                off.Add((Drawn(next, next.Records[i], next.CopiedMs) - was).Length);
+        off.Sort();
+        output.WriteLine($"{off.Count} puffs in both of {next.Count}: median {off[off.Count / 2]:F2} m off");
+        Assert.InRange(off[off.Count / 2], 0, 2);
+    }
+
     [Fact]
     public void The_index_finds_what_summing_every_puff_finds()
     {

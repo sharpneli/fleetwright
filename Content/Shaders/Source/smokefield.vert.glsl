@@ -23,7 +23,7 @@ layout(set = 1, binding = 0) uniform View
     vec4 m1;       // xyz: its second row; w: the Lagrangian time across, s
     vec4 m2;       // xyz: its third row; w: the edge's optical depth
     vec4 anchor;   // xyz: the copy's anchor on the sea, m from the eye; w: a gain on the extinction
-    vec4 wind;     // xyz: the way the wind blows at the view's centre
+    vec4 wind;     // xyz: the way the wind blew at the copy
     vec4 eddyK[FIELD_EDDY_MODES];   // the large eddies' modes (smokefield.glsl's fieldEddy)
     vec4 eddyD[FIELD_EDDY_MODES];
     vec4 grainE;   // the grain's plane in the air's frame (Z5d): xyz its first axis; w: the gain (0 none)
@@ -33,6 +33,7 @@ layout(set = 1, binding = 0) uniform View
     vec4 flow;     // xyz: when each of the pattern's three layers last began, s before the frame
     vec4 flowO;    // xy, zw: the first two layers' own places on the plane, m
     vec4 flowP;    // xy: the third's
+    vec4 blown;    // xyz: how long and which way the wind has blown since the copy, s
 };
 
 layout(location = 0) out vec2 fragLoc;
@@ -66,10 +67,10 @@ void main()
         return;
     float edge = sqrt(2.0 * log(peak / m2.w));
     vec2 reach = vec2(max(sl * edge, sl), max(s * edge, s));
-    // carried by the air's frame, and on along the wind by its own drift against it since the copy (folded in up to it:
-    // low smoke lags, high runs ahead); its offset by the large eddies at the frame's time added in the air's frame (Z5c)
+    // carried by the air's frame, and on along the wind by its own drift against it (low smoke lags, high runs ahead); its offset by the large eddies at the frame's time added in the air's frame (Z5c)
     vec3 at = p.at.xyz + fieldEddy(p, eddyK, eddyD);
-    vec3 rel = anchor.xyz + vec3(dot(m0.xyz, at), dot(m1.xyz, at), dot(m2.xyz, at)) + wind.xyz * (p.misc.w * max(north.w, 0.0));
+    vec3 drifted = p.misc.w * (wind.xyz * (p.misc.z - 1.0) + blown.xyz);
+    vec3 rel = anchor.xyz + vec3(dot(m0.xyz, at), dot(m1.xyz, at), dot(m2.xyz, at)) + drifted;
     vec2 corners[6] = vec2[](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(-1, 1));
     vec2 loc = reach * corners[gl_VertexIndex];   // along its long axis, across it
     vec2 plane = dirL * loc.x + vec2(-dirL.y, dirL.x) * loc.y;
@@ -96,6 +97,7 @@ void main()
     fragPuff = vec4(peak, 0.5 / (sl * sl), p.misc.y, 0.5 / (s * s));
     // the corner's place on the sea back in the air's frame (unlifted), onto the grain's plane
     vec3 w = east.xyz * plane.x + north.xyz * plane.y;
+    w += drifted;
     vec3 airAt = at + m0.xyz * w.x + m1.xyz * w.y + m2.xyz * w.z;
     vec2 onPlane = vec2(dot(airAt, grainE.xyz), dot(airAt, grainN.xyz)) + grainO.xy;
     vec2 on[3];

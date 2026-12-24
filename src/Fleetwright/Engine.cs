@@ -218,6 +218,7 @@ public unsafe class Sdl3GpuEngine : IDisposable
     public Func<double>? FilmClock { get; set; }
     private int _filmed;
     private double _filmFrom;
+    private readonly List<Task> _filmSaves = [];
 
     // The scene drawn into the main target (the ship viewer today), instead of the scene graph below
     public IScene? Scene { get; set; }
@@ -1128,6 +1129,7 @@ public unsafe class Sdl3GpuEngine : IDisposable
                 // The screenshot is taken in Draw; the run ends with it
                 if (_screenshotTaken)
                 {
+                    Task.WaitAll(_filmSaves);
                     Console.WriteLine($"Screenshot complete. Exiting after frame {FrameNumber}.");
                     _isRunning = false;
                 }
@@ -1659,7 +1661,21 @@ public unsafe class Sdl3GpuEngine : IDisposable
                 cw = Math.Clamp(crop.Width, 1, (int)w - x0);
                 ch = Math.Clamp(crop.Height, 1, (int)h - y0);
             }
-            err = SavePng(pixels + ((long)y0 * w + x0) * 4, cw, ch, (int)w * 4, path);
+            if (Film.Frames > 1)
+            {
+                // a film's frames are saved off the frame loop: saved in it, each held the frame up a fifth of a second, and
+                // the film showed that instead of the motion
+                var kept = new ReadOnlySpan<byte>(pixels, (int)(w * h * 4)).ToArray();
+                _filmSaves.Add(Task.Run(() =>
+                {
+                    fixed (byte* k = kept)
+                        if (SavePng(k, (int)w, (int)h, (int)w * 4, path) is { } failed)
+                            Console.Error.WriteLine($"Failed to save {path}: {failed}");
+                }));
+                err = null;
+            }
+            else
+                err = SavePng(pixels + ((long)y0 * w + x0) * 4, cw, ch, (int)w * 4, path);
             SDL_UnmapGPUTransferBuffer(_device, download);
         }
         else

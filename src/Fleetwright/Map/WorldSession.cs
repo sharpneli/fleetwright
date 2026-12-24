@@ -567,12 +567,12 @@ public sealed class WorldSession : IDisposable
     /// <summary>The world time the map draws at this frame, ms (docs/battle/plan.md step 2.7c): the newest snapshot's
     /// time, smoothed. The sim publishes on its own beat (every few ms while behind), so a frame gets one snapshot's
     /// worth of motion or two; drawn at its snapshot's time, a ship at 1,000x lurched. This clock runs on at the speed
-    /// the world is keeping and leans a tenth of the way to each new snapshot; it never runs back, gets no more than a
+    /// the world is keeping and leans a tenth of the way to each new snapshot; it never runs back (but the eased end of a pause), gets no more than a
     /// frame's step ahead of a new snapshot, runs on up to <see cref="LeadS"/> of real time past one while no new one
-    /// comes (a sim stall: workers.md W16e), and jumps to it after a pause, a load or a longer stall. Its rate is
+    /// comes (a sim stall: workers.md W16e), and jumps to it after a load or a longer stall. Its rate is
     /// the achieved speed, never above the asked: a drop from a run or the flat-out fine tier (docs/map-ui/input.md) is
-    /// in the snapshot at once, while the achieved speed is measured over a window and lags; and a clock left far ahead
-    /// by the old rate jumps back to the world. Poses are extrapolated to it along their arcs (ShipsView.PoseAt).</summary>
+    /// in the snapshot at once, while the achieved speed is measured over a window and lags; and a clock left ahead
+    /// by the old rate runs at half speed till the world has caught up, or jumps back when that would take long. Poses are extrapolated to it along their arcs (ShipsView.PoseAt).</summary>
     public long DrawMs { get; private set; }
 
     double drawMs = double.NaN;
@@ -584,6 +584,10 @@ public sealed class WorldSession : IDisposable
     /// freeze and a jump.</summary>
     const double LeadS = 0.3;
 
+    /// <summary>How far ahead of the world a drop in speed may leave the clock, s of real time at the new speed, for it to run at half
+    /// speed until the world has caught up; further, it goes back to the world at once.</summary>
+    const double CatchUpS = 2;
+
     void Clock(double dt)
     {
         var s = Current;
@@ -591,8 +595,13 @@ public sealed class WorldSession : IDisposable
         double rate = s.Paused ? 0 : Math.Clamp(s.AchievedSpeed, 0, s.Speed);
         double step = rate * dt * 1000, lead = rate * LeadS * 1000, far = Math.Max(4 * step, 1) * 4;
         bool fresh = s.Sequence != drawSequence;
-        if (double.IsNaN(drawMs) || drawGeneration != Generation || s.Paused || latest - drawMs > far || drawMs - latest > Math.Max(far, lead + step))
-            drawMs = latest;   // a new world, a pause, a stall, or ahead from a faster clock: where the world is
+        if (double.IsNaN(drawMs) || drawGeneration != Generation || latest - drawMs > far && !s.Paused
+            || drawMs - latest > Math.Max(far, rate * CatchUpS * 1000 + step) && !s.Paused)
+            drawMs = latest;   // a new world, a stall, or far ahead from a faster clock: where the world is
+        else if (s.Paused)
+            drawMs = Math.Abs(latest - drawMs) < 1 ? latest : drawMs + (latest - drawMs) * Math.Min(dt * 12, 1);   // eased to where it stopped
+        else if (drawMs - latest > lead + step)
+            drawMs += step / 2;   // a little ahead from a faster clock: at half speed till the world has caught up
         else
         {
             // on at the speed the world kept; a new snapshot leaned towards, and the clock never more than a frame past it; between
