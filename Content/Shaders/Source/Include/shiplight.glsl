@@ -9,7 +9,7 @@
 
 layout(set = 3, binding = LIGHTS_BINDING) uniform Lights
 {
-    vec4 sunRad;    // rgb: the sun's light, linear (0 when down)
+    vec4 sunRad;    // rgb: the sun's light, linear (0 when down); w: the ships' gain by day
     vec4 moonRad;   // rgb: the moon's
     vec4 skyAmb;    // rgb: the ambient from above; w: the light's level, sRGB-coded (a flat white deck), for unlit constants
     vec4 seaAmb;    // rgb: the ambient from below; w: the horizon's brightness over the zenith's (the analytic sky)
@@ -233,7 +233,7 @@ vec3 shipShade(vec3 albedoSrgb, vec3 n, vec3 v, vec3 lSun, vec3 lMoon, float rou
     nl = dot(n, lMoon);
     if (nl > 0.0)
         c += (diffuse + spec * look.w * specularPi(n, v, lMoon, nl, a, f0)) * moonRad.rgb * nl;
-    c = nightSee(c) + diffuse * lightResponse(extra);
+    c = nightSee(c) * sunRad.w + diffuse * lightResponse(extra);
     return linearToSrgb(shoulder(c, look.z));
 }
 

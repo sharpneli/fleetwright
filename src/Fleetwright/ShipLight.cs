@@ -72,6 +72,12 @@ public sealed class LightTable
     /// away, and the horizon's brightness over the zenith's in what gloss reflects (the analytic sky).</summary>
     public float Roughness = 1f, Specular = 1f, Knee = 0.8f, Shadow = 0.9f, Horizon = 1.4f;
 
+    /// <summary>A gain by day on the natural light the ships send back, theirs alone (not the sea's or the effects'):
+    /// with <see cref="SunZenith"/> a deck shows its colour as drawn only under the sun overhead, and at a mid height is
+    /// a quarter darker (docs/visuals/sprite-rework.md decision 3). Gone by night, where the night eye sets the
+    /// level.</summary>
+    public float ShipGain = 1f;
+
     /// <summary>Sets one scalar knob from "name:value" (the -lights= flag); false if it isn't one.</summary>
     public bool Set(string nameValue)
     {
@@ -84,6 +90,7 @@ public sealed class LightTable
             case "specular": Specular = v; break;
             case "knee": Knee = v; break;
             case "shadow": Shadow = v; break;
+            case "gain": ShipGain = v; break;
             case "horizon": Horizon = v; break;
             case "moonsky": MoonSky = v; break;
             case "eye": EyeGain = v; break;
@@ -113,7 +120,7 @@ public struct LightUniforms
     /// docs/visuals/night-lights.md Q10b), each of eight, so none crowds another out.</summary>
     public const int MaxLights = 24, MaxFlashes = 8, MaxFires = 8, MaxNight = 8;
 
-    /// <summary>rgb: the sun's light, linear (0 when down); w unused.</summary>
+    /// <summary>rgb: the sun's light, linear (0 when down); w: the ships' gain by day (<see cref="LightTable.ShipGain"/>).</summary>
     public Vector4 SunRad;
     /// <summary>rgb: the moon's light; w unused.</summary>
     public Vector4 MoonRad;
@@ -177,7 +184,7 @@ public struct ShipLights
     public double Lux;
 
     /// <summary>The flat look: the albedo as drawn, no light (the poster's "flat").</summary>
-    public static ShipLights Flat => new() { Uniforms = new LightUniforms { Sky = new(1, 1, 1, 1) }, SunDir = new(0, 0, 1), MoonDir = new(0, 0, 1) };
+    public static ShipLights Flat => new() { Uniforms = new LightUniforms { SunRad = new(0, 0, 0, 1), Sky = new(1, 1, 1, 1) }, SunDir = new(0, 0, 1), MoonDir = new(0, 0, 1) };
 
     /// <summary>The light at a place, once a frame. Every vector unit, in one set of axes (Earth-fixed on the map,
     /// ship-local in the viewer): <paramref name="up"/> the local vertical, <paramref name="sun"/> and
@@ -243,6 +250,7 @@ public struct ShipLights
         lux = lux * motion + (dayMeans.Day * NightLight.SunLux(30) + (1 - dayMeans.Day) * lapseLux) * (1 - motion);
         double rods = t.Purkinje * SmoothStep(t.PurkinjeLogLux[0], t.PurkinjeLogLux[1], Math.Log10(Math.Max(lux, 1e-8)));
 
+        float shipGain = 1 + (t.ShipGain - 1) * (dayShare * m + (float)dayMeans.Day * (1 - m));
         var rod = Chroma(t.RodTint);
         double white = Lum(sunRad) * Math.Max(Vec3d.Dot(sunDir, up), 0) + Lum(moonRad) * moonUp + amb;
         double level = Encode(Lum(sunRad) * Math.Max(Vec3d.Dot(sunDir, up), 0) + amb);
@@ -250,7 +258,7 @@ public struct ShipLights
         {
             Uniforms = new LightUniforms
             {
-                SunRad = new Vector4(sunRad, 0),
+                SunRad = new Vector4(sunRad, shipGain),
                 MoonRad = new Vector4(moonRad, 0),
                 Sky = new Vector4(sky, (float)Math.Min(level, 1)),
                 Sea = new Vector4(sea, t.Horizon),

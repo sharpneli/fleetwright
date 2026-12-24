@@ -15,7 +15,7 @@ their method: they are placed by hand, have the sun baked in and know nothing of
 
 R1-R7 are done (2026-12-24), carriers and PT boats aside. Nothing is half done.
 
-- Next: R8, tuning by eye at a Jutland. After the sprites, a VFX pass on the fire effects (user, 2026-12-24).
+- Next: R8, tuning by eye at a Jutland: measured, the ships' daylight gain awaits the user's pick (R8 below). After the sprites, a VFX pass on the fire effects (user, 2026-12-24).
 - With the campaign: a peacetime setup, awnings rigged and the like (user, 2026-12-24). Its first drawing is kept in
   `bench/awning_rigged.cs.txt`.
 - Waiting until they enter the game (user): carriers' edges and flight decks, PT boats (R6f).
@@ -390,6 +390,17 @@ over the new decks.
 - **Recognition stripes** stay as they are: R2's paint and R3's wear already show the planks through them.
 
 **R8. Tuned by eye** at a Jutland and in the ship viewer; memory, bake time and frame time against today's.
+
+- **Costs, measured 2026-12-24** against the build before R1 (`385d65eff`), a paused Jutland at 1080p, DevRelease, two runs each:
+  art 18-19 s of thread time (23-26 before), all in 7.7-8.0 s after asking (7.7-8.2); the graphics card's memory about
+  2.9 GB over idle (5.6 before; the cause not looked into); the scene's GPU time the same within the noise, at 3 m/px and with
+  six ships at 0.3 m/px. R7's damage shader against the old one on a Bismarck under fire at 0.13 m/px: 2.5 ms a frame both
+  (0.05-0.08 ms more at the median).
+- **The light** (decision 3; `img/r8-light.jpg`): the rework's wear and gear made decks 4-16% darker by day than before (six
+  ships, mean linear luminance; to 20% at a 5° sun), on top of the mid sun's dimming. `LightTable.ShipGain` (`-lights=gain:1.28`)
+  is a gain by day on the ships alone, gone by night. It stands at 1 (nothing changed) until the user picks 1, 1.28 or 1.5.
+- **Seen:** steaming with the wind behind them, the battlecruisers at 16:15 all but vanish at 1.2 m/px under their own
+  funnel smoke; without the smoke field they read well. The smoke's look, not the sprites'.
 
 **When:** this is drawing only, so it can't disturb the alpha: R1 can start any time (nothing shows). R2 and R3 should land together, since
 fresh planks without wear look like a model kit. If the alpha should show the new look early, R1-R3 alone carry most of
