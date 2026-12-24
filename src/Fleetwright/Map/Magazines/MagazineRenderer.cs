@@ -49,18 +49,18 @@ public sealed unsafe class MagazineRenderer : IDisposable
     const float MaxDrift = 3;
 
     readonly SDL_GPUDevice* device;
-    readonly SDL_GPUShader* vs, fsBody, fsShadow, vsJet, fsJet, fsTrail;
-    readonly DynamicGpuBuffer buf, jetBuf, trailBuf;
-    SDL_GPUGraphicsPipeline* bodyPipe, shadowPipe, jetPipe, trailPipe;
+    readonly SDL_GPUShader* vs, fsBody, fsShadow, vsJet, fsJet, fsTrail, fsFire;
+    readonly DynamicGpuBuffer buf, jetBuf, trailBuf, fireBuf;
+    SDL_GPUGraphicsPipeline* bodyPipe, shadowPipe, jetPipe, trailPipe, firePipe;
     readonly Splashes.SplashBook? splashes;
     SDL_GPUTextureFormat pipeFormat;
     SDL_GPUSampleCount pipeSamples;
     bool pipeDepth;
-    int uploaded, jetsUploaded, trailsUploaded;
+    int uploaded, jetsUploaded, trailsUploaded, firesUploaded;
 
     MagazineGpu[] items = new MagazineGpu[8];
-    MagazineJetGpu[] jets = new MagazineJetGpu[32], trails = new MagazineJetGpu[64];
-    int count, jetCount, trailCount;
+    MagazineJetGpu[] jets = new MagazineJetGpu[32], trails = new MagazineJetGpu[64], fires = new MagazineJetGpu[32];
+    int count, jetCount, trailCount, fireCount;
     Vector2 windDir, shadowDrift;
     double windMs;
     ShipLights lights = ShipLights.Flat;
@@ -96,11 +96,13 @@ public sealed unsafe class MagazineRenderer : IDisposable
         vsJet = GpuShader.Load(device, "Content/Shaders/Compiled/magazine_jet.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
         fsJet = GpuShader.Load(device, "Content/Shaders/Compiled/magazine_jet.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1, 0, 2);
         fsTrail = GpuShader.Load(device, "Content/Shaders/Compiled/magazine_trail.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1, 0, 2);
-        if (vs == null || fsBody == null || fsShadow == null || vsJet == null || fsJet == null || fsTrail == null)
+        fsFire = GpuShader.Load(device, "Content/Shaders/Compiled/fire.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1, 0, 2);
+        if (vs == null || fsFire == null || fsBody == null || fsShadow == null || vsJet == null || fsJet == null || fsTrail == null)
             throw new InvalidOperationException("magazine shaders failed to load");
         buf = new DynamicGpuBuffer(device, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, BufferBytes);
         jetBuf = new DynamicGpuBuffer(device, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, JetBufferBytes);
         trailBuf = new DynamicGpuBuffer(device, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, JetBufferBytes);
+        fireBuf = new DynamicGpuBuffer(device, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, BufferBytes);
     }
 
     // ------------------------------------------------------------------ the CPU side
@@ -115,7 +117,7 @@ public sealed unsafe class MagazineRenderer : IDisposable
         if (smoke != null && MagazineLook.On && (MagazineLook.Parts & 32) != 0)
             Book.SpawnSmoke(smoke, smokeNow);
         lights = frameLights;
-        count = jetCount = trailCount = 0;
+        count = jetCount = trailCount = fireCount = 0;
         Ready = false;
         if (world <= 0)
             return;
@@ -161,7 +163,7 @@ public sealed unsafe class MagazineRenderer : IDisposable
             SunL = new Vector4(sunL, 0), MoonL = new Vector4(moonL, 0), ShadowL = new Vector4(shadowDrift, on, 0),
             Misc = new Vector4((float)k, (float)mpp, (float)MagazineLook.Steps, (float)PerCandela),
             FireK = new Vector4((float)MagazineLook.ColdK, (float)MagazineLook.HotK, (float)MagazineLook.SootAlbedo, 0),
-            More = new Vector4(0, 0, (float)MagazineLook.Whiten, 0),
+            More = new Vector4(0, 0, (float)MagazineLook.Whiten, (float)Fires.FireLook.Day),
         };
         // the wind, toward where it blows (east, north), and its speed at 10 m
         double toward = (s.Weather.WindFromDeg + 180) * Math.PI / 180;
@@ -473,6 +475,32 @@ public sealed unsafe class MagazineRenderer : IDisposable
         });
     }
 
+    /// <summary>A fire's flames as one volume (fire.frag; docs/visuals/hits-and-fires.md): its bed a disc of
+    /// <paramref name="r"/> m at <paramref name="seaAt"/>, the flames <paramref name="lenM"/> m long to
+    /// <paramref name="tip"/> as drawn (metres east and north), its smoke drawn <paramref name="smoke"/> of their length
+    /// over them, <paramref name="black"/> 0-1. Off the screen, nothing.</summary>
+    public void AddFire(in MapView view, Vec3d seaAt, Vector2 tip, double r, double heat0, double heat1, double lenM, double black, double smoke,
+        double strength, double clock, float seed)
+    {
+        if (strength <= 0.002 || !view.Project(seaAt, out double px, out double py))
+            return;
+        var end = tip * (float)(1 + smoke);
+        double reach = (end.Length() + 2 * r) / view.MetresPerPixel + 4;
+        if (px < -reach || py < -reach || px > view.Width + reach || py > view.Height + reach)
+            return;
+        var rel = seaAt - view.Eye;
+        var pad = new Vector2(1.4f * (float)r);
+        if (fireCount == fires.Length)
+            Array.Resize(ref fires, fireCount * 2);
+        var (lo, hi) = (Vector2.Min(Vector2.Zero, end) - pad, Vector2.Max(Vector2.Zero, end) + pad);
+        fires[fireCount++] = new MagazineJetGpu
+        {
+            Base = new Vector4((float)rel.X, (float)rel.Y, (float)rel.Z, seed), Seg = new Vector4(0, 0, tip.X, tip.Y),
+            Shape = new Vector4((float)r, (float)black, (float)heat0, (float)heat1),
+            Look = new Vector4((float)strength, (float)clock, (float)lenM, (float)smoke), Quad = new Vector4(lo, hi.X, hi.Y),
+        };
+    }
+
     /// <summary>The light a fire of <paramref name="kelvin"/> over <paramref name="areaM2"/> throws on the sea and the ships
     /// (display units × m²): its brightness as drawn this frame, compressed as the flashes' halo's source, times its area
     /// over pi (FlashRenderer's rule), times a share. Needs <see cref="Ready"/>.</summary>
@@ -544,6 +572,9 @@ public sealed unsafe class MagazineRenderer : IDisposable
         trailsUploaded = Math.Min(trailCount, (int)(JetBufferBytes / MagazineJetGpu.SizeInBytes));
         if (trailsUploaded > 0)
             trailBuf.Upload(cmd, trails.AsSpan(0, trailsUploaded));
+        firesUploaded = Math.Min(fireCount, (int)(BufferBytes / MagazineJetGpu.SizeInBytes));
+        if (firesUploaded > 0)
+            fireBuf.Upload(cmd, fires.AsSpan(0, firesUploaded));
     }
 
     void EnsurePipelines(RenderTarget target)
@@ -563,12 +594,13 @@ public sealed unsafe class MagazineRenderer : IDisposable
         bodyPipe = B().SetShaders(vs, fsBody).Build(device);
         shadowPipe = B().SetShaders(vs, fsShadow).Build(device);
         trailPipe = B().SetShaders(vsJet, fsTrail).Build(device);
+        firePipe = B().SetShaders(vsJet, fsFire).Build(device);
         var jb = new GpuPipelineBuilder().SetColorFormat(target.ColorFormat).SetMultisampling(target.SampleCount)
             .SetCullMode(SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE).EnableBlendingScreen().ClearVertexLayout().SetShaders(vsJet, fsJet);
         jetPipe = (target.HasDepth
             ? jb.SetDepthFormat(RenderTarget.DepthFormat).EnableDepthTest(false, SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL)
             : jb.NoDepthTarget().DisableDepthTest()).Build(device);
-        if (bodyPipe == null || shadowPipe == null || jetPipe == null || trailPipe == null)
+        if (bodyPipe == null || shadowPipe == null || jetPipe == null || trailPipe == null || firePipe == null)
             throw new InvalidOperationException($"magazine pipelines: {SDL_GetError()}");
     }
 
@@ -582,7 +614,9 @@ public sealed unsafe class MagazineRenderer : IDisposable
             SDL_ReleaseGPUGraphicsPipeline(device, jetPipe);
         if (trailPipe != null)
             SDL_ReleaseGPUGraphicsPipeline(device, trailPipe);
-        bodyPipe = shadowPipe = jetPipe = trailPipe = null;
+        if (firePipe != null)
+            SDL_ReleaseGPUGraphicsPipeline(device, firePipe);
+        bodyPipe = shadowPipe = jetPipe = trailPipe = firePipe = null;
     }
 
     void Pass(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipe, in MapView view, int mode,
@@ -623,11 +657,13 @@ public sealed unsafe class MagazineRenderer : IDisposable
     /// boom hides the splashes falling round the ship it is destroying.</summary>
     public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view)
     {
-        if (uploaded == 0 && jetsUploaded == 0 && trailsUploaded == 0)
+        if (uploaded == 0 && jetsUploaded == 0 && trailsUploaded == 0 && firesUploaded == 0)
             return;
         EnsurePipelines(target);
         if (trailsUploaded > 0)
             Pass(cmd, pass, trailPipe, view, 0, trailBuf, trailsUploaded);
+        if (firesUploaded > 0)
+            Pass(cmd, pass, firePipe, view, 0, fireBuf, firesUploaded);
         if (uploaded > 0 && (MagazineLook.Parts & 1) != 0)
             Pass(cmd, pass, bodyPipe, view, 0);
         if (jetsUploaded > 0)
@@ -643,11 +679,13 @@ public sealed unsafe class MagazineRenderer : IDisposable
         buf.Dispose();
         jetBuf.Dispose();
         trailBuf.Dispose();
+        fireBuf.Dispose();
         SDL_ReleaseGPUShader(device, vs);
         SDL_ReleaseGPUShader(device, fsBody);
         SDL_ReleaseGPUShader(device, fsShadow);
         SDL_ReleaseGPUShader(device, vsJet);
         SDL_ReleaseGPUShader(device, fsJet);
         SDL_ReleaseGPUShader(device, fsTrail);
+        SDL_ReleaseGPUShader(device, fsFire);
     }
 }

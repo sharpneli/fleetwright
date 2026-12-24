@@ -361,6 +361,23 @@ FadeS`, `-funnels=life:` 8 s), whole for 0.4 of it and thinned to nothing by its
 puffs every 8 m with an 8 m core, so the plume reads as one dense ribbon ~80 m long thinning over ~120 m more at 20 kn.
 Fire smoke keeps its physical trail.
 
+## The VFX pass on the fires (from 2026-12-24)
+
+The user's order: after the sprite rework. It replaces what I4 says of the flames' drawing; the sim's facts are the same.
+
+**V1, the flames as a volume (2026-12-24, for the user's look; `hits-and-fires/img/v1-flames.jpg`).** I4's tongues were the
+magazine's jets: flat cones with their feet cut off straight, screened onto the deck, so by day they washed out pale. Now a
+fire is one body over all that burns (`fire.frag`, `MagazineRenderer.AddFire`), marched from its top down through the effects
+camera: noise rising through it, burning in seats rather than whole, torn into tongues above, licking downwind; its soot
+covers what's behind it, and its own dark smoke joins it to the field's plume. Charges burning are the same, hotter and
+narrower. The looks that aren't physics, all [EST]: `height` 1.8 of Heskestad's, `day` 0.75 the least a flame shows of
+white by day (a real one is far dimmer than a sunlit deck), `soot` 1.2 lengths of smoke over the flames. The light's colour
+is a sooty flame's, `hue` 1,850 K: at 1,250 K, which still sets its strength, it lit the ship a flat deep red. GPU time of one
+fire at 0.1 m/px: within the noise (3.0 ms a frame at the median with and without).
+
+**Next:** the field's plume starts light grey, a growing fire's, over dark flames; funnel smoke lying over a line that
+steams with the wind behind her hides it at middle zooms (seen at the Jutland, 16:15); burning ships at a Jutland by eye.
+
 ## Later
 
 - **The colour pass:** smoke colours by fire, filler and fuel, soot yields and the funnels' output from the research

@@ -7,8 +7,9 @@ namespace Fleetwright.Map.Fires;
 /// back (decision 9).</summary>
 public static class FireLook
 {
-    /// <summary>A scale on the flames' height (1: Heskestad's, L = 0.235 Q^0.4 − 1.02 D, Q in kW over D m).</summary>
-    public static double Height = 1;
+    /// <summary>A scale on the flames' height (1: Heskestad's, L = 0.235 Q^0.4 − 1.02 D, Q in kW over D m; 1.8, so a deck fire's
+    /// tongues show from above [EST]).</summary>
+    public static double Height = 1.8;
 
     /// <summary>The flames' puffing: Q's tongues rise and break at f = 1.5/√D Hz (a pool fire's), by this much of their
     /// length (the flicker's depth).</summary>
@@ -26,10 +27,18 @@ public static class FireLook
     /// drawn that they throw on the sea, the ships and the smoke [EST].</summary>
     public static double Kelvin = 1250, LightShare = 0.3;
 
+    /// <summary>The colour of that light, K: a luminous flame's soot glows at ~1,800-1,900 K, orange; at the 1,250 K that sets
+    /// its strength it lit the ship a flat deep red.</summary>
+    public static double Hue = 1850;
+
     /// <summary>The smoke (I5): the field's (<c>SmokeSources.Fire</c>, docs/battle/smoke.md Z4) times a gain for
     /// side-by-side captures; the steam's, m² per kg boiled, and its evaporation, s; a puff laid every so often, s (the
     /// sea's clock); the share of the smoke's book the fires may fill to (the funnels get less) [EST].</summary>
     public static double SmokeGain = 1, SteamM2Kg = 500, SteamS = 15, EveryS = 2, Spare = 0.9;
+
+    /// <summary>By day: the least a flame shows of white where it's hottest (a real one is far dimmer than a sunlit deck: a
+    /// look, not physics), and how far over the flames their own dark smoke is drawn, in their lengths [EST].</summary>
+    public static double Day = 0.75, Soot = 1.2;
 
     /// <summary>Which parts draw: 1 the flames, 2 their lights, 4 their smoke (I5).</summary>
     public static int Parts = 7;
@@ -49,11 +58,14 @@ public static class FireLook
             case "flare": Flare = Math.Max(v, 0); break;
             case "lean": Lean = Math.Clamp(v, 0, 1); break;
             case "kelvin": Kelvin = Math.Max(v, 600); break;
+            case "hue": Hue = Math.Max(v, 1000); break;
             case "light": LightShare = Math.Max(v, 0); break;
             case "smoke": SmokeGain = Math.Max(v, 0); break;
             case "steam": SteamM2Kg = Math.Max(v, 0); break;
             case "steams": SteamS = Math.Max(v, 0.1); break;
             case "every": EveryS = Math.Max(v, 0.2); break;
+            case "day": Day = Math.Clamp(v, 0, 1); break;
+            case "soot": Soot = Math.Clamp(v, 0, 4); break;
             case "parts": Parts = (int)v; break;
             case "on": On = v != 0; break;
             default: return false;
@@ -61,5 +73,5 @@ public static class FireLook
         return true;
     }
 
-    public const string Knobs = "height, puff, flare, lean, kelvin, light, smoke, steam, steams, every, parts (1 flames, 2 lights, 4 smoke), on";
+    public const string Knobs = "height, puff, flare, lean, kelvin, hue, light, smoke, steam, steams, every, day, soot, parts (1 flames, 2 lights, 4 smoke), on";
 }
