@@ -13,16 +13,12 @@ their method: they are placed by hand, have the sun baked in and know nothing of
 
 ## Where to pick up
 
-**Next, from 2026-12-24 (user): the damage over the new decks**, the last part of R7. R1-R6e are done and pushed (2026-12-23). Nothing
-is half done.
+R1-R6e and R7's damage over the new decks are done (2026-12-24). Nothing is half done.
 
-- Scorches, shell holes and torn ends were drawn for the old flat decks and haven't been looked at since the planks, plates, wear and
-  deck gear came. See how they sit on wood, steel and linoleum, and over boats and other gear (`shipmap.frag`, `Map/Hits/HitMarks.cs`).
-- Look first, at captures of a few ships of different navies: the hit bench, a dev fire, ends off and a sinking are in `CLAUDE.md`
-  (`-hitbench=`, `-burn=`, `-wreck=`, `-sink=`). Then reference pictures for the user where the look is a choice.
-- Then R7's awnings, recognition stripes and hull numbers in the new style, and R8, tuning at a Jutland.
-- Small and open: the aftmost lifeboat of the tramp and the tanker hangs past the end of its deckhouse on one very tall davit; the
-  layout puts it there (`Merchant.cs`). Offered to the user, not answered.
+- **Waiting for the user:** the lift fix on the local branch `lift-by-force` (docs/battle/bugs.md, "A shell's gas throws a whole
+  superstructure"). Until it's in, a superstructure can char from end to end after a few shells
+  (`img/r7-damage-lift-fixed.jpg`: Bismarck with it in).
+- Next: R7's awnings, recognition stripes and hull numbers in the new style, and R8, tuning at a Jutland.
 - Waiting until they enter the game (user): carriers' edges and flight decks, PT boats (R6f).
 
 ## The mockups
@@ -377,6 +373,13 @@ Steps:
 **R7. The rest of the fleet.** Flight decks and their markings (with the carriers, later: R6f), awnings, recognition
 stripes, hull numbers, tumblehome sides. None of these is in the mockups. Then the scorches, shell holes and torn ends
 over the new decks.
+- **Damage over the new decks.** Done 2026-12-24 (`img/r7-damage.jpg`, before and after). Burns were a flat brown laid over the
+  drawing with a random value a pixel, and holes had ribs every 0.6 m, which over the new decks read as planking. Now
+  (`shipmap.frag`) a burn darkens her own sprite, wear and all, so planks, plates, boats and gear show through it; a wrecked part
+  burns only on what stands over its foot, in patches when damaged and whole when destroyed, with rust where the paint is gone; a
+  shell's mark throws its soot in rays; a hole has a torn edge with bare steel at its lip, dark below, the sun reaching in, and in a
+  wide one beams every 1.2 m, some gone. Tears are measured in metres off their edge, so a wide one isn't ragged in lobes. The
+  noise is smooth and each octave goes when the pixels are wider than it. The GPU time wasn't measured.
 
 **R8. Tuned by eye** at a Jutland and in the ship viewer; memory, bake time and frame time against today's.
 

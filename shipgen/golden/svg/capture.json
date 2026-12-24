@@ -168,7 +168,7 @@
   },
   "liberty": {
    "max_height_m": 23.62,
-   "gear": 74
+   "gear": 71
   },
   "light_cruiser": {
    "max_height_m": 34.59,
@@ -196,7 +196,7 @@
   },
   "murica": {
    "max_height_m": 27.31,
-   "gear": 97
+   "gear": 94
   },
   "nagato": {
    "max_height_m": 40.77,
@@ -256,7 +256,7 @@
   },
   "tanker": {
    "max_height_m": 24.55,
-   "gear": 88
+   "gear": 87
   },
   "tb_destroyer": {
    "max_height_m": 31.86,
@@ -276,7 +276,7 @@
   },
   "tramp_1914": {
    "max_height_m": 22.75,
-   "gear": 67
+   "gear": 63
   },
   "victory_1944": {
    "max_height_m": 22.24,
@@ -488,7 +488,7 @@
   "fuzz_lim_054": "invalid",
   "fuzz_lim_055": {
    "max_height_m": 28.06,
-   "gear": 160
+   "gear": 157
   },
   "fuzz_lim_056": "invalid",
   "fuzz_lim_057": {
@@ -710,7 +710,7 @@
   },
   "fuzz_lim_118": {
    "max_height_m": 27.32,
-   "gear": 106
+   "gear": 103
   },
   "fuzz_lim_119": {
    "max_height_m": 24.93,
@@ -996,7 +996,7 @@
   },
   "fuzz_free_047": {
    "max_height_m": 27.3,
-   "gear": 109
+   "gear": 104
   },
   "fuzz_free_048": {
    "max_height_m": 24.92,
@@ -1056,7 +1056,7 @@
   },
   "fuzz_free_062": {
    "max_height_m": 24.55,
-   "gear": 88
+   "gear": 87
   },
   "fuzz_free_063": {
    "max_height_m": 22.91,
@@ -1253,7 +1253,7 @@
   },
   "fuzz_free_118": {
    "max_height_m": 27.31,
-   "gear": 97
+   "gear": 94
   },
   "fuzz_free_119": {
    "max_height_m": 23.56,
@@ -1318,7 +1318,7 @@
   },
   "fuzz_free_138": {
    "max_height_m": 22.75,
-   "gear": 67
+   "gear": 63
   },
   "fuzz_free_139": "invalid",
   "fuzz_free_140": {

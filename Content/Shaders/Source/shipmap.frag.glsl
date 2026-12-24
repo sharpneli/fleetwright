@@ -47,6 +47,7 @@ layout(location = 0) out vec4 outColour;
 #include "Include/shiplight.glsl"
 #include "Include/shipshadow.glsl"
 #include "Include/shipwear.glsl"
+#include "Include/bakenoise.glsl"
 
 // the flashes' light on a normal in the quad's frame (docs/visuals/muzzle-flashes.md F4), by its cosine; the hull's
 // tilt left out
@@ -64,6 +65,22 @@ vec3 flashLit(vec3 n)
         sum += rad * max(dot(n, vec3(dot(lw, fragAxisU), dot(lw, fragAxisV), dot(lw, fz))), 0.0);
     }
     return sum;
+}
+
+// how a burn varies over her, 0-1 about 0.5: at 2.5, 0.8 and 0.25 m, each gone when the pixels are wider than it
+float burnNoise(vec2 p, float pxM)
+{
+    return 0.5 * vnoise(p * 0.4) + 0.3 * mix(vnoise(p * 1.25 + 17.0), 0.5, smoothstep(0.3, 0.9, pxM))
+        + 0.2 * mix(vnoise(p * 4.0 + 41.0), 0.5, smoothstep(0.1, 0.3, pxM));
+}
+
+// how far p is outside a tear's edge, m (< 0: in it): plating tears panel by panel, a box with corners rounded by up to 3 m, so a
+// shell's hole is round
+float tearEdge(vec2 p, vec2 open)
+{
+    float r = min(min(open.x, open.y), 3.0);
+    vec2 d = abs(p) - open + r;
+    return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
 }
 
 float heightAt(vec2 ship)
@@ -134,34 +151,71 @@ void main()
         float h = heightAt(at);
         if (h <= 0.05)
             discard;
-        vec2 e = min(fragUv, 1.0 - fragUv);
-        float edge = smoothstep(0.0, 0.18, min(e.x, e.y)), hole = 0.0;
+        // what burnt is her own deck, as it shows here: its planks, plates and gear stay under the soot
+        vec2 uvh = at * fragHmap.xy + fragHmap.zw;
+        vec4 bc = texture(spriteTex, uvh);
+        vec3 deck = bc.a > 0.0 ? bc.rgb / bc.a : vec3(0.3);
+        vec4 mt = texture(materialTex, uvh);
+        float rough = unpackMaterial(mt, bc.a).x;
+        if (bc.a > 0.0)
+            applyWear(deck, rough, mt.ba / bc.a, fragLook.x);
+        // the quad's size, m, and this point in it from its middle
+        vec2 size = vec2(length(vec2(dFdx(fragShip.x), dFdy(fragShip.x))) / max(length(vec2(dFdx(fragUv.x), dFdy(fragUv.x))), 1e-9),
+            length(vec2(dFdx(fragShip.y), dFdy(fragShip.y))) / max(length(vec2(dFdx(fragUv.y), dFdy(fragUv.y))), 1e-9));
+        vec2 q = (fragUv - 0.5) * 2.0;
+        float n = burnNoise(at, pxM), hole = 0.0, burnt;
+        vec3 albedo;
         if (fragMode.x > 3.5)
         {
-            // a shell's mark (docs/visuals/hits-and-fires.md I3): round, its scorch fading out to the quad's edge, the hole
-            // (z: its share of the radius) a ragged near-black core
-            float d = length(fragUv - 0.5) * 2.0;
-            edge = 1.0 - smoothstep(0.35, 1.0, d);
-            // ragged at a hand's breadth, and torn in tongues round it at the mark's own scale (docs/visuals/destruction.md D2)
-            float a = atan(fragUv.y - 0.5, fragUv.x - 0.5) * 1.2732;   // 8 tongues round it
-            float tongue = mix(fract(sin(floor(a) * 41.37 + fragTint.a) * 9137.31), fract(sin((floor(a) + 1.0) * 41.37 + fragTint.a) * 9137.31), smoothstep(0.0, 1.0, fract(a)));
-            float rag = 0.8 + 0.2 * fract(sin(dot(floor(fragShip * 8.0), vec2(27.17, 91.73))) * 15731.743) + 0.25 * (tongue - 0.5);
-            hole = 1.0 - smoothstep(0.8 * fragMode.z * rag, fragMode.z * rag, d);
+            // a shell's mark or torn plating (docs/visuals/hits-and-fires.md I3, docs/visuals/destruction.md D2): soot thrown out in
+            // rays, a torn edge, bare steel along its lip, and what's under her deck; z: the hole's share of the quad. All in
+            // metres off the hole's edge, so a wide tear is ragged by the hand's breadth too, not in lobes
+            vec2 seed = floor((fragShip - 0.5 * q * size) * 3.0) * 1.37;
+            vec2 p = 0.5 * q * size, half_ = 0.5 * size, open = fragMode.z * half_;
+            float narrow = min(open.x, open.y), spill = max(min(half_.x - open.x, half_.y - open.y), 0.05);
+            float off = tearEdge(p, open);
+            vec2 dir = length(p) > 1e-3 ? normalize(p) : vec2(1.0, 0.0);
+            float ray = 0.6 * vnoise(dir * 2.5 + seed) + 0.4 * vnoise(dir * 7.0 + seed + 31.0);
+            ray = mix(ray, n, smoothstep(4.0, 10.0, max(half_.x, half_.y)));   // no one burst's rays round a wide tear
+            float reach = 0.5 + 0.5 * ray, out_ = off / spill;
+            burnt = (1.0 - smoothstep(0.3 * reach, reach, out_ + 0.4 * (n - 0.5))) * (1.0 - smoothstep(0.85, 1.0, out_)) * fragTint.a;
+            albedo = deck * 0.16 + fragTint.rgb * (0.2 + 0.4 * n);
+            if (fragMode.z > 0.0)
+            {
+                float grain = clamp(0.5 * narrow, 0.15, 1.5), aa = max(pxM, 0.02);
+                float tear = off + min(0.28 * narrow, 0.8) * (1.2 * vnoise(p / grain + seed) + 0.8 * vnoise(p / (0.35 * grain) + seed + 3.0) - 0.8);
+                hole = 1.0 - smoothstep(-aa, 0.0, tear);
+                float lipM = 0.12 + 0.1 * ray, lip = (1.0 - smoothstep(0.5 * lipM, lipM, tear))
+                    * smoothstep(0.35, 0.6, vnoise(p / (1.5 * grain) + seed + 19.0)) * (1.0 - smoothstep(0.1, 0.3, pxM));
+                albedo = mix(albedo, vec3(0.40, 0.37, 0.34), 0.7 * lip);
+                burnt = max(burnt, lip);
+                // under the deck: dark, the sun on the deck below where it reaches in; her beams across a wide hole, some gone
+                float reached = 1.0 - smoothstep(-0.5, 0.0, tearEdge(p + fragSun.xy * 2.4 / max(fragSun.z, 0.3), open));
+                vec3 inside = vec3(0.075, 0.062, 0.052) * (0.5 + n) * (0.6 + 0.9 * reached);
+                float wide = smoothstep(1.0, 2.5, narrow) * (1.0 - smoothstep(0.12, 0.4, pxM));
+                float beam = 1.0 - smoothstep(0.07, 0.07 + max(pxM, 0.03), abs(fract(at.x / 1.2) - 0.5) * 1.2);
+                float girder = 1.0 - smoothstep(0.12, 0.12 + max(pxM, 0.03), abs(fract(at.y / 3.6) - 0.5) * 3.6);
+                beam *= smoothstep(0.45, 0.55, vnoise(vec2(floor(at.x / 1.2) * 5.3, at.y * 0.35)));
+                girder *= smoothstep(0.35, 0.45, vnoise(vec2(at.x * 0.3, floor(at.y / 3.6) * 7.7)));
+                inside = mix(inside, vec3(0.17, 0.135, 0.11) * (0.6 + 0.8 * n), wide * max(beam, girder));
+                albedo = mix(albedo, inside, hole);
+            }
         }
-        // wreckage, rust and soot: mottled at a metre and a quarter-metre
-        vec2 cellA = floor(at), cellB = floor(at * 4.0);
-        float n = 0.6 * fract(sin(dot(cellA, vec2(12.9898, 78.233))) * 43758.5453) + 0.4 * fract(sin(dot(cellB, vec2(39.346, 11.135))) * 24634.6345);
-        vec4 nt = texture(normalTex, at * fragHmap.xy + fragHmap.zw);
+        else
+        {
+            // a wrecked part: burnt on what stands over its foot (z), in patches when damaged, whole when destroyed, the paint
+            // gone to rust and primer here and there
+            float inM = min(min(fragUv.x, 1.0 - fragUv.x) * size.x, min(fragUv.y, 1.0 - fragUv.y) * size.y);
+            float rim = 0.7 * (1.0 - smoothstep(0.0, 1.5, inM));
+            burnt = max(smoothstep(0.0, 0.35, fragTint.a + 1.6 * (n - 0.5) - 0.35 - rim), 0.65 * fragTint.a) * smoothstep(fragMode.z, fragMode.z + 0.4, h);
+            float bare = smoothstep(0.52, 0.68, burnNoise(at * 0.7 + 53.0, pxM));
+            albedo = mix(deck * mix(0.5, 0.2, fragTint.a) + 0.012, fragTint.rgb * (0.35 + 0.5 * n), 0.45 * bare);
+        }
+        vec4 nt = texture(normalTex, uvh);
         float depth = depthAt(at, h);
-        // the hole: her insides, gutted (docs/visuals/destruction.md D2): burnt frames across her every 0.6 m over the dark
-        // of the spaces below, not a black void (a ship torn open along her length must still read as a ship)
-        float rib = smoothstep(0.55, 0.85, abs(fract(at.x / 0.6) - 0.5) * 2.0);
-        float bay = step(0.5, fract(at.x / 3.6 + 0.3 * n));   // the spaces below, bay by bay: some lit through, some deep
-        vec3 inside = vec3(0.17, 0.12, 0.085) * (0.55 + 0.9 * n) * (0.65 + 0.35 * bay) + vec3(0.2, 0.13, 0.08) * rib;
-        vec3 albedo = mix(fragTint.rgb * (0.55 + 0.9 * n), inside, hole);
         vec3 rgb = shipShade(albedo, unpackNormal(nt), normalize(fragEye), fragLightSun, fragLightMoon, 1.0, 0.0,
-            nt.a * (0.45 + 0.35 * n) * (1.0 - 0.5 * hole), specAt(depth), flashLit(unpackNormal(nt)));
-        vec4 c = vec4(rgb, 1.0) * max(fragTint.a * edge * (0.7 + 0.3 * n), hole);
+            nt.a * (1.0 - 0.3 * burnt) * (1.0 - 0.3 * hole), specAt(depth), flashLit(unpackNormal(nt)));
+        vec4 c = vec4(rgb, 1.0) * max(burnt, hole);
         outColour = hazePremul(drown(c, depth)) * opacity;
         return;
     }

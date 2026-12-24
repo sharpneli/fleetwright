@@ -220,7 +220,7 @@ Seen at 0.3 m/px on a destroyer struck by 15": the AP through her leaves a colum
 on her upper works a fireball and a scatter of small foam rings out to ~150 m round her. Test:
 `HitBookTests.A_shell_through_her_lands_beyond_and_a_bursts_pieces_never_on_her`.
 
-**I3 (2026-10-19).** `Map/Hits/HitMarks`: the marks each hit left, kept per ship (at most 24: past them the oldest goes,
+**I3 (2026-10-19; the look redone 2026-12-24: sprite-rework.md R7).** `Map/Hits/HitMarks`: the marks each hit left, kept per ship (at most 24: past them the oldest goes,
 by then the parts round it are wrecked and scorched whole), drawn with the part scorches in `ShipDrawList.Scorches` as a
 round decal (`shipmap.frag` mode 4: lit and mottled as the scorches, clipped to her by the height map, so a hit on her
 side shows as a half-round scorch at her deck edge; a ragged near-black hole, its share of the radius in the quad's

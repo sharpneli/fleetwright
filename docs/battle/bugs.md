@@ -12,6 +12,16 @@ add what's found.
   the ballistics in between. Now batteries 1 and 2 read alike (0.009 m² holes, reach under 10 km) and none of 0-3 looks like her
   30.5 cm. Not chased (explosions.md EX6b). Also: `ballistics` doesn't find the scenarios' designs (`derfflinger`).
 
+## Damage
+
+- **A shell's gas throws a whole superstructure** (2026-12-24, seen on the hit bench: `-hitbench=` 15" on Kongo and Bismarck).
+  `GasNetwork.ThrownLanded` sets the gas's pressure against a part's weight over its whole footprint, as if the gas pressed on all of
+  it, so a burst that tears a small hole in the deck lifts a block 100 m long, wrecks it and records it thrown. The fix is on the
+  local branch `lift-by-force`: the force is the pressure on what was torn open under the part, against its whole weight. Not
+  merged: `A_battleship_under_medium_HE...` wants 1.5 times as many upper works out as spaces below, and reads 1.38 with it (460
+  to 333) where it read 1.53 (509 to 333); that limit is open with the user. The same bench otherwise: speed 87% from 86%, main
+  mounts 3.8 of 4 and 4% lost, both as before. The squadrons' hash moves.
+
 ## Flaky tests
 
 - [ ] **`ShellSystemTests.A_shell_allocates_nothing` saw 253,432 bytes** (2026-12-23, once in a full DevRelease run with two

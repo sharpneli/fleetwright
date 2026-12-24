@@ -199,7 +199,7 @@ public sealed class MerchantStyle : Style
             House("Boat deck house", bx0 + 0.25 * bdLen, bx1 - 0.08 * bdLen, 0.5 * B, 2, 1.0, 0.8);
         House("Bridge", bx1 - 0.3 * bdLen, bx1 - 0.08 * bdLen, Math.Min(0.92 * B, 2 * (hwMid - 0.4)), !aftEngines ? 3 : 2, 0.6, 0.6, role: "bridge");
         double funTop = RaisedH + Layout.LevelH * 3 + 2.0;
-        double fx, mx, boatX, boatY;
+        double fx, mx, boatX, boatY, carry0, carry1;   // carry: the house the boats stand over
         if (aftEngines)
         {
             double ex0 = -L / 2 + 0.03 * L, ex1 = -L / 2 + poopLen - 1.0;
@@ -208,6 +208,7 @@ public sealed class MerchantStyle : Style
             fx = (ex0 + ex1) / 2 - 0.1 * (ex1 - ex0);
             mx = (-L / 2 + 0.02 * L + -L / 2 + poopLen) / 2;
             (boatX, boatY) = (ex0 + 0.35 * (ex1 - ex0), 0.35 * B);
+            (carry0, carry1) = (ex0, ex1);
             funTop = RaisedH + Layout.LevelH * 2 + 3.0;
         }
         else
@@ -215,6 +216,7 @@ public sealed class MerchantStyle : Style
             fx = bx0 + 0.3 * bdLen;
             mx = bx0 + lMach / 2 + 1.0;
             (boatX, boatY) = (fx, 0.31 * B);
+            (carry0, carry1) = (bx0 + 0.08 * bdLen, bx1 - 0.06 * bdLen);
         }
         var (nfun, fw, fl) = Layout.PlanFunnels(lay, design, res, B, funTop);
         fw = Math.Min(fw, 0.4 * B);
@@ -230,6 +232,8 @@ public sealed class MerchantStyle : Style
             foreach (int s in new[] { 1, -1 })
             {
                 double x = dx < 0 ? boatX + dx - 0.5 * fl - 1.0 : boatX + dx + 0.5 * fl + 1.0;
+                if (carry1 - carry0 > bl_)   // over the house that carries its davits, not past its end
+                    x = Layout.Clamp(x, carry0 + bl_ / 2, carry1 - bl_ / 2);
                 boats.Add(new Boat(x, s * boatY, bl_, 0.3 * bl_, RaisedH + Layout.LevelH + 1.5));
                 lay.Occupy(Footprint.Rect(x - bl_ / 2, s * boatY - 0.15 * bl_, x + bl_ / 2, s * boatY + 0.15 * bl_), RaisedH + Layout.LevelH,
                     RaisedH + Layout.LevelH + 1.5, $"Boat{boats.Count}");

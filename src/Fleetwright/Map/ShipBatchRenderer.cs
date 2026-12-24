@@ -642,7 +642,8 @@ public sealed class ShipDrawList
             double up = comp.Bounds.Top - c.Vertical.Waterline, sx = up * p.Sea.Y, sy = up * p.Sea.Z;   // tilted with the hull
             b = b with { X0 = b.X0 + sx, X1 = b.X1 + sx, Y0 = b.Y0 + sy, Y1 = b.Y1 + sy };
             var tint = st == PartState.Destroyed ? ScorchWrecked : st == PartState.Disabled ? ScorchOut : ScorchDamaged;
-            Emit(ref p, art, b.X0, b.Y0, b.X1 - b.X0, 0, 0, b.Y1 - b.Y0, mode: 3, opacity: p.SpriteAlpha, roof: 0, tint);
+            Emit(ref p, art, b.X0, b.Y0, b.X1 - b.X0, 0, 0, b.Y1 - b.Y0, mode: 3, opacity: p.SpriteAlpha,
+                roof: Math.Max(comp.Bounds.Base - c.Vertical.Waterline, 0), tint);
         }
         Torn(ref p, art, c);
         ThrownParts(ref p, art, c);
@@ -712,8 +713,9 @@ public sealed class ShipDrawList
             var b = c.Components[part].Bounds;
             double hx = 0.5 * (b.X1 - b.X0), hy = 0.5 * (b.Y1 - b.Y0), cx = (b.X0 + b.X1) / 2, cy = (b.Y0 + b.Y1) / 2;
             double z = b.Base - wl, sx = z * p.Sea.Y, sy = z * p.Sea.Z;
-            const double Rim = 1.25;
-            Emit(ref p, art, cx - Rim * hx + sx, cy - Rim * hy + sy, 2 * Rim * hx, 0, 0, 2 * Rim * hy, mode: 4, opacity: p.SpriteAlpha, roof: 0.85, TornScorch);
+            double least = Math.Min(hx, hy), rim = Math.Min(0.25 * least, 1.5);   // the soot round it, m: no wider for a big part
+            Emit(ref p, art, cx - hx - rim + sx, cy - hy - rim + sy, 2 * (hx + rim), 0, 0, 2 * (hy + rim), mode: 4, opacity: p.SpriteAlpha,
+                roof: least / (least + rim), TornScorch);
             if (c.MountOf(part) >= 0 || Parts is null || !Parts.Thrown(p.Entity, part, out var th) || th.Gone)
                 continue;
             // the part in the air: its own pixels of her sprite (sampled at its footprint), placed on its arc

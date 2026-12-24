@@ -269,6 +269,7 @@ Since the port the C# side owns them: a deliberate change rewrites the cases it 
   records.
 - 2026-12-23, warships' own pair of boats gone from the layout (Version 68), merchants' deck gear (docs/visuals/sprite-rework.md R6e), on
   purpose: 279 design (the dressing; four layouts moved), 26 SVG and 1 sprite.json records.
+- 2026-12-24, merchants' lifeboats held over their house (docs/shipgen/DECISIONS.md, Version 69), on purpose: 17 design and 17 SVG cases.
 
 ## Layout
 
