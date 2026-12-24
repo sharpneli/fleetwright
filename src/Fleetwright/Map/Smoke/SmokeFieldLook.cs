@@ -17,11 +17,11 @@ public static class SmokeFieldLook
 
     /// <summary>The world view's look (docs/visuals/hits-and-fires.md V2): the billows' gain, finer than the puffs; the
     /// relief's, its thickness lit from the sun's side; its shadow's strength on the sea and the decks.</summary>
-    public static double Billow = 0.6, Relief = 0.8, Shadow = 0.3;
+    public static double Billow = 0.8, Relief = 0.8, Shadow = 0.3;
 
     /// <summary>How far the eddies' curl pushes the smoke as drawn (V3, flow.glsl): in an eddy's size, a unit of the noise's
     /// slope (0: none; at 0.12 it was marbled ink).</summary>
-    public static double Curl = 0.035;
+    public static double Curl = 0.03;
 
     /// <summary>The share of the smoke left out over a ship drawn as herself, so she reads through it (0: as thick as it
     /// is; 0.6 the user's pick, 2026-12-24), and how far off her hull that fades out, m. The drawing's alone: what blocks sight is the sim's.</summary>

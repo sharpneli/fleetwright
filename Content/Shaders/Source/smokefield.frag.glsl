@@ -4,7 +4,7 @@
 // tau = A / (2 pi sigma_l sigma_s) e^(-l^2 / 2 sigma_l^2 - s^2 / 2 sigma_s^2) along and across its stretch (the sim's
 // vertical tau), added into its level: rgb its tint times tau, a
 // tau. Summing tau is Beer-Lambert's exactly and needs no sorting. Its grain (Z5d): times a noise about 1 fixed in the
-// smoke (V4: two layers in turn, each going where the puff has gone since it began), its octaves by the puff's short sigma in metres (no change with
+// smoke (V4: three layers in turn, each going where the puff has gone since it began), its octaves by the puff's short sigma in metres (no change with
 // the zoom), so a small puff gets small billows and a big one big lumps; below the sim's resolution, its mean kept.
 #include "Include/smokefield.glsl"
 
@@ -12,16 +12,18 @@ layout(location = 0) in vec2 fragLoc;
 layout(location = 1) flat in vec4 fragPuff;
 layout(location = 2) in vec4 fragGrain;            // the place in the smoke on the grain's plane, m, in each layer
 layout(location = 4) in vec4 fragGone;             // how far it's gone since each layer began, m
-layout(location = 5) flat in vec3 fragFrom;        // log2 of its sigma when each began; how long it's mixed
+layout(location = 6) in vec4 fragThird;           // the third layer's: xy its grain's place, zw how far it's gone
+layout(location = 5) flat in vec4 fragFrom;        // log2 of its sigma when each began; how long it's mixed
 layout(location = 3) flat in vec4 fragGrainInfo;   // xyz: its three octaves' weights (the gain in them); w: the first's cell, m
 
 layout(location = 0) out vec4 outTau;
 layout(location = 1) out vec4 outGone;   // times tau: how far it's gone, over FIELD_GONE
 layout(location = 2) out vec4 outFrom;   // times tau: its size when each layer began, how long it's mixed
+layout(location = 3) out vec4 outThird;  // times tau: how far it's gone since the third began
 
 layout(set = 3, binding = 0) uniform Layers
 {
-    vec4 flow;   // z: the first layer's share
+    vec4 shares;   // xyz: the layers' shares
 };
 
 // a lattice point's gradient (one of 8 ways) against x
@@ -57,11 +59,11 @@ void main()
     float tau = fragPuff.x * exp(-fragLoc.x * fragLoc.x * fragPuff.y - fragLoc.y * fragLoc.y * fragPuff.w);
     if (fragGrainInfo.x + fragGrainInfo.y + fragGrainInfo.z > 0.0 && tau > 1e-4)
     {
-        float a = flow.z, b = 1.0 - a;
-        float n = (a * grainAt(fragGrain.xy) + b * grainAt(fragGrain.zw)) * inversesqrt(a * a + b * b);
+        float n = shares.x * grainAt(fragGrain.xy) + shares.y * grainAt(fragGrain.zw) + shares.z * grainAt(fragThird.xy);
         tau *= max(1.0 + n, 0.0);
     }
     outTau = vec4(fieldTint(fragPuff.z) * tau, tau);
     outGone = fragGone * (tau / FIELD_GONE);
-    outFrom = vec4(fragFrom * tau, 0.0);
+    outFrom = fragFrom * tau;
+    outThird = vec4(fragThird.zw * (tau / FIELD_GONE), 0.0, 0.0);
 }

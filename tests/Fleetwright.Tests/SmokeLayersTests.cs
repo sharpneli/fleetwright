@@ -5,7 +5,7 @@ using Fleetwright.Sim.Core;
 
 namespace Fleetwright.Tests;
 
-/// <summary>The smoke's pattern carried by the smoke (docs/visuals/hits-and-fires.md V4): its two layers, and how far a puff has
+/// <summary>The smoke's pattern carried by the smoke (docs/visuals/hits-and-fires.md V4): its layers, and how far a puff has
 /// gone since one began.</summary>
 public class SmokeLayersTests
 {
@@ -21,18 +21,24 @@ public class SmokeLayersTests
         int began = 0;
         for (int i = 0; i < 60 * 120; i++)
         {
-            double a = l.WorldBegan(0), b = l.WorldBegan(1);
+            var was = Enumerable.Range(0, SmokeLayers.Count).Select(k => (Began: l.WorldBegan(k), Share: l.Share(k))).ToArray();
             t += dt;
             l.Update(t, t, speed);
-            if (l.WorldBegan(0) != a)
-                Assert.InRange(l.Share, 0, 0.02);
-            if (l.WorldBegan(1) != b)
-                Assert.InRange(l.Share, 0.98, 1);
-            began += (l.WorldBegan(0) != a ? 1 : 0) + (l.WorldBegan(1) != b ? 1 : 0);
-            Assert.InRange(t - l.WorldBegan(0), 0, life + 2 * dt);
-            Assert.InRange(t - l.WorldBegan(1), 0, life + 2 * dt);
+            // as strong, and changing as fast, at any time: nothing beats
+            Assert.Equal(1, was.Sum(w => w.Share * w.Share), 9);
+            double change = Math.Sqrt(was.Select((w, k) => Math.Pow(l.Share(k) - w.Share, 2)).Sum());
+            Assert.Equal(Math.PI * dt / life * Math.Sqrt(4.0 / 3), change, 3 * dt / life * 0.01);
+            for (int k = 0; k < SmokeLayers.Count; k++)
+            {
+                if (l.WorldBegan(k) != was[k].Began)
+                {
+                    Assert.InRange(l.Share(k), 0, 0.01);
+                    began++;
+                }
+                Assert.InRange(t - l.WorldBegan(k), 0, life + 2 * dt);
+            }
         }
-        Assert.InRange(began, 2 * 120 * speed / life - 3, 2 * 120 * speed / life + 3);
+        Assert.InRange(began, 3 * 120 * speed / life - 4, 3 * 120 * speed / life + 4);
     }
 
     [Fact]

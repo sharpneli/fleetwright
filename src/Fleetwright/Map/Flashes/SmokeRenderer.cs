@@ -7,7 +7,7 @@ using static SDL.SDL3;
 
 namespace Fleetwright.Map.Flashes;
 
-/// <summary>One puff as gunsmoke.vert/.frag read it (std430: 8 vec4s).</summary>
+/// <summary>One puff as gunsmoke.vert/.frag read it (std430: 9 vec4s).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct SmokeGpu
 {
@@ -28,13 +28,15 @@ public struct SmokeGpu
     /// back to the muzzle, m; z: its strength (0: none).</summary>
     public Vector4 Stem;
 
-    /// <summary>Where its middle was in the air when each of the shared billows' two layers began, on their plane, m
+    /// <summary>Where its middle was in the air when each of the shared billows' first two layers began, on their plane, m
     /// (<see cref="Map.Smoke.SmokeLayers"/>).</summary>
     public Vector4 Air;
-    /// <summary>xy: its σ_h then over its σ_h now; z: how much of its billows are the shared ones (0 its own, a young gun's puff;
-    /// 1 theirs); w: how long it's mixed, 0-1.</summary>
+    /// <summary>xyz: its σ_h when each of the three began over its σ_h now; w: how long it's mixed, 0-1.</summary>
     public Vector4 Mat;
-    public const int SizeInBytes = 128;
+    /// <summary>xy: where its middle was when the third began, m; z: how much of its billows are the shared ones (0 its own, a
+    /// young gun's puff; 1 theirs).</summary>
+    public Vector4 Own;
+    public const int SizeInBytes = 144;
 }
 
 /// <summary>The world view's gun smoke (docs/visuals/muzzle-flashes.md F6): the smoke book's puffs as instances, built on
@@ -88,6 +90,8 @@ public sealed unsafe class SmokeRenderer : IDisposable
         public Vector4 Look;
         /// <summary>x: the churn; y: the warp.</summary>
         public Vector4 Motion;
+        /// <summary>xyz: the shared billows' layers' shares.</summary>
+        public Vector4 Shares;
     }
 
     public SmokeRenderer(SDL_GPUDevice* device)
@@ -126,9 +130,10 @@ public sealed unsafe class SmokeRenderer : IDisposable
         double mpp = view.MetresPerPixel, k = Effects.K;
         prms = new Params
         {
-            SunL = new Vector4(sunL, (float)mpp), MoonL = new Vector4(Local(lights.MoonDir), (float)layers.Share),
+            SunL = new Vector4(sunL, (float)mpp), MoonL = new Vector4(Local(lights.MoonDir), 0),
             Look = new Vector4((float)FlashLook.SmokeCap, (float)FlashLook.SmokeYouthS, (float)FlashLook.SmokeStretch, (float)FlashLook.SmokeBillow),
             Motion = new Vector4((float)FlashLook.SmokeChurn, (float)FlashLook.SmokeWarp, 0, (float)Map.Smoke.SmokeFieldLook.Curl),
+            Shares = layers.Shares,
         };
 
         // the trails' and the older puffs' billows: one pattern for them all, fixed in the air (it goes with the wind), so where they overlap
@@ -140,7 +145,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
         airDrift += blown * Math.Clamp(worldS - airS, 0, 3600);
         seaDrift += blown * Math.Clamp(shots.SeaClock - seaS, 0, 3600);   // the puffs on the sea's clock drift by it
         (airS, seaS) = (worldS, shots.SeaClock);
-        prms.Motion.Z = (float)(shots.SeaClock * Map.Smoke.SmokeFieldRenderer.EddyTurn % (2 * Math.PI));
+        prms.Motion.Z = (float)(shots.SeaClock * Map.Smoke.SmokeFieldRenderer.EddyTurn / 4 % (2 * Math.PI));
 
         for (int i = 0; i < Book.Count; i++)
         {
@@ -176,15 +181,19 @@ public sealed unsafe class SmokeRenderer : IDisposable
                 Array.Resize(ref keys, count * 2);
             }
             var inAir = at + north * lift - airAt - (p.World ? airDrift : seaDrift);
-            Vector4 place = default, mat = new(1, 1, p.World ? 1 : (float)SmoothStep(3, 12, age), (float)(age / (age + 150)));
-            for (int layer = 0; layer < 2 && mat.Z > 0; layer++)
+            Vector4 place = default, mat = new(1, 1, 1, (float)(age / (age + 150)));
+            var own = new Vector4(0, 0, p.World ? 1 : (float)SmoothStep(3, 12, age), 0);
+            for (int layer = 0; layer < Map.Smoke.SmokeLayers.Count && own.Z > 0; layer++)
             {
                 double back = p.World ? worldS - layers.WorldBegan(layer) : shots.SeaClock - layers.SeaBegan(layer);
                 Book.Since(i, back, out double carried, out double risen, out double grown);
                 var was = inAir - p.Bore * carried - north * (k * risen);
                 var on = layers.Place(layer);
-                place[2 * layer] = (float)Vec3d.Dot(was, airE) + on.X;
-                place[2 * layer + 1] = (float)Vec3d.Dot(was, airN) + on.Y;
+                on += new Vector2((float)Vec3d.Dot(was, airE), (float)Vec3d.Dot(was, airN));
+                if (layer == 2)
+                    (own.X, own.Y) = (on.X, on.Y);
+                else
+                    (place[2 * layer], place[2 * layer + 1]) = (on.X, on.Y);
                 mat[layer] = (float)Math.Max(grown, 0.35);
             }
             double fog = area > 0 ? Math.Min(p.Aw0 * Math.Exp(-age / p.FogS) / Math.Max(area, 1e-6), 1) : 0;
@@ -197,7 +206,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
                 // its shadow only where it falls clear of the puff (under a high sun it lies beneath it: half the fragments)
                 Shadow = new Vector4(shadowOff, shadowOff.Length() > 0.5 * sigma ? shadowOn : 0, bore.Y),
                 Stem = new Vector4(stem, stemOn > 0.01f ? stemOn : 0, 0),
-                Air = place, Mat = mat,
+                Air = place, Mat = mat, Own = own,
             };
             keys[count] = -(float)(Vec3d.Dot(rel, north) + lift);   // north first: the effects camera looks north
             count++;

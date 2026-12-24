@@ -211,6 +211,14 @@ public unsafe class Sdl3GpuEngine : IDisposable
     public Func<bool>? ScreenshotWhen { get; set; }
     private bool _screenshotUi;
 
+    /// <summary>A film (-film=FRAMES:SECONDS): this many captures from the screenshot's on, each once <see cref="FilmClock"/>
+    /// (the world's, s) is this much further, saved as NAME-000.png and on; the run ends with the last. For judging
+    /// motion.</summary>
+    public (int Frames, double EveryS) Film { get; set; }
+    public Func<double>? FilmClock { get; set; }
+    private int _filmed;
+    private double _filmFrom;
+
     // The scene drawn into the main target (the ship viewer today), instead of the scene graph below
     public IScene? Scene { get; set; }
 
@@ -478,6 +486,9 @@ public unsafe class Sdl3GpuEngine : IDisposable
             Console.WriteLine($"  scene on the GPU (submit to done, -gputime): {Stats(g)}");
         }
     }
+
+    string FilmPath(int i) => Path.Combine(Path.GetDirectoryName(_screenshotPath) ?? "",
+        $"{Path.GetFileNameWithoutExtension(_screenshotPath)}-{i:000}.png");
 
     /// <summary>
     /// Configures screenshot capture.
@@ -1378,8 +1389,24 @@ public unsafe class Sdl3GpuEngine : IDisposable
         _workMs = (float)_frameTimer.Elapsed.TotalMilliseconds - _waitMs;   // the CPU's part, before any blocking in submit
         // Submit (a capture frame records its capture first, then submits and waits): the command line's screenshot,
         // or a scene's export (FrameCapture), always with the UI
-        if (_screenshotFrame >= 0 && ((int)FrameNumber >= _screenshotFrame || ScreenshotWhen?.Invoke() == true) && !_screenshotTaken)
+        if (_filmed > 0 && !_screenshotTaken)
         {
+            if (FilmClock!() < _filmFrom + _filmed * Film.EveryS)
+                SDL_SubmitGPUCommandBuffer(commandBuffer);
+            else
+            {
+                CaptureFrame(commandBuffer, drawData, FilmPath(_filmed++), _screenshotUi, null);
+                _screenshotTaken = _filmed >= Film.Frames;
+            }
+        }
+        else if (_screenshotFrame >= 0 && ((int)FrameNumber >= _screenshotFrame || ScreenshotWhen?.Invoke() == true) && !_screenshotTaken)
+        {
+            if (Film.Frames > 1 && FilmClock != null)
+            {
+                CaptureFrame(commandBuffer, drawData, FilmPath(0), _screenshotUi, null);
+                (_filmed, _filmFrom) = (1, FilmClock());
+                return;
+            }
             CaptureFrame(commandBuffer, drawData, _screenshotPath, _screenshotUi, null);
             _screenshotTaken = true;
         }

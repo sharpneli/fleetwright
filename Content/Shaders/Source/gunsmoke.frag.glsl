@@ -13,7 +13,7 @@
 
 struct Puff
 {
-    vec4 centre, shape, light, tint, shadow, stem, air, mat;
+    vec4 centre, shape, light, tint, shadow, stem, air, mat, own;
 };
 
 layout(std430, set = 2, binding = 0) readonly buffer Puffs { Puff puffs[]; };
@@ -21,9 +21,10 @@ layout(std430, set = 2, binding = 0) readonly buffer Puffs { Puff puffs[]; };
 layout(set = 3, binding = 1) uniform Params
 {
     vec4 sunL;    // xyz: toward the sun, east, north, up; w: metres per pixel
-    vec4 moonL;   // xyz: toward the moon; w: the pattern's first layer's share
+    vec4 moonL;   // xyz: toward the moon
     vec4 smokeLook;   // x: the opacity cap; y: the youth's time, s; z: the stretch along the bore; w: the young billows
     vec4 smokeMotion; // x: the churn; y: the warp; z: the eddies' clock, radians; w: the curl's push
+    vec4 shares;      // xyz: the pattern's layers' shares
 };
 
 layout(location = 0) in vec2 fragLoc;
@@ -72,17 +73,19 @@ float smoothTau(Puff p, vec2 d, float blur)
 float tauAt(Puff p, vec2 d)
 {
     // a trail's puff (a fire's, a funnel's), and any other once it's older: one pattern for all of them, fixed in the smoke
-    // (V4: air, mat: where its middle was, and how small it was, when each of the pattern's two layers began), its cells about
+    // (V4: air, own.xy: where its middle was, mat: how small it was, when each of the pattern's three layers began), its cells about
     // the puff's size: each its own, overlapping puffs averaged to a smooth cone, and an old puff alone was a smooth disc
     float together = 0.0;
-    if (p.mat.z > 0.0)
+    if (p.own.z > 0.0)
     {
-        float s = log2(max(p.shape.x, 1.0)) + 1.0;
-        Stir st = flowBlend(flowStir(p.air.xy + d * p.mat.x, s + log2(p.mat.x), p.mat.w, sunL.w, smokeMotion.z, 1.6 * smokeMotion.w),
-                            flowStir(p.air.zw + d * p.mat.y, s + log2(p.mat.y), p.mat.w, sunL.w, smokeMotion.z, 1.6 * smokeMotion.w), moonL.w, 1.0 - moonL.w);
-        float s0 = smoothTau(p, d + st.push, 1.0);   // read from where the curl brought it: its edges roll
-        together = s0 * max(1.0 + mix(1.0, 0.6, smoothstep(0.2, 1.5, s0)) * st.value, 0.25);
-        if (p.mat.z >= 1.0)
+        float s = log2(max(p.shape.x, 1.0)) + 1.0, puffy = (1.0 - p.mat.w) * smoothstep(0.4, 2.5, smoothTau(p, d, 1.0));
+        vec2 place[3] = vec2[](p.air.xy, p.air.zw, p.own.xy);
+        Stir st = Stir(vec2(0.0), 0.0, vec2(0.0));
+        for (int k = 0; k < 3; k++)
+            if (shares[k] > 0.01)
+                flowAdd(st, flowStir(place[k] + d * p.mat[k], s + log2(p.mat[k]), p.mat.w, puffy, sunL.w, smokeMotion.z, 1.6 * smokeMotion.w), shares[k]);
+        together = smoothTau(p, d + st.push, 1.0) * max(1.0 + 1.3 * st.value, 0.25);   // read from where the curl brought it
+        if (p.own.z >= 1.0)
             return together;
     }
     float s = p.shape.x, y = youth(p), age = p.light.y;
@@ -95,7 +98,7 @@ float tauAt(Puff p, vec2 d)
     vec2 push = vec2(0.0);
     for (int i = 0; i < 3; i++)
     {
-        vec3 f = flowNoise((q2 + push) / c + float(i) * 13.7, churn * (1.0 + float(i)));
+        vec3 f = flowNoise((q2 + push) / c + float(i) * 13.7, 0.25 * churn * (1.0 + float(i)));
         push += smokeMotion.y * 0.12 * w * c * vec2(f.z, -f.y);
         n += w * f.x * (i == 2 ? fine : 1.0);
         w *= 0.5;
@@ -107,7 +110,7 @@ float tauAt(Puff p, vec2 d)
     // mottling inside), their mean kept where it can be; never quite empty (small round holes through a white puff
     // read as dark dirt from above)
     float k = (1.1 + smokeLook.w * y) * mix(0.35, 1.0, smoothstep(0.3, 1.6, length(d) / s));
-    return mix(smoothTau(p, d, 1.0) * max(1.0 + k * (n - 0.5), 0.3), together, p.mat.z);
+    return mix(smoothTau(p, d, 1.0) * max(1.0 + k * (n - 0.5), 0.3), together, p.own.z);
 }
 
 // how much of the smoke round d lies toward the light (h toward it) rather than away: 0 on the near side, up to 1 on

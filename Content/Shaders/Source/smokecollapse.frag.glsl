@@ -10,6 +10,8 @@ layout(set = 2, binding = 2) uniform sampler2D gone;        // with it, where th
 layout(set = 2, binding = 3) uniform sampler2D goneAbove;
 layout(set = 2, binding = 4) uniform sampler2D from;
 layout(set = 2, binding = 5) uniform sampler2D fromAbove;
+layout(set = 2, binding = 6) uniform sampler2D third;
+layout(set = 2, binding = 7) uniform sampler2D thirdAbove;
 
 layout(set = 3, binding = 0) uniform Params
 {
@@ -20,6 +22,7 @@ layout(location = 0) in vec2 fragUv;
 layout(location = 0) out vec4 outTau;
 layout(location = 1) out vec4 outGone;
 layout(location = 2) out vec4 outFrom;
+layout(location = 3) out vec4 outThird;
 
 vec4 bspline(sampler2D tex, vec2 uv, float lod, vec2 size)
 {
@@ -40,10 +43,12 @@ void main()
     outTau = texelFetch(field, at, level);
     outGone = texelFetch(gone, at, level);
     outFrom = texelFetch(from, at, level);
+    outThird = texelFetch(third, at, level);
     if (info.y > 0.5)
         return;
     vec2 above = max(floor(info.zw / exp2(float(level + 1))), vec2(1.0));
     outTau += bspline(collapsed, fragUv, float(level + 1), above);
     outGone += bspline(goneAbove, fragUv, float(level + 1), above);
     outFrom += bspline(fromAbove, fragUv, float(level + 1), above);
+    outThird += bspline(thirdAbove, fragUv, float(level + 1), above);
 }

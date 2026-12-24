@@ -44,9 +44,9 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     SDL_GPUTexture* clearing;
     Hull[] hulls = new Hull[64];
     int hullCount;
-    // the field's three targets, drawn together: the tinted optical depth; how far the smoke has gone since each of the
-    // pattern's layers began; its size then and how long it's mixed (V4), the last two times the optical depth
-    const int Targets = 3;
+    // the field's four targets, drawn together: the tinted optical depth; how far the smoke has gone since each of the
+    // pattern's first two layers began; its size then and how long it's mixed (V4); the third's way; all times the optical depth
+    const int Targets = 4;
     readonly SDL_GPUTexture*[] field = new SDL_GPUTexture*[Targets], collapsed = new SDL_GPUTexture*[2 * Targets];
     uint fieldW, fieldH;
     int levels;
@@ -66,7 +66,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     {
         public Vector4 Right, Up, Fwd, Depth, East, North, M0, M1, M2, Anchor, Wind;
         public EddyModes Eddies;
-        public Vector4 GrainE, GrainN, GrainO, EddyW0, EddyW1, Flow, FlowO;
+        public Vector4 GrainE, GrainN, GrainO, EddyW0, EddyW1, Flow, FlowO, FlowP;
     }
 
     /// <summary>The grain's lattice period, m (smokefield.frag's GRAIN_PERIOD).</summary>
@@ -98,7 +98,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     struct Params
     {
-        public Vector4 SunL, MoonL, Info, PixView, PixAt, Air, AirJ, Flow, FlowO, World;
+        public Vector4 SunL, MoonL, Info, PixView, PixAt, Air, AirJ, Shares, FlowO, FlowP, World;
     }
 
     /// <summary>A ship drawn as herself, as smokeclear.vert reads her: her middle from the eye and half her length, m; the way
@@ -131,7 +131,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/smokefield.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
         fs = GpuShader.Load(device, "Content/Shaders/Compiled/smokefield.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0, 0, 1);
         vsBlit = GpuShader.Load(device, "Content/Shaders/Compiled/blit.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 0);
-        fsResolve = GpuShader.Load(device, "Content/Shaders/Compiled/smokeresolve.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 4, 0, 0, 2);
+        fsResolve = GpuShader.Load(device, "Content/Shaders/Compiled/smokeresolve.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1 + Targets, 0, 0, 2);
         fsCollapse = GpuShader.Load(device, "Content/Shaders/Compiled/smokecollapse.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2 * Targets, 0, 0, 1);
         vsClear = GpuShader.Load(device, "Content/Shaders/Compiled/smokeclear.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
         fsClear = GpuShader.Load(device, "Content/Shaders/Compiled/smokeclear.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0, 0, 0);
@@ -167,7 +167,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     /// <summary>The frame's view of the field: the newest copy taken, the air's frame carried on to the frame's time
     /// (<paramref name="drawMs"/>, world ms), the camera, the lift by the world view's share
     /// (<paramref name="world"/>), the light, and the ships it's thinned over; <paramref name="clock"/> the sea's clock,
-    /// s, the billows'; <paramref name="layers"/> their two layers.</summary>
+    /// s, the billows'; <paramref name="layers"/> their layers.</summary>
     public void Build(in MapView v, Snapshot s, long drawMs, double world, ShipLights frameLights, Func<int, ShipClass?> classOf,
         double clock, SmokeLayers layers)
     {
@@ -218,7 +218,9 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             for (int i = 0; i < 4; i++)
                 (view.EddyW0[i], view.EddyW1[i]) = ((float)large.Omega[i], (float)large.Omega[i + 4]);
         double nowS = drawMs / 1000.0;
-        view.Flow = new Vector4((float)Math.Max(nowS - layers.WorldBegan(0), 0), (float)Math.Max(nowS - layers.WorldBegan(1), 0), (float)layers.Share, 0);
+        for (int k = 0; k < SmokeLayers.Count; k++)
+            view.Flow[k] = (float)Math.Max(nowS - layers.WorldBegan(k), 0);
+        view.FlowP = new Vector4(layers.Place(2), 0, 0);
         view.FlowO = new Vector4(layers.Place(0), layers.Place(1).X, layers.Place(1).Y);
         var (east, north, up) = (v.Right, v.Up, (-v.Forward).Normalized());
         Vector3 Local(Vec3d d) => new((float)Vec3d.Dot(d, east), (float)Vec3d.Dot(d, north), (float)Vec3d.Dot(d, up));
@@ -227,14 +229,14 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             SunL = new Vector4(Local(lights.SunDir), (float)(SmokeFieldLook.Curl * world)), MoonL = new Vector4(Local(lights.MoonDir), 0),
             PixView = new Vector4((float)(2 * v.TanHalfX / v.Width), (float)(2 * v.TanHalfY / v.Height), (float)v.TanHalfX, (float)v.TanHalfY),
             PixAt = new Vector4((float)v.Altitude, (float)Effects.K, (float)LitHeightM, (float)v.MetresPerPixel),
-            Flow = view.Flow, FlowO = view.FlowO,
+            Shares = layers.Shares, FlowO = view.FlowO, FlowP = view.FlowP,
             World = new Vector4((float)(SmokeFieldLook.Relief * world), (float)(SmokeFieldLook.Shadow * world), (float)(SmokeFieldLook.Clear * world), (float)ShadowHeightM),
         };
         // the billows' plane: the grain's, fixed in the air's frame; the view's middle on it wrapped in double
         var (we, wn) = (frame.ToWorld(ge), frame.ToWorld(gn));
         var mid = v.Forward * v.Altitude - anchor;
         prms.Air = new Vector4((float)Wrap(Vec3d.Dot(copy.Anchor, ge) + Vec3d.Dot(mid, we)), (float)Wrap(Vec3d.Dot(copy.Anchor, gn) + Vec3d.Dot(mid, wn)),
-            (float)(clock * EddyTurn % (2 * Math.PI)), (float)(SmokeFieldLook.Billow * world));
+            (float)(clock * EddyTurn / 4 % (2 * Math.PI)), (float)(SmokeFieldLook.Billow * world));
         prms.AirJ = new Vector4((float)Vec3d.Dot(east, we), (float)Vec3d.Dot(east, wn), (float)Vec3d.Dot(north, we), (float)Vec3d.Dot(north, wn));
         Hulls(v, s, drawMs, world, classOf);
     }
@@ -314,8 +316,8 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             u.Depth.Z = l;
             u.Depth.W = highLevel;   // a puff wider than foreseen is drawn here, finer than its own (never lost)
             SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&u), (uint)sizeof(View));
-            var flow = view.Flow;
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&flow), (uint)sizeof(Vector4));
+            var shares = prms.Shares;
+            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&shares), (uint)sizeof(Vector4));
             SDL_DrawGPUPrimitives(pass, 6, (uint)count, 0, 0);
             SDL_EndGPURenderPass(pass);
         }
@@ -375,12 +377,12 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             return;
         EnsureResolve(target);
         SDL_BindGPUGraphicsPipeline(pass, resolvePipe);
-        var tb = stackalloc SDL_GPUTextureSamplerBinding[4];
+        var tb = stackalloc SDL_GPUTextureSamplerBinding[1 + Targets];
         tb[0] = new SDL_GPUTextureSamplerBinding { texture = collapsed[lowLevel & 1], sampler = sampler };
         tb[1] = new SDL_GPUTextureSamplerBinding { texture = clearing, sampler = sampler };
         for (int k = 1; k < Targets; k++)
             tb[1 + k] = new SDL_GPUTextureSamplerBinding { texture = collapsed[2 * k + (lowLevel & 1)], sampler = sampler };
-        SDL_BindGPUFragmentSamplers(pass, 0, tb, 4);
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, 1 + Targets);
         var lu = lights.Uniforms;
         var pr = prms;
         pr.Info = new Vector4(lowLevel + 1, (float)SmokeFieldLook.Gain, fieldW, fieldH);   // the collapsed lowest level alone

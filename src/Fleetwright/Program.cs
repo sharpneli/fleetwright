@@ -8,6 +8,7 @@ public static unsafe class Program
         // Parse command line arguments
         int screenshotFrame = -1;
         TimeSpan? screenshotAt = null;
+        (int, double) film = default;
         string screenshotPath = "screenshot.png";
         bool screenshotUi = false, newDesign = false, hitRay = false;
         int section = 0;
@@ -65,6 +66,9 @@ public static unsafe class Program
                 else if (value.StartsWith('@') && TimeSpan.TryParseExact(value[1..], [@"hh\:mm", @"hh\:mm\:ss"], System.Globalization.CultureInfo.InvariantCulture, out var at))
                     (screenshotAt, screenshotFrame) = (at, int.MaxValue);   // @HH:MM[:SS]: once the world's clock passes it (side-by-side captures)
             }
+            else if (arg.StartsWith("-film=") && arg[6..].Split(':') is [var filmN, var filmS] && int.TryParse(filmN, out int films)
+                     && double.TryParse(filmS, System.Globalization.CultureInfo.InvariantCulture, out double filmEvery))
+                film = (films, filmEvery);   // -film=FRAMES:SECONDS: from the screenshot on, a capture every so many seconds of the world's
             else if (arg.StartsWith("-ship="))
             {
                 shipPath = arg.Substring("-ship=".Length);
@@ -521,6 +525,7 @@ public static unsafe class Program
                 devShips.ForEach(d => SpawnDevShips(w, d));
                 loadouts.ForEach(l => DevLoadout(w, l));
             } : null);
+            (engine.Film, engine.FilmClock) = (film, () => world.DrawMs / 1000.0);
             if (screenshotAt is { } shotAt)
                 engine.ScreenshotWhen = () => world.Current.Time.ToUtc().TimeOfDay >= shotAt;
             foreach (var grp in devGroups)

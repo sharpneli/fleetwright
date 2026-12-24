@@ -419,7 +419,7 @@ height, is carried by the large eddies and spreads: the smoke slid under it. Now
   too) since the pattern began, weighted by its optical depth (two more half-resolution targets, collapsed with the first),
   and the resolve reads the pattern where the smoke here was then. The drawn puffs do the same on the CPU (`SmokeBook.Since`),
   and the field's grain with them.
-- **Two layers** (`SmokeLayers`): left alone the pattern would be drawn out to threads, so each lives 24 s of the world's
+- **Two layers** (three since V5; `SmokeLayers`): left alone the pattern would be drawn out to threads, so each lives 24 s of the world's
   clock (at least 1 s on the screen), fading in and out in turn and beginning again unseen. Where smokes that went different
   ways overlap it's wound into rings (a "fingerprint"), so it fades by its stretch there (`DrawnOut`).
 - **Scale and age** (`flowStir`): eddies from about the smoke's own size (when the layer began) down five octaves, larger in
@@ -429,6 +429,24 @@ height, is carried by the large eddies and spreads: the smoke slid under it. Now
   1.6; V4's rose 1.5 with an outline that rose 1.3. The texture a second apart matches 0.86 (V3 0.96: it only slid).
 - **Cost** (1440p medians, two runs each): four battlecruisers in smoke 2.5 and 2.8 ms before, 2.6 and 2.1 after; a deck fire close
   in 2.9 and 2.9 before, 2.9 and 2.8 after. The fire's spikes (below) are in both builds.
+
+**V5, no pulse, and a cloud rather than a sheet (2026-12-24; `hits-and-fires/img/v5-cloud.jpg`, V4 left, V5 right).** The
+user, in game: V4's pulsing is "extremely jarring for human eyes", and it "looks like flat 2d plane of fluid"; the noise could
+be mild, not fully opaque in the thin parts.
+
+- **The pulse** was the two layers': the pattern held still while one was at its fullest and changed while they traded
+  places, all over the screen at once. Now three, a third of a life apart, each's share sin² of its life: the shares'
+  squares, and their changes' squares, add to the same at any time (`SmokeLayersTests`), so it's as strong and changes as
+  fast always. 36 s of the world's clock, at least 0.6 s on the screen. And each corner of the noise turns at its own rate
+  (2 to 6 quarters of the mean): all at one, the eddies of a size swelled and sank together.
+- **Measured** on films (`-film=FRAMES:SECONDS`, new) of a salvo's smoke alone, 48 to 130 s old, in three places: how
+  much it changes from second to second beat by 21-23% every 12 s; now 3-5% there, as at the periods around it. (Over a line of
+  ships the waves drown it: don't measure it there.)
+- **Mild:** from above one looks through the smoke's whole depth, where what's small averages out: a steeper fall toward the
+  small eddies, less contrast, the same share of it where it's thin as where it's thick, the curl 0.03.
+- **A body:** the sun's side bright, the far side shaded by the smoke between (two taps toward the light, over about its own
+  size, `smokeresolve.frag`); and where it's thick and fresh the billows are rounded heaps with creases between (`puffy`).
+- **Cost** (1440p medians): four battlecruisers in smoke 2.3 and 2.4 ms before, 2.5 and 2.2 after; a deck fire close in 3.2 and 3.0.
 
 **Next:** burning ships at a Jutland by eye and in frame time, burning charges too. First the spikes: the deck fire close in
 (0.12 m/px, 1440p) has frames of 20-29 ms of GPU, with V2's shader as with V3's and with the fires' lights alone, and the same
