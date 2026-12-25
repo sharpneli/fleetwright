@@ -254,7 +254,7 @@ public class FlashTests(ITestOutputHelper output)
             }
             v.Count = fired;
             shots.Update(v, ms, 1, 0.1, ClassOf);
-            smoke.Update(shots, shots.SeaClock, 0, 180, windMs);
+            smoke.Update(shots, shots.SeaClock, ms / 1000.0, 180, windMs);
         }
         return (shots, smoke);
     }
@@ -276,6 +276,36 @@ public class FlashTests(ITestOutputHelper output)
         double north = Vec3d.Dot(c - p.Origin, Earth.Forward(p.Origin, 0)), east = Vec3d.Dot(c - p.Origin, Earth.Forward(p.Origin, 90));
         Assert.InRange(north, 5 * age - 5, 5 * age + 5);
         Assert.InRange(east, 50, 100);
+    }
+
+    /// <summary>A gun's smoke is the same at any time compression (the user, 2026-12-25): a salvo's puff a minute old, seen at
+    /// 1x and at 60x, in the same place, as wide and as thick.</summary>
+    [Fact]
+    public void A_puff_is_the_same_at_any_speed()
+    {
+        static (Vec3d C, double Sigma, double Area) At(double speed)
+        {
+            var (shots, smoke) = (new ShotBook(), new SmokeBook());
+            var at = Earth.Position(56.5, 4.0);
+            var v = new ShotsView();
+            v.EnsureCapacity(1);
+            (v.Ms[0], v.Shooter[0], v.Class[0], v.Mount[0], v.Salvo[0], v.Barrels[0]) = (1000, 1, 0, 0, 0, 2);
+            (v.Muzzle[0], v.Forward[0], v.ElevationDeg[0], v.Count) = (at, Earth.Forward(at, 90), 10, 1);
+            for (double s = 1; s < 61.01; s += 0.02 * speed)
+            {
+                shots.Update(v, (long)Math.Round(s * 1000), speed, 0.02, ClassOf);
+                smoke.Update(shots, shots.SeaClock, Math.Min(s, 61), 180, 8);
+            }
+            smoke.Update(shots, shots.SeaClock, 61, 180, 8);
+            Assert.Equal(1, smoke.Count);
+            smoke.State(0, out var c, out _, out double sigma, out double area, out _);
+            return (c, sigma, area);
+        }
+        var (slow, fast) = (At(1), At(60));
+        output.WriteLine($"{(slow.C - fast.C).Length:F3} m apart, sigma {slow.Sigma:F2} and {fast.Sigma:F2} m, {slow.Area:F0} and {fast.Area:F0} m²");
+        Assert.InRange((slow.C - fast.C).Length, 0, 0.01);
+        Assert.Equal(slow.Sigma, fast.Sigma, 6);
+        Assert.Equal(slow.Area, fast.Area, 3);
     }
 
     /// <summary>A ship's settled puffs that overlap merge, keeping their extinction area and centre; apart, they don't.</summary>
@@ -306,12 +336,12 @@ public class FlashTests(ITestOutputHelper output)
         var smoke = new SmokeBook();
         var v = Shots((1000, 0), (1000, 1), (2000, 2));
         book.Update(v, 2000, 1, 0.016, ClassOf);
-        smoke.Update(book, book.SeaClock, 0, 180, 5);
+        smoke.Update(book, book.SeaClock, 2, 180, 5);
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int f = 0; f < 600; f++)
         {
             book.Update(v, 2000 + f * 16, 1, 0.016, ClassOf);
-            smoke.Update(book, book.SeaClock, 0, 180, 5);
+            smoke.Update(book, book.SeaClock, 2 + f * 0.016, 180, 5);
         }
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.True(smoke.Count > 0);

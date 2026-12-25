@@ -6,10 +6,11 @@ namespace Fleetwright.Map.Flashes;
 
 /// <summary>The gun smoke the map draws (docs/visuals/muzzle-flashes.md F6: drawn by the map alone, a logged exception;
 /// the puffs may stay as the look over the smoke system's coarser state). One Gaussian puff per mount fired, its state a
-/// pure function of its age on the sea's clock (research/vfx/muzzle-flash-smoke-research.md §5.3), so nothing is
-/// simulated. A continuous source's puffs (the funnels' and fires' trails, <see cref="Puff.World"/>) age on the world's
-/// clock instead: a trail's shape follows its ship, so it must age with her, the same at any time compression (the user,
-/// 2026-10-21: the sim, and what's drawn of it, the same whatever the rate):
+/// pure function of its age (research/vfx/muzzle-flash-smoke-research.md §5.3), so nothing is simulated. The guns' puffs
+/// and a continuous source's (the funnels' and fires' trails) age on the world's clock (<see cref="Puff.World"/>), as the
+/// smoke field does, the same at any time compression (the user, 2026-10-21 for the trails, 2026-12-25 for the guns: on the
+/// sea's, capped at 8x, a salvo's puffs lagged behind the field's cloud of it); the hits', the magazines' and the
+/// torpedoes' on the sea's:
 /// <list type="bullet">
 /// <item>carried along the bore by the gas jet, 2.5 λ_f over τ_m = 0.04 λ_f + 0.05 s, past the Mach disk;</item>
 /// <item>drifting with the wind;</item>
@@ -41,7 +42,7 @@ public sealed class SmokeBook
         /// <summary>A gun puff's thermal rise, m, and its time, s (<see cref="SmokeModel.RiseShare"/>; 0: the 0.6 λ_f
         /// rise).</summary>
         public float Rise, RiseS;
-        /// <summary>The particles' extinction area and the water fog's at birth, m² (the sea's strength in), the fog's
+        /// <summary>The particles' extinction area and the water fog's at birth, m², the fog's
         /// evaporation and the ramp's time, s (0: full).</summary>
         public float Ap, Aw0, FogS, RampS;
         /// <summary>A stylised life, s (0: none, its particles only spread): the puff stays whole for 0.4 of it, then thins
@@ -56,7 +57,7 @@ public sealed class SmokeBook
         /// <summary>It keeps its tint as it ages (a magazine's soot, docs/visuals/magazine-explosions.md X6), where gun
         /// smoke whitens from its muzzle's tint.</summary>
         public bool Keep;
-        /// <summary>It ages on the world's clock, not the sea's: a continuous source's trail (<see cref="SmokeBook"/>).
+        /// <summary>It ages on the world's clock, not the sea's: a gun's puff, a continuous source's trail (<see cref="SmokeBook"/>).
         /// Its <see cref="Born"/> is world time, s.</summary>
         public bool World;
     }
@@ -135,10 +136,10 @@ public sealed class SmokeBook
         var (rise, riseS) = e.HeatJ > 0 ? SmokeSources.GunRise(e.HeatJ, air) : (0, 0);
         puffs[count++] = new Puff
         {
-            Born = e.SeaT0, Origin = e.Tip, Bore = e.Forward,
+            Born = e.Ms / 1000.0, World = true, Origin = e.Tip, Bore = e.Forward,
             Jet0 = (float)(e.MachDiskM * ce), Jet = (float)(2.5 * lf * ce), JetS = (float)(0.04 * lf + 0.05),
             Z0 = (float)(e.HeightM + e.MachDiskM * se), JetZ = (float)(2.5 * lf * se), Anchor = e.HeightM,
-            Lambda = (float)lf, Rise = (float)rise, RiseS = (float)riseS, Ap = e.SmokeM2 * e.SeaStrength, Aw0 = e.FogM2 * e.SeaStrength, FogS = Math.Max(e.FogS, 0.1f),
+            Lambda = (float)lf, Rise = (float)rise, RiseS = (float)riseS, Ap = e.SmokeM2, Aw0 = e.FogM2, FogS = Math.Max(e.FogS, 0.1f),
             RampS = (float)ramp, Tint = e.Tint, Seed = e.Seed, Shooter = e.Shooter,
         };
     }

@@ -10,7 +10,8 @@ namespace Fleetwright.Map;
 /// knee·(speed/knee)^<see cref="ClockPower"/> (60x: 11x), so a short event still plays out on the screen. Above the
 /// knee a salvo keeps its event with share <see cref="KeepK"/>·rate/speed, so about that many times the live events of
 /// 1x at most.</item>
-/// <item><b>The sea's clock</b> (foam, frost, smoke): the world's speed capped (<see cref="SeaView.SpeedCap"/>). Above
+/// <item><b>The sea's clock</b> (foam, frost, the hits', magazines' and torpedoes' smoke; the guns', funnels' and
+/// fires' is on the world's): the world's speed capped (<see cref="SeaView.SpeedCap"/>). Above
 /// the cap what lies on the water outlives the world's time, so many more lie there at once: each is fainter by
 /// (cap/speed)^<see cref="FaintPower"/>, never under <see cref="FaintMin"/>.</item>
 /// </list>

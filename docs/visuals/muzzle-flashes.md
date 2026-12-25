@@ -196,8 +196,8 @@ out for good.
   **salvo** (a salvo flashes whole or not at all; the selected ship's always do). At 60x a 12" flash is 30 ms on the
   screen, so the floor matters: two frames, as at 1x. The clock and the thinning move out of `SplashLook` into one
   shared effects clock both use (one implementation).
-- **The frost, the scour and the smoke** are on the sea's clock, as the splashes' foam is. Every shot keeps its smoke,
-  thinned or not, so the gunfire's cloud is whole.
+- **The frost and the scour** are on the sea's clock, as the splashes' foam is. **The smoke** is on the world's (since
+  2026-12-25, below). Every shot keeps its smoke, thinned or not, so the gunfire's cloud is whole.
 - **The coarse tier** shows none: no gunnery runs there.
 
 ## The gun smoke (decision 1: drawn by the map, a logged exception)
@@ -230,9 +230,8 @@ that state, so the smoke system can feed them, take their totals, or leave them 
 - **The shadow**: per puff, a quad laid down-sun on the sea and the decks, darkening by `1 − e^(−τ)` of the puff
   projected along the light, as the ships' shadows darken by opacity; by day the strongest height cue a cloud has.
   It follows the stronger light and fades at low sun, as the splashes' shadows do.
-- **Its clock** is the sea's, as the splashes' foam is (the world's speed, capped at 8x): above the cap the smoke
-  outlives the world's time, so each puff is fainter by the foam's rule. Its drift runs on the same clock. The smoke
-  system will put smoke on the world's time; this choice is the drawing's alone.
+- **Its clock** is the world's (the user, 2026-12-25; `hits-and-fires.md` V7), so a salvo's smoke is the same at any time
+  compression and lies on the smoke field's cloud of it. It was the sea's, capped at 8x: above that the puffs lagged behind.
 - **Smoke in front of a flash** does not dim it yet (later).
 
 ## Restrictions

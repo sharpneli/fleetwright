@@ -132,7 +132,7 @@ I0 adds these. They're facts the sim has, so no result changes: the scenario ben
 7. **Shells in flight keep the table's streak** in the world view: there's almost nothing to see of a real shell
    from above, and the streak is how the player reads who is firing at whom.
 8. **Clocks:** hits on the effects' clock (knee 2x), never thinned (they're few and decisive); fires and smoke on the
-   sea's clock, as the gun smoke. Changed 2026-10-21 for the trails (the user: the sim, and what's drawn of it, the same
+   sea's clock, as the gun smoke then was (on the world's since 2026-12-25: V7). Changed 2026-10-21 for the trails (the user: the sim, and what's drawn of it, the same
    at any time compression): a fire's and a funnel's smoke follow a moving ship, and on the sea's clock (capped at 8x)
    they strung out into beads above it. They age on the world's clock, laid on a lattice of world times and filled in
    back along her track (`SmokeTrails`, I5 below); the flames' flicker stays on the sea's.
@@ -463,6 +463,13 @@ been laid and merged since, landed on a picture nearly still. Now (`docs/battle/
 How far a new copy moved the smoke (the mean of the copies' medians, and the worst of it on dropping to 1x): 60x 9 m before, 0.1 after; 240x
 48 and 0.8; after the drop 14 and about 1. Every frame of a drop filmed: the picture's jump a moment later, 6 to 24 times
 a frame's usual change, is gone. At 3,000x few puffs outlive a copy's 12 minutes, and those still move by some 100 m.
+
+**V7, the gun smoke on the game's clock (2026-12-25).** The user, of the guns' puffs at speed: "it looks jarring". They aged on the
+sea's clock, capped at 8x, while the smoke field aged on the world's: above 8x a salvo drew two clouds, the puff hanging where it was fired and the
+field's coming up downwind of it, and the puffs stood off the ships as small white balls. Now they age on the world's
+clock at full strength (they were fainter above the cap, more of them lying there at once). A test holds a puff at 1x and at 60x to the same place, width and thickness; filmed at 60x
+(`img/v7-gun-clock.jpg`) the field's cloud comes up on the puff, and a drop to 1x doesn't jump. At 60x a puff is out before
+its flash has ended (the flash is on the effects' clock, 11x there). The hits', the magazines' and the torpedoes' smoke are still on the sea's clock.
 
 **Next:** burning ships at a Jutland by eye and in frame time, burning charges too. First the spikes: the deck fire close in
 (0.12 m/px, 1440p) has frames of 20-29 ms of GPU, with V2's shader as with V3's and with the fires' lights alone, and the same

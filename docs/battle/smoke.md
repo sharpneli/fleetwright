@@ -52,7 +52,8 @@ battlecruiser from Iron Duke and covered the German turn-away. The plan makes:
   `Powerplant.SmokeReach`) is compiled and hashed, and read by nothing.
 - **Funnel facts:** no smoke output per funnel in the export (plan.md "Needed from the designer for sighting").
 - **The gun record:** `ShellSystem.Shot` (muzzle-flashes.md F0), each mount fired with its muzzle and bore.
-- **The map's smoke**, all display only, on the sea's clock (capped at 8x), blocking nothing (muzzle-flashes.md
+- **The map's smoke**, all display only, on the sea's clock (capped at 8x; the trails on the world's since 2026-10-21, the
+  guns' since 2026-12-25), blocking nothing (muzzle-flashes.md
   decision 1 and hits-and-fires.md decision 2, logged exceptions):
   - `SmokeBook`: Gaussian puffs whose state is closed form in their age (the jet, the rise, σ_h² growth, the ramp,
     the fog), merged by owner by moments, gone under a peak τ of 0.01, 4,096 at most.
