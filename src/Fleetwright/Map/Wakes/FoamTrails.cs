@@ -17,7 +17,7 @@ public struct FoamVertex
     /// <summary>How old the water is there, s: the foam churns while it's young.</summary>
     public float Age;
     public float Kind;
-    /// <summary>The offset across of the ribbon's middle, m (0: the lane; a hull's ribbons lie off her track).</summary>
+    /// <summary>0 for a lane, whose middle is her track; else a bow wave's crest's offset across, m (<see cref="HullFoam"/>).</summary>
     public float Centre;
     public const uint SizeInBytes = 40;
 }

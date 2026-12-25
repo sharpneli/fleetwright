@@ -22,7 +22,7 @@ layout(location = 1) in vec2 fragLane;
 layout(location = 2) in float fragWidth;
 layout(location = 3) in float fragAge;
 layout(location = 4) flat in float fragClock;
-layout(location = 6) in float fragCentre;   // the ribbon's middle's offset across, m: 0 the lane's; a hull's lie off her track
+layout(location = 6) in float fragCentre;   // 0: a lane; else a bow wave's crest's offset across, m
 layout(location = 5) flat in vec2 fragKind;   // x: 1 a torpedo's track, else minus the lane's width at the stern, m; y: the slick
 
 layout(location = 0) out vec4 outWake;
@@ -140,6 +140,12 @@ void main()
     // clears first), and faded out inside the ribbon's own edge
     float d = (q0.y - fragCentre) / w, aged = 1.0 - exp(-age / 60.0);
     float across = exp(-d * d) * (1.0 + 0.7 * aged * d * d) * (1.0 - smoothstep(1.9, 2.4, abs(fragLane.y - fragCentre) / w));
+    if (abs(fragCentre) > 1e-3)
+    {
+        // a bow wave's crest (HullFoam): sharp on its outside, and inward the foam it has left lying, thinner the older
+        float in01 = -d * sign(fragCentre);
+        across = (in01 > 0.0 ? exp(-in01) : exp(-25.0 * in01 * in01)) * (1.0 - smoothstep(3.0, 3.9, in01));
+    }
     float density = clamp(fragIntensity * across, 0.0, 1.5);
 
     // the net, on the water as it was; drawn out along the lane (the wash streams aft). The small cells go only part of the way

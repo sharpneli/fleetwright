@@ -14,29 +14,40 @@ public class HullFoamTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("lion", 27)]
+    [InlineData("lion", 18)]
+    [InlineData("super_dreadnought", 21)]
     [InlineData("destroyer", 32)]
     [InlineData("tramp_1914", 10)]
-    public void TheBowsFoamStaysWhereItFellAndGrowsWithSpeed(string design, double full)
+    public void TheCrestBreaksAftOfTheStemAndLeavesHer(string design, double kn)
     {
         var h = Hull(design);
-        double Most(double kn)
+        double u = kn * 0.5144;
+        output.WriteLine($"{design} {kn} kn: {h.LengthM:F0} x {h.BeamM:F1} m, entrance {h.EntranceDeg:F1}, Zb {WakeBake.BowWaveHeight(u, h.DraughtM, h.EntranceDeg):F2}, highest {HullFoam.CrestAft(u, h.DraughtM):F1} m aft");
+        HullFoam.Station s = default;
+        double before = 0;
+        for (int i = 0; i <= 150; i++)
         {
-            double y = 0, was = 0, most = 0;
-            for (double back = 0; back < 2 * h.LengthM; was = back, back += 0.01 * h.LengthM)
-            {
-                var s = HullFoam.At(h, kn * 0.5144, back, was, y);
-                Assert.True(s.SheetY >= y - 1e-9);   // never drawn back in as she narrows
-                if (back < h.LengthM)
-                    Assert.True(s.SheetY >= h.HalfAt(h.X1 - back) - 1e-9);   // nor inside her
-                Assert.InRange(s.SheetI, 0, 1.6);
-                (y, most) = (s.SheetY, Math.Max(most, s.SheetI));
-            }
-            return most;
+            double back = 0.01 * i * h.LengthM;
+            s = HullFoam.At(h, u, back, s);
+            Assert.True(s.Y >= before - 1e-9);   // what it drops stays where it fell: never drawn back in as she narrows
+            Assert.True(back >= h.LengthM || s.Y >= h.HalfAt(h.X1 - back) - 1e-9);   // nor inside her
+            if (back < HullFoam.CrestAft(u, h.DraughtM))
+                Assert.True(s.Foam < 0.01);   // her stem cuts dark water
+            before = s.Y;
+            if (i == 60)
+                Assert.True(s.Foam < 0.1 || s.Y - s.Width > h.OverAt(h.X1 - back), $"foam stuck to her side amidships: {s.Foam:F2}, {s.Y:F1} m off, {s.Width:F1} m wide");
+            if (i % 10 == 0)
+                output.WriteLine($"  {i,3}%: her side {h.HalfAt(h.X1 - back),5:F1}, deck {h.OverAt(h.X1 - back),5:F1}, crest {s.Y,5:F1}, wide {s.Width:F1}, foam {s.Foam:F2}");
         }
-        double slow = Most(0.2 * full), half = Most(0.6 * full), fast = Most(full);
-        output.WriteLine($"{design}: the sheet at a fifth, 0.6 and all of {full} kn: {slow:F2}, {half:F2}, {fast:F2}");
-        Assert.True(slow < 0.05);
-        Assert.True(fast > half && half > slow || fast > 1);
+        double Most(double part)
+        {
+            double m = 0;
+            HullFoam.Station w = default;
+            for (int i = 0; i <= 100; i++)
+                m = Math.Max(m, (w = HullFoam.At(h, part * u, 0.01 * i * h.LengthM, w)).Foam);
+            return m;
+        }
+        Assert.True(Most(1) > Most(0.6) && Most(0.3) < 0.02);   // whiter with speed, none dawdling
     }
 
     [Fact]

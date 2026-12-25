@@ -333,18 +333,25 @@ Filmed at 1x over 15 s, the change a frame is even (the most 1.17 times the medi
 
 ### K6. The foam at the hull
 
-**Done 2026-12-25** (`Map/Wakes/HullFoam.cs`, `HullFoamTests`; `wakes/img/hull-foam.jpg`), after the user liked the stirred lane in the game. Not the
-research's baked foam map (§6: its traps were straight-edged bands and foam that never left the hull), but ribbons of the lane's own foam
-(`wakeribbon.frag`, `FoamVertex.Centre` their middle's offset), three a side:
-- **the bow sheet**, as white as Noblesse's bow wave is high (`WakeBake.BowWaveHeight`: from 0.4 m, all white by 2.6 m [EST]). Laid on the
-  water, it stays where it fell: pushed out as she widens, left lying as she narrows, so it parts from her at the shoulder and streams aft past
-  her stern. It starts outside the deck's edge seen from above (`WakeHull.OverAt`): the flare throws it out, and over the waterline alone the deck hid it;
-- **the peel**, the crest breaking as it runs out from the shoulder at 0.30 (about 17 degrees), on a wave over 1.2 m, for some of the wave's own length;
-- **the sides**, the water she drags along, wider aft, closing in with her run onto the lane.
+**Done 2026-12-25** (`Map/Wakes/HullFoam.cs`, `HullFoamTests`; `wakes/img/hull-foam.jpg`), in the stern lane's own foam (`wakeribbon.frag`).
 
-The pattern is the lane's, in the same measure (distance along her trail, metres off it), its age the time since her stem passed, so one foam runs from
-the stem into the wake. Measured: between frames it slips aft along the hull by what she steams (35 px against 34.7). The lane now comes to its full foam
-0.35 of a beam behind the stern, not a whole one. Drawn whole to 1.6 m/px, gone by 3.2. Cost: within the runs' spread (0.12 m/px, 1440p, foam on against off: 3.02 against 2.92, 3.45 against 3.51 ms).
+**The first version looked stuck to the hull** (the user, with a photo of a missile boat from her bow): three bands a side (a sheet from the very stem
+against the deck's edge, a second line peeling off, churned water along her sides). "The bow wave should not start until substantially after the bow
+from top down, and it detaches quite slowly." It's the trap research §6 names, foam that never leaves the hull.
+
+**Now one crest a side, breaking:**
+- **Dark water at the bow.** The wave has first to climb her side: it stands highest 1.1 U²/g / (1 + Fr_D) aft of the waterline's stem (Noblesse's form; the
+  1.1 from memory, to check) and whitens from 1.8 to 3.6 times that [EST], as white as it's high (`WakeBake.BowWaveHeight`: from 0.5 m, all white by 2.7 [EST]). The
+  flare throws it out past the deck's edge as it breaks.
+- **It leaves her slowly:** outward the way her entrance shoved it and a little over (0.08), easing over half her length to 0.12-0.17 by her Froude number [EST],
+  for most of the wave's own length. Without the little over, a battlecruiser's side, widening for 45% of her length, kept up with it.
+- **What it drops stays where it fell.** Sharp at the crest, thinner inward with its age (white 2.2 s), so there's dark water against her; the
+  crest spent, its streak streams aft past her stern (11 s). A streak her widening side still runs into goes in 1.5 s: it's never carried along.
+- `FoamVertex.Centre` (the crest's offset) picks the one-sided profile in the shader; its age is older inward, as the crest crossed there sooner.
+
+The pattern is the lane's, in the same measure (distance along her trail, metres off it), so one foam runs from the bow into the wake; measured in the first version, between
+frames it slips aft along the hull by what she steams (35 px against 34.7). The lane now comes to its full foam 0.35 of a beam behind the stern, not a whole one.
+Drawn whole to 1.6 m/px, gone by 3.2. Cost: the first version's was within the runs' spread, and this draws a third of its ribbons.
 Left: more on the outside of a hard turn, spray at the stem.
 
 ## Later (not this version)
