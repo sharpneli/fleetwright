@@ -11,7 +11,7 @@
 
 struct Seg
 {
-    vec4 base, seg, shape, look, quad;   // shape: x, y the radii at the ends, m; z, w the opacities there; look.x the overall opacity
+    vec4 base, seg, shape, look, quad, area;   // shape: x, y the radii at the ends, m; z, w the opacities there; look.x the overall opacity
 };
 
 layout(std430, set = 2, binding = 0) readonly buffer Segs { Seg segs[]; };

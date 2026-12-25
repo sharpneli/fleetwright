@@ -138,7 +138,10 @@ void main()
     }
     // faded to nothing inside the quad (it ends where the smooth depth is down to a few percent: cut there, a wide old
     // puff showed its box's edges)
-    float tau = tauAt(p, fragLoc) * (1.0 - smoothstep(0.7 * p.shape.w, p.shape.w, length(fragLoc)));
+    float rim = 1.0 - smoothstep(0.7 * p.shape.w, p.shape.w, length(fragLoc));
+    if (rim * smoothTau(p, fragLoc, 1.1) < 0.008)
+        discard;   // nothing to see here, billowed or not: its noise isn't worth working out
+    float tau = tauAt(p, fragLoc) * rim;
     float alpha = 1.0 - exp(-tau);
     if (alpha < 0.002)
         discard;

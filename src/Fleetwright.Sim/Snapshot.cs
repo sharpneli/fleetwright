@@ -1183,10 +1183,10 @@ public sealed class ShipsView
     /// hits-and-fires.md I0), every ship's alike, <see cref="ShowCount"/> from <see cref="ShowStart"/>: the fire space (the
     /// class's FireSpaces), its heat release and its charges' (MW), its phase, the water on it (L/min) and the share of it
     /// it can boil, where its flames come out in her frame (a hole in her side, the deck over it, the part's top; the
-    /// class's heights) and how wide that is, m.</summary>
+    /// class's heights) and how wide that is, m, and how much of the space burns, m².</summary>
     public int[] ShowStart = [], ShowCount = [];
     public int[] ShowSpace = [];
-    public float[] ShowMW = [], ShowChargesMW = [], ShowWaterLpm = [], ShowBoil = [], ShowWidthM = [];
+    public float[] ShowMW = [], ShowChargesMW = [], ShowWaterLpm = [], ShowBoil = [], ShowWidthM = [], ShowAreaM2 = [];
     public Combat.BurnPhase[] ShowPhase = [];
     public P3[] ShowAt = [];
     public int ShowTotal;
@@ -1247,6 +1247,7 @@ public sealed class ShipsView
         Array.Resize(ref ShowWaterLpm, n);
         Array.Resize(ref ShowBoil, n);
         Array.Resize(ref ShowWidthM, n);
+        Array.Resize(ref ShowAreaM2, n);
         Array.Resize(ref ShowPhase, n);
         Array.Resize(ref ShowAt, n);
     }

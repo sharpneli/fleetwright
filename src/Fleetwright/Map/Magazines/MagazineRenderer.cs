@@ -24,7 +24,10 @@ public struct MagazineGpu
 public struct MagazineJetGpu
 {
     public Vector4 Base, Seg, Shape, Look, Quad;
-    public const int SizeInBytes = 80;
+    /// <summary>A fire's bed over the deck: xy its half length along its axis as drawn (east, north), z its half width, m; w
+    /// how much of it is in flames, 0-1.</summary>
+    public Vector4 Area;
+    public const int SizeInBytes = 96;
 }
 
 /// <summary>The world view's magazine explosions (docs/visuals/magazine-explosions.md): the book's events in view as
@@ -40,7 +43,7 @@ public struct MagazineJetGpu
 /// It reads the snapshot's events and the frame's lights, never the world; nothing allocates once its arrays have grown.</summary>
 public sealed unsafe class MagazineRenderer : IDisposable
 {
-    const uint BufferBytes = 64 * 1024;   // 512 events
+    const uint BufferBytes = 96 * 1024;   // 768 events, 1,024 fires
     const uint JetBufferBytes = 256 * 1024;   // ~3,000 jets
     /// <summary>The hit's flash: its radius, m, and life, s (the shell bursting on the gunhouse or the deck over the
     /// magazine: a flash and a dark puff before the flash reaches the charges).</summary>
@@ -479,14 +482,18 @@ public sealed unsafe class MagazineRenderer : IDisposable
     /// <paramref name="r"/> m at <paramref name="seaAt"/>, the flames <paramref name="lenM"/> m long to
     /// <paramref name="tip"/> as drawn (metres east and north), its smoke drawn <paramref name="smoke"/> of their length
     /// over them, <paramref name="black"/> 0-1. With <paramref name="tipR"/> over 0 it's a burning jet instead, opening to that
-    /// radius at the flames' tip, m. Off the screen, nothing.</summary>
+    /// radius at the flames' tip, m. A fire's bed runs <paramref name="along"/> each way from its middle and
+    /// <paramref name="halfWidth"/> m across that, <paramref name="cover"/> of it in flames (none given: a disc of
+    /// <paramref name="r"/>). Off the screen, nothing.</summary>
     public void AddFire(in MapView view, Vec3d seaAt, Vector2 tip, double r, double heat0, double heat1, double lenM, double black, double smoke,
-        double strength, double clock, float seed, double tipR = 0)
+        double strength, double clock, float seed, double tipR = 0, Vector2 along = default, double halfWidth = 0, double cover = 1)
     {
         if (strength <= 0.002 || !view.Project(seaAt, out double px, out double py))
             return;
         var end = tip * (float)(1 + smoke);
-        double opens = tipR > r ? tipR / r - 1 : tipR > 0 ? 0.01 : 0, widest = r * (1 + opens * (1 + smoke));
+        double opens = tipR > r ? tipR / r - 1 : tipR > 0 ? 0.01 : 0, widest = Math.Max(r * (1 + opens * (1 + smoke)), Math.Sqrt(along.LengthSquared() + halfWidth * halfWidth));
+        if (opens == 0 && halfWidth <= 0)
+            (along, halfWidth) = (new Vector2((float)r, 0), r);
         double reach = (end.Length() + 2 * widest) / view.MetresPerPixel + 4;
         if (px < -reach || py < -reach || px > view.Width + reach || py > view.Height + reach)
             return;
@@ -494,6 +501,12 @@ public sealed unsafe class MagazineRenderer : IDisposable
         var pad = new Vector2(1.4f * (float)widest);
         if (fireCount == fires.Length)
             Array.Resize(ref fires, fireCount * 2);
+        if (opens == 0)
+        {
+            // the bed's own box, and what its smoke opens by
+            var u = Vector2.Normalize(along);
+            pad = Vector2.Abs(along) + new Vector2(Math.Abs(u.Y), Math.Abs(u.X)) * (float)halfWidth + new Vector2((float)(0.5 * smoke * lenM + 0.5));
+        }
         var (lo, hi) = (Vector2.Min(Vector2.Zero, end) - pad, Vector2.Max(Vector2.Zero, end) + pad);
         // the jets last: drawn apart from the fires, over the smoke field (DrawBurning)
         int slot = fireCount++;
@@ -509,6 +522,7 @@ public sealed unsafe class MagazineRenderer : IDisposable
             Base = new Vector4((float)rel.X, (float)rel.Y, (float)rel.Z, seed), Seg = new Vector4((float)opens, 0, tip.X, tip.Y),
             Shape = new Vector4((float)r, (float)black, (float)heat0, (float)heat1),
             Look = new Vector4((float)strength, (float)clock, (float)lenM, (float)smoke), Quad = new Vector4(lo, hi.X, hi.Y),
+            Area = new Vector4(along, (float)halfWidth, (float)cover),
         };
     }
 

@@ -489,7 +489,18 @@ puff's own billows for a trail's shared ones; they're back (`Puff.Trail`).
 - **The spikes** V3 noted (20-35 ms by a deck fire close in) are the run's first seconds': one at each hit until about frame 250, none at the 14 hits after.
   Gone with the drawn puffs off (`-flash=parts:7 -fires=parts:3`), there with the smoke field off, no garbage collection in them; the cause itself not found.
 
-**Next:** the optimization pass (the user, later): those first seconds' spikes.
+**V10, fires as wide as they burn (2026-12-25; `img/v10-extent.jpg`).** The user: "it's just a small bonfire in middle of the ship". A space
+burning inside her was drawn as one flame at its 1.5 m hatch, though the sim had 470 m² of a mess deck alight. Now `FireEffects.Bed`:
+- **where:** the area the sim has involved (new in the snapshot, `ShowAreaM2`), over the space's plan from its middle to its walls and the deck's edge;
+- **how much of it in flames:** by its heat over that area, √(q″ / 0.25 MW/m²) (`-fires=sheet:`) [EST], less by e^(−depth / 3 m) for a space under the deck
+  that shows: a space starved of air burns in patches, a fierce fire is a sheet. More than the heat alone would give, a look;
+- **the shader** (`fire.frag`'s `bonfire`): seats fixed to the deck in two sizes, blazes and quiet stretches, a ragged edge, char and embers between.
+  Its smoke comes off the whole of it.
+
+The sim does nothing new. Cost: five ships ablaze at 0.12 m/px, 1440p: 9.1 ms GPU a frame before and after, of which about 4.5 the fires' puffs filling the
+screen (their noise now skipped where nothing shows, which paid for the rest), about 5 with no fires at all. `FireBedTests`.
+
+**Next:** the optimization pass (the user, later): thick smoke close in, and the first seconds' spikes.
 
 ## Later
 

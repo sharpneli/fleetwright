@@ -11,6 +11,7 @@ struct Jet
     vec4 shape;   // x: its radius at the root, y: at the tip, m; z: its heat at the root, w: at the tip (0-1)
     vec4 look;    // x: its strength (the growing in and the fading out); y: the flicker's clock, s; z: its length, m
     vec4 quad;    // xy: the quad's low corner, zw: its high
+    vec4 area;    // a fire's bed (fire.frag)
 };
 
 layout(std430, set = 0, binding = 0) readonly buffer Jets { Jet jets[]; };

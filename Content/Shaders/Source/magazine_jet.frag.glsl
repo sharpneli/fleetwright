@@ -12,7 +12,7 @@
 
 struct Jet
 {
-    vec4 base, seg, shape, look, quad;
+    vec4 base, seg, shape, look, quad, area;
 };
 
 layout(std430, set = 2, binding = 0) readonly buffer Jets { Jet jets[]; };

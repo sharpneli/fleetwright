@@ -637,6 +637,7 @@ public sealed partial class ShipSystem : IWorldSystem
             var (at, width) = FireOpening(c, k, f);
             (v.ShowSpace[j], v.ShowMW[j], v.ShowChargesMW[j], v.ShowPhase[j]) = (f, (float)x.Q, x.Charges > 0 ? (float)x.ChargesMW : 0, x.Phase);
             (v.ShowWaterLpm[j], v.ShowBoil[j], v.ShowAt[j], v.ShowWidthM[j]) = ((float)k.FireFlow[f].Lpm, (float)k.FireFlow[f].BoilShare, at, (float)width);
+            v.ShowAreaM2[j] = (float)x.Involved;
         }
     }
 

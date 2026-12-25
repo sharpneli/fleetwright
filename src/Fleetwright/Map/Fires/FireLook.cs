@@ -41,6 +41,10 @@ public static class FireLook
     /// look, not physics), and how far over the flames their own dark smoke is drawn, in their lengths [EST].</summary>
     public static double Day = 0.75, Soot = 1.2;
 
+    /// <summary>The heat over what burns that shows as a whole sheet of flame, MW/m² (a pool's under its flames; <see
+    /// cref="FireEffects.Bed"/>) [EST].</summary>
+    public static double SheetMWm2 = 0.25;
+
     /// <summary>Which parts draw: 1 the flames, 2 their lights, 4 their smoke (I5).</summary>
     public static int Parts = 7;
 
@@ -67,6 +71,7 @@ public static class FireLook
             case "every": EveryS = Math.Max(v, 0.2); break;
             case "day": Day = Math.Clamp(v, 0, 1); break;
             case "soot": Soot = Math.Clamp(v, 0, 4); break;
+            case "sheet": SheetMWm2 = Math.Max(v, 0.001); break;
             case "parts": Parts = (int)v; break;
             case "on": On = v != 0; break;
             default: return false;
@@ -74,5 +79,5 @@ public static class FireLook
         return true;
     }
 
-    public const string Knobs = "height, puff, flare, lean, kelvin, hue, light, smoke, steam, steams, every, day, soot, parts (1 flames, 2 lights, 4 smoke), on";
+    public const string Knobs = "height, puff, flare, lean, kelvin, hue, light, smoke, steam, steams, every, day, soot, sheet, parts (1 flames, 2 lights, 4 smoke), on";
 }

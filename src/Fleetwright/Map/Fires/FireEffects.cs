@@ -12,7 +12,7 @@ namespace Fleetwright.Map.Fires;
 /// ship, only what shows), each frame from the snapshot's fires (<see cref="ShipsView.ShowAt"/>) on her pose now, so they
 /// ride with her:
 /// <list type="bullet">
-/// <item><b>the flames</b>: one volume over the fire's opening or deck (<see cref="MagazineRenderer.AddFire"/>), standing Heskestad's height L = 0.235 Q^0.4 − 1.02 D (Q in kW over D m: 5 MW over 4 m, 3 m; 20 MW over 6 m, 7 m) up
+/// <item><b>the flames</b>: one volume over the deck the fire has taken (<see cref="Bed"/>, <see cref="MagazineRenderer.AddFire"/>), standing Heskestad's height L = 0.235 Q^0.4 − 1.02 D (Q in kW over D m: 5 MW over 4 m, 3 m; 20 MW over 6 m, 7 m) up
 /// the screen through the effects camera, puffing at a pool fire's 1.5/√D Hz, leaning downwind in the apparent wind (her
 /// own way through the air in it), white-yellow at the root and orange-red at the tips;</item>
 /// <item><b>charges burning</b>: a brighter, taller flare over the fire, by their own MW;</item>
@@ -50,9 +50,9 @@ public static class FireEffects
                 {
                     if (!Wreck.Shows(c, v, k, v.ShowAt[j], drawMs))
                         continue;   // gone under with her, or with the end that came off (docs/visuals/destruction.md)
-                    Fire(view, v, j, p, f, stbd, c.Vertical.Waterline, windPlan, world, clock, bodies, lights, span, v.Entity[k], ChargesLeft(v, k, drawMs));
+                    Fire(view, c, v, j, p, f, stbd, c.Vertical.Waterline, windPlan, world, clock, bodies, lights, span, v.Entity[k], ChargesLeft(v, k, drawMs));
                     if (smoke != null && trails != null && (FireLook.Parts & 4) != 0)
-                        Smoke(v, j, p, f, stbd, c.Vertical.Waterline, wind.Length, SmokeAir.Of(s.Weather), v.Speed[k], drawMs / 1000.0, smoke, trails, v.Entity[k],
+                        Smoke(c, v, j, p, f, stbd, c.Vertical.Waterline, wind.Length, SmokeAir.Of(s.Weather), v.Speed[k], drawMs / 1000.0, smoke, trails, v.Entity[k],
                             ChargesLeft(v, k, drawMs));
                 }
             }
@@ -69,13 +69,17 @@ public static class FireEffects
     static double ChargesLeft(ShipsView v, int k, long drawMs) =>
         v.Loss[k] == LossKind.None ? 1 : Math.Exp(-Math.Max(drawMs - v.LossMs[k], 0) / 1000.0 / ChargesOutS);
 
-    static void Fire(in MapView view, ShipsView v, int j, Vec3d p, Vec3d f, Vec3d stbd, double wl, Vector2 wind, double world, double clock,
+    static void Fire(in MapView view, ShipClass c, ShipsView v, int j, Vec3d p, Vec3d f, Vec3d stbd, double wl, Vector2 wind, double world, double clock,
         MagazineRenderer bodies, FlashLights lights, double span, int entity, double chargesLeft)
     {
         var at = v.ShowAt[j];
         double z = at.Z - wl, d = Math.Max(v.ShowWidthM[j], 0.5), q = Math.Max(v.ShowMW[j], 0), qc = Math.Max(v.ShowChargesMW[j], 0) * chargesLeft;
         var sea = p + f * at.X + stbd * at.Y;
         double l = MagazineBlast.Heskestad(q * 1000, d) * FireLook.Height;
+        // over its bed it burns in patches, each a fire of its own [EST: 0.5 MW/m² under the flames, a pool's], the thicker the taller
+        var bed = Bed(c, v, j);
+        double seatM = Math.Clamp(0.25 * Math.Sqrt(4 * bed.HalfLength * bed.HalfWidth), 0.5, 4);
+        l = Math.Max(l, MagazineBlast.Heskestad(500 * seatM * seatM, seatM) * FireLook.Height * Math.Sqrt(bed.Cover));
         // a fire too small to stand a flame over its opening still shows its glow there
         l = Math.Max(l, 0.4 * d);
         uint seed = (uint)entity * 2654435761u ^ (uint)v.ShowSpace[j] * 40503u;
@@ -91,7 +95,10 @@ public static class FireEffects
         {
             double len = l * puff;
             var tip = leanWay * (float)(lean * len) + new Vector2(0, (float)(k * len * Math.Sqrt(Math.Max(1 - lean * lean, 0))));
-            bodies.AddFire(view, sea + up(sea) * z, tip, Math.Max(0.5 * d, minR), 0.95, 0.4, len, black, FireLook.Soot, world, clock, (seed & 0xffff) / 65536f);
+            var bedSea = p + f * bed.X + stbd * bed.Y;
+            var along = new Vector2((float)Vec3d.Dot(f, east), (float)Vec3d.Dot(f, north)) * (float)Math.Max(bed.HalfLength, minR);
+            bodies.AddFire(view, bedSea + up(bedSea) * (bed.Z - wl), tip, Math.Max(0.5 * d, minR), 0.95, 0.4, len, black, FireLook.Soot, world, clock,
+                (seed & 0xffff) / 65536f, along: along, halfWidth: Math.Max(bed.HalfWidth, minR), cover: bed.Cover);
         }
         double lc = 0;
         if (qc > 0 && (FireLook.Parts & 1) != 0)
@@ -106,11 +113,51 @@ public static class FireEffects
         {
             double h = Math.Max(l, lc);
             double kel = qc > 0 ? FireLook.Kelvin + 400 : FireLook.Kelvin;
-            lights.AddFire(sea + up(sea) * (z + 0.5 * h), bodies.Light(kel, d * h, FireLook.LightShare), FlashPhotometry.Chroma(qc > 0 ? FireLook.Hue + 200 : FireLook.Hue), Math.Max(d, h) / 2,
+            double wide = Math.Max(d, Math.Sqrt(4 * bed.HalfLength * bed.HalfWidth * bed.Cover));
+            lights.AddFire(sea + up(sea) * (z + 0.5 * h), bodies.Light(kel, wide * h, FireLook.LightShare), FlashPhotometry.Chroma(qc > 0 ? FireLook.Hue + 200 : FireLook.Hue), Math.Max(wide, h) / 2,
                 span);
         }
 
         static Vec3d up(Vec3d x) => x.Normalized();
+    }
+
+    /// <summary>The deck a fire has taken as it's seen from above, in her frame, m: its middle, how high it lies, half its length
+    /// and width, and how much of it is in flames.</summary>
+    public readonly record struct Burning(double X, double Y, double Z, double HalfLength, double HalfWidth, double Cover);
+
+    /// <summary>Where a showing fire burns (docs/visuals/hits-and-fires.md V10). The sim has how much of its space is involved: that
+    /// much of the space's plan, from its middle out to its walls and the deck's edge. How much of that is in flames is by
+    /// its heat over it, compressed (a root: a closed space's fire burns thin for want of air, and still comes up its hatches,
+    /// ventilators and burning planks here and there) [EST], less the
+    /// further its space lies under the deck that shows.</summary>
+    public static Burning Bed(ShipClass c, ShipsView v, int j)
+    {
+        ref readonly var row = ref c.FireSpaces[v.ShowSpace[j]];
+        var at = v.ShowAt[j];
+        double area = Math.Max(v.ShowAreaM2[j], v.ShowWidthM[j] * v.ShowWidthM[j]), q = Math.Max(v.ShowMW[j], 0) + Math.Max(v.ShowChargesMW[j], 0);
+        double cover = Math.Clamp(Math.Sqrt(q / (Math.Max(area, 1) * FireLook.SheetMWm2)), 0.1, 1), z = at.Z, x0, x1, y0, y1;
+        if (row.Kind == FireSpaceKind.Part)
+        {
+            var b = c.Components[row.Index].Bounds;
+            (x0, x1, y0, y1) = (b.X0, b.X1, b.Y0, b.Y1);
+        }
+        else
+        {
+            var b = c.Cells[row.Kind == FireSpaceKind.Deck ? row.Cell : row.Index].Box;
+            double xm = (b.X0 + b.X1) / 2, deck = c.Hull.DeckTop(xm);
+            double edge = Math.Min(c.Hull.HalfWidth(b.X0 * 0.9 + b.X1 * 0.1, deck - 0.1), c.Hull.HalfWidth(b.X0 * 0.1 + b.X1 * 0.9, deck - 0.1)) * 0.94;
+            (x0, x1, y0, y1) = (b.X0, b.X1, Math.Max(b.Y0, -edge), Math.Min(b.Y1, edge));
+            if (row.Kind != FireSpaceKind.Deck)
+            {
+                z = Math.Max(b.Top, deck);
+                cover *= Math.Exp(-(z - b.Top) / 3);
+            }
+        }
+        double hl = Math.Max((x1 - x0) / 2, 0.3), hw = Math.Max((y1 - y0) / 2, 0.3), side = Math.Sqrt(area) / 2;
+        // a square till it meets a wall, then along
+        double l = Math.Min(side, hl), w = Math.Min(area / 4 / l, hw);
+        l = Math.Min(area / 4 / w, hl);
+        return new Burning((x0 + x1) / 2, (y0 + y1) / 2, z, l, w, cover);
     }
 
     /// <summary>A fire's smoke (I5), a trail of puffs on the gun smoke's book (<see cref="SmokeTrails"/>), from inside
@@ -123,7 +170,7 @@ public static class FireEffects
     /// evaporating over <see cref="FireLook.SteamS"/> [EST]: the drawing's alone (gone in seconds, the field leaves it
     /// out).</item>
     /// </list></summary>
-    static void Smoke(ShipsView v, int j, Vec3d p, Vec3d f, Vec3d stbd, double wl, double windMs, in SmokeAir air, double speedMs, double now,
+    static void Smoke(ShipClass c, ShipsView v, int j, Vec3d p, Vec3d f, Vec3d stbd, double wl, double windMs, in SmokeAir air, double speedMs, double now,
         SmokeBook book, SmokeTrails trails, int entity, double chargesLeft)
     {
         var at = v.ShowAt[j];
@@ -139,10 +186,13 @@ public static class FireEffects
         if (qc > 0)
             tint = Vector3.Lerp(tint, ChargeSmoke, (float)(qc / (q + qc)));
         double z = at.Z - wl + 0.5 * plume.FlameM * FireLook.Height;   // out of the flames, not from over them
+        // off all it's taken: its core as wide as the bed's flames (off the hatch alone it stood as a ball on a wide fire)
+        var bed = Bed(c, v, j);
+        double core = Math.Max(d, 0.7 * Math.Sqrt(4 * bed.HalfLength * bed.HalfWidth));
         var sea = p + f * at.X + stbd * at.Y;
         long key = (long)entity << 20 | (uint)v.ShowSpace[j];
         int owner = (int)((uint)(entity * 64 + v.ShowSpace[j] % 64) & 0xffffff) | 1 << 29;
-        trails.Emit(book, key, owner, now, SmokeTrails.Spacing(speedMs, FireLook.EveryS), sea + sea.Normalized() * z, f * speedMs, z, aRate, steam, FireLook.SteamS, tint, Math.Max(d, 2),
+        trails.Emit(book, key, owner, now, SmokeTrails.Spacing(speedMs, FireLook.EveryS), sea + sea.Normalized() * z, f * speedMs, z, aRate, steam, FireLook.SteamS, tint, Math.Max(core, 2),
             plume.RiseM, plume.RiseS, (float)U((uint)key, 99), FireLook.Spare);
     }
 
