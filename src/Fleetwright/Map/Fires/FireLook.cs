@@ -32,9 +32,10 @@ public static class FireLook
     public static double Hue = 1850;
 
     /// <summary>The smoke (I5): the field's (<c>SmokeSources.Fire</c>, docs/battle/smoke.md Z4) times a gain for
-    /// side-by-side captures; the steam's, m² per kg boiled, and its evaporation, s; a puff laid every so often, s (the
+    /// side-by-side captures; the steam's, m² per kg boiled (fog drops of 10 µm: 3 / (2 ρ r); at 500 a hosed fire's smoke
+    /// was one white plume), and its evaporation, s; a puff laid every so often, s (the
     /// sea's clock); the share of the smoke's book the fires may fill to (the funnels get less) [EST].</summary>
-    public static double SmokeGain = 1, SteamM2Kg = 500, SteamS = 15, EveryS = 2, Spare = 0.9;
+    public static double SmokeGain = 1, SteamM2Kg = 150, SteamS = 8, EveryS = 2, Spare = 0.9;
 
     /// <summary>By day: the least a flame shows of white where it's hottest (a real one is far dimmer than a sunlit deck: a
     /// look, not physics), and how far over the flames their own dark smoke is drawn, in their lengths [EST].</summary>

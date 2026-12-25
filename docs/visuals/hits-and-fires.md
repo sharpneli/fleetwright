@@ -257,8 +257,8 @@ steams on: the trail. The book merges a source's settled puffs by age (one key a
 still to come (gun smoke's jet is spent by then: unchanged). Each fire that shows is a source at its flames' tips:
 - **Ȧ = (Q / ΔH_c) y_s σ_s**: ΔH_c 18 MJ/kg, σ_s 8,700 m²/kg, the yield 0.03 growing (light grey), 0.08 developed
   (grey-brown near black), charges 0.02 and yellow-brown [EST, gaps 1 and 3]: 10 MW developed ~390 m²/s;
-- **steam** while water is on it: the hoses' flow times its boil share, as water fog (white), 500 m² a kg, evaporating
-  over 15 s [EST];
+- **steam** while water is on it: the hoses' flow times its boil share, as water fog (white), 150 m² a kg (500 until V9), evaporating
+  over 8 s (15) [EST];
 - **the rise**, Briggs bent over in the apparent wind: Δh = 1.6 F^⅓ x^⅔ / U, F = 9·0.7 Q, reached at `level` 200 m
   downwind (at most 300 m), as the puff's jet over that run's time.
 
@@ -478,9 +478,18 @@ A magazine's after-smoke comes once the drawn event has reached its fireball, da
 the ship or the wreck. The field's soot of a magazine is there before its drawn fireball at speed, as before. V7 had taken a young gun
 puff's own billows for a trail's shared ones; they're back (`Puff.Trail`).
 
-**Next:** burning ships at a Jutland by eye and in frame time, burning charges too. First the spikes: the deck fire close in
-(0.12 m/px, 1440p) has frames of 20-29 ms of GPU, with V2's shader as with V3's and with the fires' lights alone, and the same
-run's p95 anywhere from 3.6 to 10.7 ms; the one run with the fires off had none.
+**V9, burning ships and burning ammunition (2026-12-25; `img/v9-burning.jpg`).**
+- **A magazine burning up its openings** was three straight beams an opening, cut flat at the foot, in the old jets' shader. Now one
+  burning jet in the flames' (`fire.frag`'s `blowlamp`, `MagazineRenderer.AddFire` with a tip radius): opening a tenth of its way as a
+  free jet does [EST], white-hot down its core, whole below and torn above, ending in the propellant's yellow-brown smoke. Drawn after the smoke field
+  (`DrawBurning`): the sim's soot, drawn on top, cut across the flame as black lace.
+- **The hoses' steam** 500 to 150 m² a kg (fog drops of 10 µm) and gone in 8 s, not 15: a small fire under the hoses was one white plume.
+- **Frame time** (1440p, RTX 4090, GPU mean and worst, after the warm-up): the Jutland 16:20-16:23 at 10x 2.8 and 3.9 ms; five battlecruisers burning in five places
+  each, 0.2 m/px, 3.4 and 4.7; a magazine burning, 0.2 m/px, 2.8 and 3.7. `-frametimes=@HH:MM,SPEED` counts from a moment on.
+- **The spikes** V3 noted (20-35 ms by a deck fire close in) are the run's first seconds': one at each hit until about frame 250, none at the 14 hits after.
+  Gone with the drawn puffs off (`-flash=parts:7 -fires=parts:3`), there with the smoke field off, no garbage collection in them; the cause itself not found.
+
+**Next:** the optimization pass (the user, later): those first seconds' spikes.
 
 ## Later
 

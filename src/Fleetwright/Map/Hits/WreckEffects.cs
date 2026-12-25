@@ -294,15 +294,12 @@ public sealed class WreckEffects : IThrownParts
             var sea = p + f * at.X + stbd * at.Y;
             var root = sea + sea.Normalized() * (at.Z - wl);
             uint seed = (uint)v.Entity[k] * 2654435761u ^ (uint)mt * 7919u;
-            for (int t = 0; t < 3; t++)
             {
-                double phase = 2 * Math.PI * ((seed >> (t * 5) & 31) / 32.0);
-                double puff = 1 - 0.2 * (0.5 + 0.5 * Math.Sin(2 * Math.PI * 1.5 / Math.Sqrt(d) * Clock + phase));
-                double len = l * (0.7 + 0.15 * t) * puff;
+                // one burning jet, opening as a free jet does (its half width a tenth of its way) [EST]
+                double puff = 1 - 0.12 * (0.5 + 0.5 * Math.Sin(2 * Math.PI * 1.5 / Math.Sqrt(d) * Clock + (seed & 31)));
+                double len = l * puff, r = Math.Max(0.45 * d, 0.6 * view.MetresPerPixel);
                 var tip = leanWay * (float)(lean * len) + new Vector2(0, (float)(ke * len * Math.Sqrt(Math.Max(1 - lean * lean, 0))));
-                var off = new Vector2((float)((t - 1) * 0.25 * d), 0);
-                bodies.AddJet(view, root, off, off + tip, Math.Max(0.4 * d, 0.6 * view.MetresPerPixel), Math.Max(0.25 * d, 0.6 * view.MetresPerPixel),
-                    1, 0.6, len, world, Clock + phase, ((seed >> 3) + (uint)t & 0xffff) / 65536f);
+                bodies.AddFire(view, root, tip, r, 1, 0.55, len, 0, 0.35, world, Clock, (seed >> 3 & 0xffff) / 65536f, r + 0.1 * len);
             }
             lights.AddFire(root + root.Normalized() * (0.5 * l), bodies.Light(1700, d * l, FireLook.LightShare), FlashPhotometry.Chroma(1700),
                 Math.Max(d, l) / 2, view.MetresPerPixel * Math.Max(view.Width, view.Height));

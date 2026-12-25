@@ -65,6 +65,7 @@ dotnet run --project src/Fleetwright -c Release -- -wakebake=destroyer:16,26,39 
 dotnet run --project src/Fleetwright -- -section=2 -designer-ui=secsel:1:2,secmenu  # UI state for screenshots (DesignerScene.ApplyDevUi)
 dotnet run --project src/Fleetwright -- -section=1 -input=60:click:597,539;80:wheel:1160,559:-1;100:type:150  # scripted clicks, wheel, typing, F:drop:PATH, F:drag:X0,Y0:X1,Y1, F:mclick or F:mright:X,Y (SDL clicks the map gets), F:mmove:X,Y (the cursor over the map) (window px; Engine.ScriptedInput)
 dotnet run --project src/Fleetwright -c DevRelease -- -frametimes -screenshot=1100 -input=100:pan:900,500:400,350:80:2   # frame times at exit; F:pan is a real SDL drag (the map's input: :2 the middle button, which pans; the left draws a box), F:hold:D:60 holds a key 60 frames (WASD pans), F:mmiddle:X,Y a middle click (centres, or follows a ship)
+dotnet run --project src/Fleetwright -c DevRelease -- -scenario=jutland -nopause -speed=240 -follow=1 -map=56.8,5.5,0.8 -frametimes=@16:20,10 -gputime -screenshot=@16:23   # raced to 16:20, then timed at 10x: the frame times counted from there on, the longest listed
 dotnet run --project src/Fleetwright -c DevRelease -- -map=56.5,4,2 -gputime -frametimes -screenshot=600   # the scene's GPU time: drawn in a command buffer of its own and waited for (the display's pacing left out)
 FLEETWRIGHT_GPU_DEBUG=1 dotnet run --project src/Fleetwright -- ...   # the GPU device with SDL's debug layer: Vulkan's validation messages on the console (a device lost: run this first)
 ```

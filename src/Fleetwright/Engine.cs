@@ -468,6 +468,9 @@ public unsafe class Sdl3GpuEngine : IDisposable
     /// the swapchain), ms, reported at the end of the run (the first 60 frames, the start-up's, are left out).</summary>
     public bool RecordFrameTimes { get; set; }
     readonly List<(float Frame, float Work)> _frameTimes = new(100_000);
+    /// <summary>When it first says so, the frame times counted so far are dropped: only what follows is reported.</summary>
+    public Func<bool>? FrameTimesFrom { get; set; }
+    readonly List<double> _frameClock = new(100_000);
     float _waitMs, _workMs;
     readonly Stopwatch _waitTimer = new();
 
@@ -480,11 +483,15 @@ public unsafe class Sdl3GpuEngine : IDisposable
         static string Stats(float[] v) =>
             $"mean {v.Average():F2}, p50 {v[v.Length / 2]:F2}, p95 {v[(int)(v.Length * 0.95)]:F2}, p99 {v[(int)(v.Length * 0.99)]:F2}, max {v[^1]:F2} ms";
         Console.WriteLine($"frame times over {t.Length} frames: {Stats(Sorted(x => x.Frame))}; {t.Count(x => x.Frame > 20)} over 20 ms");
+        string Worst(IReadOnlyList<float> v) => string.Join(", ", Enumerable.Range(60, v.Count - 60).OrderByDescending(i => v[i]).Take(8).Order()
+            .Select(i => $"{v[i]:F1} ms ({i}, {_frameClock[i] % 86400:F1})"));
+        Console.WriteLine($"  the longest (frame, the world's s of the day): {Worst(_frameTimes.Select(x => x.Frame).ToArray())}");
         Console.WriteLine($"  CPU work (frame start to submit, less the swapchain wait): {Stats(Sorted(x => x.Work))}");
         if (GpuTime && _gpuTimes.Count > 60)
         {
             var g = _gpuTimes.Skip(60).OrderBy(x => x).ToArray();
             Console.WriteLine($"  scene on the GPU (submit to done, -gputime): {Stats(g)}");
+            Console.WriteLine($"  its worst frames (frame, the world's s of the day): {Worst(_gpuTimes)}");
         }
     }
 
@@ -1139,7 +1146,15 @@ public unsafe class Sdl3GpuEngine : IDisposable
             DeltaTime = (float)_frameTimer.Elapsed.TotalSeconds;
             if (RecordFrameTimes)
             {
+                if (FrameTimesFrom?.Invoke() == true)
+                {
+                    FrameTimesFrom = null;
+                    _frameTimes.Clear();
+                    _gpuTimes.Clear();
+                    _frameClock.Clear();
+                }
                 _frameTimes.Add((DeltaTime * 1000, _workMs));
+                _frameClock.Add(FilmClock?.Invoke() ?? 0);
                 if (GpuTime)
                     _gpuTimes.Add(_gpuMs);
             }

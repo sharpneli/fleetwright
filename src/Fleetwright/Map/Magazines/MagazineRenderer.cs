@@ -56,11 +56,11 @@ public sealed unsafe class MagazineRenderer : IDisposable
     SDL_GPUTextureFormat pipeFormat;
     SDL_GPUSampleCount pipeSamples;
     bool pipeDepth;
-    int uploaded, jetsUploaded, trailsUploaded, firesUploaded;
+    int uploaded, jetsUploaded, trailsUploaded, firesUploaded, poolFires;
 
     MagazineGpu[] items = new MagazineGpu[8];
     MagazineJetGpu[] jets = new MagazineJetGpu[32], trails = new MagazineJetGpu[64], fires = new MagazineJetGpu[32];
-    int count, jetCount, trailCount, fireCount;
+    int count, jetCount, trailCount, fireCount, jetFires;
     Vector2 windDir, shadowDrift;
     double windMs;
     ShipLights lights = ShipLights.Flat;
@@ -117,7 +117,7 @@ public sealed unsafe class MagazineRenderer : IDisposable
         if (smoke != null && MagazineLook.On && (MagazineLook.Parts & 32) != 0)
             Book.SpawnSmoke(smoke, drawMs / 1000.0);
         lights = frameLights;
-        count = jetCount = trailCount = fireCount = 0;
+        count = jetCount = trailCount = fireCount = jetFires = 0;
         Ready = false;
         if (world <= 0)
             return;
@@ -478,24 +478,35 @@ public sealed unsafe class MagazineRenderer : IDisposable
     /// <summary>A fire's flames as one volume (fire.frag; docs/visuals/hits-and-fires.md): its bed a disc of
     /// <paramref name="r"/> m at <paramref name="seaAt"/>, the flames <paramref name="lenM"/> m long to
     /// <paramref name="tip"/> as drawn (metres east and north), its smoke drawn <paramref name="smoke"/> of their length
-    /// over them, <paramref name="black"/> 0-1. Off the screen, nothing.</summary>
+    /// over them, <paramref name="black"/> 0-1. With <paramref name="tipR"/> over 0 it's a burning jet instead, opening to that
+    /// radius at the flames' tip, m. Off the screen, nothing.</summary>
     public void AddFire(in MapView view, Vec3d seaAt, Vector2 tip, double r, double heat0, double heat1, double lenM, double black, double smoke,
-        double strength, double clock, float seed)
+        double strength, double clock, float seed, double tipR = 0)
     {
         if (strength <= 0.002 || !view.Project(seaAt, out double px, out double py))
             return;
         var end = tip * (float)(1 + smoke);
-        double reach = (end.Length() + 2 * r) / view.MetresPerPixel + 4;
+        double opens = tipR > r ? tipR / r - 1 : tipR > 0 ? 0.01 : 0, widest = r * (1 + opens * (1 + smoke));
+        double reach = (end.Length() + 2 * widest) / view.MetresPerPixel + 4;
         if (px < -reach || py < -reach || px > view.Width + reach || py > view.Height + reach)
             return;
         var rel = seaAt - view.Eye;
-        var pad = new Vector2(1.4f * (float)r);
+        var pad = new Vector2(1.4f * (float)widest);
         if (fireCount == fires.Length)
             Array.Resize(ref fires, fireCount * 2);
         var (lo, hi) = (Vector2.Min(Vector2.Zero, end) - pad, Vector2.Max(Vector2.Zero, end) + pad);
-        fires[fireCount++] = new MagazineJetGpu
+        // the jets last: drawn apart from the fires, over the smoke field (DrawBurning)
+        int slot = fireCount++;
+        if (opens > 0)
+            jetFires++;
+        else
         {
-            Base = new Vector4((float)rel.X, (float)rel.Y, (float)rel.Z, seed), Seg = new Vector4(0, 0, tip.X, tip.Y),
+            slot -= jetFires;
+            Array.Copy(fires, slot, fires, slot + 1, jetFires);
+        }
+        fires[slot] = new MagazineJetGpu
+        {
+            Base = new Vector4((float)rel.X, (float)rel.Y, (float)rel.Z, seed), Seg = new Vector4((float)opens, 0, tip.X, tip.Y),
             Shape = new Vector4((float)r, (float)black, (float)heat0, (float)heat1),
             Look = new Vector4((float)strength, (float)clock, (float)lenM, (float)smoke), Quad = new Vector4(lo, hi.X, hi.Y),
         };
@@ -575,6 +586,7 @@ public sealed unsafe class MagazineRenderer : IDisposable
         firesUploaded = Math.Min(fireCount, (int)(BufferBytes / MagazineJetGpu.SizeInBytes));
         if (firesUploaded > 0)
             fireBuf.Upload(cmd, fires.AsSpan(0, firesUploaded));
+        poolFires = Math.Min(fireCount - jetFires, firesUploaded);
     }
 
     void EnsurePipelines(RenderTarget target)
@@ -620,7 +632,7 @@ public sealed unsafe class MagazineRenderer : IDisposable
     }
 
     void Pass(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipe, in MapView view, int mode,
-        DynamicGpuBuffer? from = null, int n = -1)
+        DynamicGpuBuffer? from = null, int n = -1, int first = 0)
     {
         SDL_BindGPUGraphicsPipeline(pass, pipe);
         var sb = (from ?? buf).Buffer;
@@ -641,7 +653,7 @@ public sealed unsafe class MagazineRenderer : IDisposable
         var pr = prms;
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&lu), (uint)sizeof(LightUniforms));
         SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&pr), (uint)sizeof(Params));
-        SDL_DrawGPUPrimitives(pass, 6, (uint)(n >= 0 ? n : uploaded), 0, 0);
+        SDL_DrawGPUPrimitives(pass, 6, (uint)(n >= 0 ? n : uploaded), 0, (uint)first);
     }
 
     /// <summary>The shadows on the sea and the decks, after the ships and before any column or cloud stands over them.</summary>
@@ -657,17 +669,27 @@ public sealed unsafe class MagazineRenderer : IDisposable
     /// boom hides the splashes falling round the ship it is destroying.</summary>
     public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view)
     {
-        if (uploaded == 0 && jetsUploaded == 0 && trailsUploaded == 0 && firesUploaded == 0)
+        if (uploaded == 0 && jetsUploaded == 0 && trailsUploaded == 0 && poolFires == 0)
             return;
         EnsurePipelines(target);
         if (trailsUploaded > 0)
             Pass(cmd, pass, trailPipe, view, 0, trailBuf, trailsUploaded);
-        if (firesUploaded > 0)
-            Pass(cmd, pass, firePipe, view, 0, fireBuf, firesUploaded);
+        if (poolFires > 0)
+            Pass(cmd, pass, firePipe, view, 0, fireBuf, poolFires);
         if (uploaded > 0 && (MagazineLook.Parts & 1) != 0)
             Pass(cmd, pass, bodyPipe, view, 0);
         if (jetsUploaded > 0)
             Pass(cmd, pass, jetPipe, view, 0, jetBuf, jetsUploaded);
+    }
+
+    /// <summary>The magazines burning, after the smoke field: their flames stand a hundred metres over the smoke round her,
+    /// which drawn on top lay over them as black lace.</summary>
+    public void DrawBurning(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view)
+    {
+        if (firesUploaded <= poolFires)
+            return;
+        EnsurePipelines(target);
+        Pass(cmd, pass, firePipe, view, 0, fireBuf, firesUploaded - poolFires, poolFires);
     }
 
     static Vector3 F(Vec3d a) => new((float)a.X, (float)a.Y, (float)a.Z);

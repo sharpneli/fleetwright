@@ -5,7 +5,10 @@
 // The flame is noise that rises through it, cut by a threshold that grows with height, so it's whole over the bed and
 // tears into tongues above; its soot covers what's behind it (premultiplied, not screened: by day a flame that only adds
 // light washes out on a pale deck). Over the flames the soot cools to the smoke that joins them to the field's plume.
-// The instances are the jets' (magazine_jet.vert), read so: seg the bed's middle and the flames' tip, drawn; shape x the
+// A jet (a magazine burning up the ways it opened: gas driven out, not a pool's flame drawn in) is the same body opening as it
+// goes, whole over its first half and torn to billows above, faster, ending in the propellant's yellow-brown smoke.
+// The instances are the jets' (magazine_jet.vert), read so: seg x how much wider the flame is at its tip than at its bed, in
+// bed's radii (0: a fire), zw the flames' tip, drawn; shape x the
 // bed's radius, m, y how black its smoke is (0-1), z the heat at the root, w at the tip; look x its strength, y the
 // clock, s, z the flames' length, m, w how far the smoke is drawn over them, in their lengths.
 #define LIGHTS_BINDING 0
@@ -48,10 +51,54 @@ vec3 flameLight(float heat)
     return rgb / max(max(rgb.r, max(rgb.g, rgb.b)), 1.0);
 }
 
+// a burning jet, marched down its axis only where this pixel's line runs through its cone
+vec4 blowlamp(Jet j, float dither, vec3 white, vec3 glow)
+{
+    vec2 t = j.seg.zw;
+    float r = j.shape.x, k = j.seg.x, len = max(j.look.z, 0.5), top = 1.0 + j.look.w, tl = max(length(t), 0.01);
+    vec2 al = t / tl;
+    float along = dot(fragLoc, al), wide = 1.35 * r;
+    float lo = max((along - wide) / (tl + wide * k), 0.0), hi = min((along + wide) / max(tl - wide * k, 0.3 * tl), top);
+    if (hi <= lo)
+        return vec4(0.0);
+    float cell = 0.55 * r + 0.25, rise = 6.0 * sqrt(len) * j.look.y;
+    float fine = 1.0 - smoothstep(0.25, 0.6, misc.y / cell);
+    const int N = 28;
+    float dh = (hi - lo) / float(N), side = dot(fragLoc, vec2(-al.y, al.x)) / r;   // how far off its axis this pixel's line runs
+    vec3 c = vec3(0.0);
+    float a = 0.0;
+    for (int i = 0; i < N && a < 0.98; i++)
+    {
+        float h = hi - (float(i) + 0.25 + 0.5 * dither) * dh;
+        float open = 1.0 + k * h;
+        vec2 q = (fragLoc - t * h) / open;   // the cone unrolled: its eddies grow with it
+        float e = length(q) / r;
+        if (e > 1.35)
+            continue;
+        float up = len / k * log(open) - rise;
+        vec3 nq = vec3(q, 0.55 * up) / cell + j.base.w * 97.0;
+        float n = splashNoise(nq);
+        n = mix(n, 0.6 * n + 0.4 * splashNoise(nq * vec3(2.3, 2.3, 1.9) + 13.0), fine);
+        float in01 = 1.0 - e * e;
+        float f = clamp(4.0 * (n - 0.30 - 0.42 * h * h + 0.5 * in01), 0.0, 1.0) * (1.0 - smoothstep(0.8, 1.15, h + 0.5 * (0.5 - n)));
+        float s = clamp(2.5 * (n - 0.42 + 0.4 * in01), 0.0, 1.0) * smoothstep(0.45, 0.95, h) * (1.0 - smoothstep(0.6, 1.0, h / top));
+        float path = dh * len / open;   // the gas thins as it opens
+        float af = 1.0 - exp(-1.2 * f * path), as = 1.0 - exp(-0.5 * s * path);
+        c += (1.0 - a) * as * (vec3(0.45, 0.37, 0.22) * 0.6 * white + glow * vec3(0.5, 0.36, 0.2) * exp(-3.0 * max(h - 0.7, 0.0)));
+        a += (1.0 - a) * as;
+        // its core hottest, by the line's way through it and not the skin it meets first (the skin alone was one flat orange)
+        float core = max(1.0 - side * side / (open * open), 0.0);
+        float heat = mix(j.shape.z, j.shape.w, clamp(h, 0.0, 1.0)) * clamp(0.15 + 0.75 * core + 1.1 * (n - 0.5), 0.0, 1.15);
+        c += (1.0 - a) * af * mix(flameLight(heat), vec3(1.0, 0.92, 0.68), 0.8 * smoothstep(0.75, 1.1, heat));   // cordite burns white-hot, where a sooty flame can't
+        a += (1.0 - a) * af;
+    }
+    return vec4(c, a);
+}
+
 void main()
 {
     Jet j = jets[fragIndex];
-    vec2 t = j.seg.zw - j.seg.xy;
+    vec2 t = j.seg.zw;
     float r = j.shape.x, len = max(j.look.z, 0.5), top = 1.0 + j.look.w;
     float cell = 0.34 * r + 0.25, rise = 1.6 * sqrt(9.81 * 2.0 * r) * j.look.y * 0.55;
     float fine = 1.0 - smoothstep(0.25, 0.6, misc.y / cell);
@@ -61,6 +108,13 @@ void main()
     float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     vec3 c = vec3(0.0);
     float a = 0.0;
+    if (j.seg.x > 0.0)
+    {
+        vec4 b = blowlamp(j, dither, white, glow);
+        c = b.rgb;
+        a = b.a;
+    }
+    else
     for (int i = 0; i < Steps && a < 0.98; i++)
     {
         // steps closing up toward the bed: u falls 1 to 0, h = top u^1.6
@@ -69,7 +123,7 @@ void main()
         float h = mix(h1, h0, 0.25 + 0.5 * dither);
         // drawn in toward its axis over the bed (the air it pulls in), then opening again as smoke
         float w = r * (h < 1.0 ? 1.0 - 0.45 * h : 0.55 + 0.5 * (h - 1.0));
-        vec2 q = fragLoc - j.seg.xy - t * h;
+        vec2 q = fragLoc - t * h;
         float e = length(q) / w;
         if (e > 1.35)
             continue;

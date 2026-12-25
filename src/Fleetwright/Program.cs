@@ -8,6 +8,7 @@ public static unsafe class Program
         // Parse command line arguments
         int screenshotFrame = -1;
         TimeSpan? screenshotAt = null;
+        (TimeSpan At, double Speed)? timesFrom = null;
         (int, double) film = default;
         string screenshotPath = "screenshot.png";
         bool screenshotUi = false, newDesign = false, hitRay = false;
@@ -146,8 +147,11 @@ public static unsafe class Program
                 if (double.TryParse(arg.Substring("-speed=".Length), System.Globalization.CultureInfo.InvariantCulture, out double sp))
                     startSpeed = sp;
             }
-            else if (arg == "-frametimes")   // report the frame times at exit
+            else if (arg == "-frametimes" || arg.StartsWith("-frametimes=@"))   // report the frame times at exit
             {
+                // =@HH:MM[:SS][,SPEED]: counted from there on by the world's clock, which goes on at SPEED: race to a moment, measure it
+                if (arg.Length > 13 && arg[13..].Split(',') is var from && TimeSpan.TryParseExact(from[0], [@"hh\:mm", @"hh\:mm\:ss"], System.Globalization.CultureInfo.InvariantCulture, out var fromAt))
+                    timesFrom = (fromAt, from.Length > 1 && double.TryParse(from[1], System.Globalization.CultureInfo.InvariantCulture, out double fromSpeed) ? fromSpeed : 0);
                 frameTimes = true;
                 Sim.SimHost.ReportGaps = true;   // and the sim's longest still (docs/battle/workers.md W16f)
             }
@@ -526,6 +530,15 @@ public static unsafe class Program
                 loadouts.ForEach(l => DevLoadout(w, l));
             } : null);
             (engine.Film, engine.FilmClock) = (film, () => world.DrawMs / 1000.0);
+            if (timesFrom is { } times)
+                engine.FrameTimesFrom = () =>
+                {
+                    if (world.Current.Time.ToUtc().TimeOfDay < times.At)
+                        return false;
+                    if (times.Speed > 0)
+                        world.Send(Sim.Command.SetSpeed(times.Speed));
+                    return true;
+                };
             if (screenshotAt is { } shotAt)
                 engine.ScreenshotWhen = () => world.Current.Time.ToUtc().TimeOfDay >= shotAt;
             foreach (var grp in devGroups)

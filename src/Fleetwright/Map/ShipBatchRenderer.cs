@@ -1158,6 +1158,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
         Magazines.Draw(cmd, pass, target, view);
         Beams.Draw(cmd, pass, target, view);
         Field.Draw(cmd, pass, target);
+        Magazines.DrawBurning(cmd, pass, target, view);
         Flashes.Draw(cmd, pass, target, view);
         Flares.Draw(cmd, pass, target, view);
     }
