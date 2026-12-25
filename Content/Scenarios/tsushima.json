@@ -61,7 +61,9 @@
       "ships": [ { "design": "buyny", "names": ["Buyny", "Bravy", "Bedovy", "Grozny"], "captains": { "Bedovy": -0.5 } } ] },
     // ---------------------------------------------------------------- the Combined Fleet (Togo): 14
     // the 1st Division leading, Kamimura's 2nd Division following in its wake, crossing west ahead of the Russians
-    { "name": "Combined Fleet", "admiral": { "name": "Adm Togo", "temper": 0.2, "why": "closes once he holds the range" }, "side": 1, "at": [34.17, 130.20], "course": 262, "kn": 15, "formation": "column", "spacing": 1200,
+    // on its route until the Russians are met (without one the commander, his aim to stop them, makes at once for the zone
+    // they reach for, far up the strait to the north, and the fleets miss each other in the haze)
+    { "name": "Combined Fleet", "admiral": { "name": "Adm Togo", "temper": 0.2, "why": "closes once he holds the range" }, "side": 1, "at": [34.17, 130.20], "course": 262, "kn": 15, "route": [[34.135, 129.90]], "formation": "column", "spacing": 1200,
       "units": [
         { "name": "1st Division", "spacing": 550, "ships": [
           { "design": "mikasa", "names": ["Mikasa", "Shikishima", "Fuji", "Asahi"] }, { "design": "izumo", "names": ["Kasuga", "Nisshin"] } ] },

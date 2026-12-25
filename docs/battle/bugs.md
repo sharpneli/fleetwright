@@ -224,6 +224,9 @@ runs 5-7, after its fix, and the Debug run had none.
 
 ## The AI
 
+- [ ] **A replay's end isn't the recorded one** (2026-12-25): the user's `20261225-143324 Tsushima.replay` (fine, then coarse
+  at 3000x, a fight in the dark at the end) ends 80b966eaf40259c2 against the recorded a71b889a9663c55b; the next run's, without
+  a shot fired, replays to its hash. Not looked into.
 - [x] **The Jutland ended differently from run to run on the workers** (found 2026-12-23, checking the matchup's new layout;
   replays drift the same way). Runs of one build parted from 18:54, nearly five game hours in, squadrons and Tsushima never.
   A withdrawing unit's course (`TaskLayer.Withdraw`) is asked of `CaptainLayer.Escape`, which passes over contacts the ship

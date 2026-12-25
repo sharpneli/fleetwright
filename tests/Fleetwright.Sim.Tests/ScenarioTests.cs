@@ -1,4 +1,5 @@
 using Fleetwright.Sim.Ai;
+using Fleetwright.Sim.Ai.Commanders;
 using Fleetwright.Sim.Combat;
 using Fleetwright.Sim.Core;
 using Fleetwright.Sim.Missions;
@@ -155,6 +156,43 @@ public class ScenarioTests
         ulong slow = Run(1);
         Assert.Equal(slow, Run(Settings.CoarseMinSpeed - 1));
         Assert.Equal(slow, Run(Settings.MaxSpeed, holdFine: true));
+    }
+
+    /// <summary>Tsushima's fleets meet by day, as the opening has them set: Togo holds his course across the Russians' way
+    /// until they're met, in either clock tier, the Russians under their commander or only steaming on (without his route
+    /// the commander made for the Russians' zone far to the north at once, and they missed each other in the haze).</summary>
+    [Theory]
+    [InlineData(60, true)]
+    [InlineData(60, false)]
+    [InlineData(3000, true)]
+    [InlineData(3000, false)]
+    public void Togo_holds_his_course_until_he_meets_the_Russians(double speed, bool commanded)
+    {
+        var s = Scenario.Load(Path.Combine(Fleet.Repo, "Content", "Scenarios", "tsushima.json"));
+        var w = new World(s.Start, s.Seed, Settings);
+        var ai = new AiSystem(w);
+        string[] designs = [Path.Combine(Fleet.Repo, "Content", "Scenarios", "Designs"), .. Designs];
+        var start = ScenarioLoader.Apply(s, w, ai, ScenarioLoader.RequestClasses(s, w.Ships.Registry, designs));
+        w.Apply(Command.SetPlayerSide(0));
+        if (!commanded)
+            w.Apply(ai.Orders.Commander(0, CommanderMode.Off));
+        w.Apply(Command.SetInterest(InterestKind.Own, InterestAction.Nothing));
+        w.Apply(Command.SetInterest(InterestKind.Others, InterestAction.Nothing));
+        w.Apply(Command.SetSpeed(speed));
+        int mikasa = start.ShipNames.First(x => x.Value == "Mikasa").Key;
+        int minutes = 0;
+        while (w.Sightings.Of(1) is not { Count: > 0 } && minutes < 60)
+        {
+            w.AdvanceTo(w.Time + 60_000);
+            minutes++;
+            var ship = w.Ships.Store[w.Ships.Store.SlotOf(mikasa)];
+            double heading = Earth.Bearing(Earth.Position(34.17, 130.20), ship.Position);
+            if (minutes > 5)
+                Assert.InRange(heading, 250, 275);
+        }
+        Assert.InRange(minutes, 1, 45);
+        w.AdvanceTo(w.Time + 30 * 60_000);
+        Assert.True(w.CombatLog.Count > 100, $"{w.CombatLog.Count} in the combat log: a fight");
     }
 
     /// <summary>The step mode (docs/battle/coarse.md J1): the coarse tier held at a watching speed is the world the coarse
