@@ -39,6 +39,7 @@ layout(set = 2, binding = 2) uniform sampler2D normalTex;   // the sprite's norm
 layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness, metallic, dirt and rust, by the colour's coverage
 layout(set = 2, binding = 4) uniform sampler2D ownTex;      // a turret's own height map, over its foot (the others: unused)
 layout(set = 2, binding = 5) uniform sampler2D casterTex;   // the height map of the turret that can shade it
+layout(set = 2, binding = 6) uniform sampler2D ceilTex;     // the hull's height map's ceilings (Include/shipshadow.glsl)
 
 layout(location = 0) out vec4 outColour;
 
@@ -232,7 +233,7 @@ void main()
         float a = turretShadow(ownTex, at, over, roof, fragMode.w, fragSun.xy, fragSun.z, frame, fragMarch.w, fragMarch.z);
         if (a <= 0.0)
             discard;
-        float hs = hullShadow(heightTex, fragHmap, at, h, fragSun.xy, fragSun.z, fragMarch, fragSea);
+        float hs = hullShadow(heightTex, ceilTex, fragHmap, at, h, fragSun.xy, fragSun.z, fragMarch, fragSea);
         outColour = hazePremul(vec4(0.0, 0.0, 0.0, shadowOver(a, hs, fragSun.w) * opacity));
         return;
     }
@@ -320,7 +321,7 @@ void main()
                 shade = max(shade, turretShadow(casterTex, own, fragMode.z - fragLook.y + turretHeight(ownTex, uv), fragLook.z, fragLook.w,
                     fragSun.xy, fragSun.z, fragCaster, fragMarch.w, fragMarch.z));
             if (fragMarch.y > 0.0)
-                shade = max(shade, hullShadow(heightTex, fragHmap, own, fragMode.z, fragSun.xy, fragSun.z, fragMarch, fragSea));
+                shade = max(shade, hullShadow(heightTex, ceilTex, fragHmap, own, fragMode.z, fragSun.xy, fragSun.z, fragMarch, fragSea));
             rgb *= 1.0 - shade * fragSun.w;
         }
         outColour = hazePremul(drown(vec4(rgb * c.a, c.a), depth)) * opacity;   // through the haze (docs/visuals/haze.md); the icons are the table's

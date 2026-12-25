@@ -155,8 +155,12 @@ vec2 shownAt(sampler2D heightTex, vec4 hmap, vec2 q, vec4 sea, float stepM)
 
 // How much the hull shades a point q standing hp over the waterline: marching from it toward the light, a column
 // standing higher than the light's ray, or something hanging that the ray meets, all over the sea's plane. march: x step, m; y steps; z softness, m; w the
-// height map's mip level. Only the steps where the ray crosses the height map are taken (off it, nothing stands).
-float hullShadow(sampler2D heightTex, vec4 hmap, vec2 q, float hp, vec2 toLight, float tanEl, vec4 march, vec4 sea)
+// height map's mip level. Only the steps where the ray crosses the height map are taken (off it, nothing stands), and of
+// those only the ones in cells it doesn't clear: ceilTex holds the most anything stands or hangs in cells of CeilCell of the
+// map's texels a side, and of twice that a level up (Mips.Ceilings), so what's skipped could not have shaded it: the shade is
+// the whole march's.
+const int CeilCell = 8;
+float hullShadow(sampler2D heightTex, sampler2D ceilTex, vec4 hmap, vec2 q, float hp, vec2 toLight, float tanEl, vec4 march, vec4 sea)
 {
     float over = overSea(sea, q, hp);
     // the ray in the map's uv: in [0, 1] for t between enter and leave
@@ -167,27 +171,55 @@ float hullShadow(sampler2D heightTex, vec4 hmap, vec2 q, float hp, vec2 toLight,
     float leave = min(max(ta.x, tb.x), max(ta.y, tb.y));
     float shade = 0.0;
     int n = min(int(march.y), int(floor(leave / march.x)));
-    for (int i = max(1, int(ceil(enter / march.x))); i <= n && shade < 1.0; i++)
+    int i = max(1, int(ceil(enter / march.x)));
+    // the ray in the map's texels, and its height over the waterline, as the ceilings are; cells of a few steps at the least
+    vec2 texels = vec2(textureSize(heightTex, 0)), from = p0 * texels, along = texels * d;
+    float base = over + seaAt(sea, q), rise = tanEl + (sea.w > 0.5 ? dot(sea.yz, toLight) : 0.0);
+    int top = textureQueryLevels(ceilTex) - 1, low = max(int(march.w + 0.5) - 1, 0), level = top;
+    while (i <= n && shade < 1.0)
     {
-        float t = float(i) * march.x;
-        vec2 at = q + toLight * t;
-        float occ = overSea(sea, at, shadowHeight(heightTex, hmap, at, march.w));
-        float ray = over + t * tanEl;
-        shade = max(shade, clamp((occ - ray) / march.z, 0.0, 1.0));
-        float hang = overSea(sea, at, hangHeight(heightTex, hmap, at, march.w));
-        if (hang > 0.0)
+        int last = n;
+        if (low <= top)
         {
-            float foot = hang - max(HangThick, march.x * tanEl);
-            float met = min(clamp((hang - ray) / march.z, 0.0, 1.0), clamp((ray - foot) / march.z + 1.0, 0.0, 1.0));
-            shade = max(shade, met * HangWide / (HangWide + 0.0093 * t * sqrt(1.0 + tanEl * tanEl)));
+            float cell = float(CeilCell << level), t = float(i) * march.x;
+            vec2 c = floor((from + along * t) / cell);
+            vec2 out_ = ((c + step(0.0, along)) * cell - from) / (abs(along) + 1e-9) * sign(along + 1e-12);   // where it leaves the cell
+            last = clamp(int(floor(min(out_.x, out_.y) / march.x)), i, n);
+            float ray = base + min(t * rise, float(last) * march.x * rise);   // its lowest on the way
+            if (texelFetch(ceilTex, clamp(ivec2(c), ivec2(0), textureSize(ceilTex, level) - 1), level).r * 63.75 <= ray)
+            {
+                i = last + 1;   // clear of all of it
+                level = min(level + 1, top);
+                continue;
+            }
+            if (level > low)
+            {
+                level--;
+                continue;
+            }
+        }
+        for (; i <= last && shade < 1.0; i++)
+        {
+            float t = float(i) * march.x;
+            vec2 at = q + toLight * t;
+            float occ = overSea(sea, at, shadowHeight(heightTex, hmap, at, march.w));
+            float ray = over + t * tanEl;
+            shade = max(shade, clamp((occ - ray) / march.z, 0.0, 1.0));
+            float hang = overSea(sea, at, hangHeight(heightTex, hmap, at, march.w));
+            if (hang > 0.0)
+            {
+                float foot = hang - max(HangThick, march.x * tanEl);
+                float met = min(clamp((hang - ray) / march.z, 0.0, 1.0), clamp((ray - foot) / march.z + 1.0, 0.0, 1.0));
+                shade = max(shade, met * HangWide / (HangWide + 0.0093 * t * sqrt(1.0 + tanEl * tanEl)));
+            }
         }
     }
     return shade;
 }
 
-float hullShadow(sampler2D heightTex, vec4 hmap, vec2 q, float hp, vec2 toLight, float tanEl, vec4 march)
+float hullShadow(sampler2D heightTex, sampler2D ceilTex, vec4 hmap, vec2 q, float hp, vec2 toLight, float tanEl, vec4 march)
 {
-    return hullShadow(heightTex, hmap, q, hp, toLight, tanEl, march, vec4(0.0));
+    return hullShadow(heightTex, ceilTex, hmap, q, hp, toLight, tanEl, march, vec4(0.0));
 }
 
 // A point in a turret's uv: frame xy its uv (0, 0) corner, zw its u edge, both ship metres (the v edge is u turned

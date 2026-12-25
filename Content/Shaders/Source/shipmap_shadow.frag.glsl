@@ -14,6 +14,7 @@ layout(location = 7) flat in vec4 fragSea;     // the sea's plane over the water
 layout(location = 15) flat in vec4 fragClip;   // a piece of her (Include/shipshadow.glsl's shipClip)
 
 layout(set = 2, binding = 0) uniform sampler2D heightTex;
+layout(set = 2, binding = 1) uniform sampler2D ceilTex;   // its ceilings (Include/shipshadow.glsl)
 
 layout(location = 0) out vec4 outColour;
 
@@ -28,6 +29,6 @@ void main()
     vec2 px = fwidth(fragShip);
     vec2 at = shownAt(heightTex, fragHmap, fragShip, fragSea, max(px.x, px.y));
     float hp = surfaceHeight(heightTex, fragHmap, at, fragMarch.w);
-    float shade = hullShadow(heightTex, fragHmap, at, hp, fragSun.xy, fragSun.z, fragMarch, fragSea);
+    float shade = hullShadow(heightTex, ceilTex, fragHmap, at, hp, fragSun.xy, fragSun.z, fragMarch, fragSea);
     outColour = hazePremul(vec4(0.0, 0.0, 0.0, shade * fragSun.w * fragMode.y));   // the haze over it (docs/visuals/haze.md)
 }

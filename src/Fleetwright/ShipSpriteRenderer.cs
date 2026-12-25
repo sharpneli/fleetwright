@@ -92,7 +92,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
     SDL_GPUTextureFormat pipeFormat;
     SDL_GPUSampleCount pipeSamples;
 
-    SDL_GPUTexture* hullTex, heightTex, hullNormal, hullMaterial;
+    SDL_GPUTexture* hullTex, heightTex, ceilingTex, hullNormal, hullMaterial;
     readonly Dictionary<string, nint> turretTex = new(StringComparer.Ordinal), turretHeight = new(StringComparer.Ordinal), turretNormal = new(StringComparer.Ordinal),
         turretMaterial = new(StringComparer.Ordinal);
     int[] casters = [];     // each mount's shader-over (ShipArt.CastersOf)
@@ -111,8 +111,8 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
     {
         this.device = device;
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/shipview.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 1);
-        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipview_sprite.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 6, 0, 0, 2);
-        fsShadow = GpuShader.Load(device, "Content/Shaders/Compiled/shipview_shadow.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 0, 1);
+        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipview_sprite.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 7, 0, 0, 2);
+        fsShadow = GpuShader.Load(device, "Content/Shaders/Compiled/shipview_shadow.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 0, 1);
         if (vs == null || fsSprite == null || fsShadow == null)
             throw new InvalidOperationException("ship sprite shaders failed to load");
         linear = Sampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, SDL_GPUSamplerMipmapMode.SDL_GPU_SAMPLERMIPMAPMODE_LINEAR);
@@ -145,6 +145,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
             return;
         hullTex = Upload(im.Hull);
         heightTex = Upload(im.Height);
+        ceilingTex = Upload(im.Ceiling);
         hullNormal = Upload(im.HullNormal);
         hullMaterial = Upload(im.HullMaterial);
         foreach (var (tid, levels) in im.Turrets)
@@ -169,6 +170,8 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
             SDL_ReleaseGPUTexture(device, hullTex);
         if (heightTex != null)
             SDL_ReleaseGPUTexture(device, heightTex);
+        if (ceilingTex != null)
+            SDL_ReleaseGPUTexture(device, ceilingTex);
         if (hullNormal != null)
             SDL_ReleaseGPUTexture(device, hullNormal);
         if (hullMaterial != null)
@@ -179,7 +182,7 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
         turretHeight.Clear();
         turretNormal.Clear();
         turretMaterial.Clear();
-        hullTex = heightTex = hullNormal = hullMaterial = null;
+        hullTex = heightTex = ceilingTex = hullNormal = hullMaterial = null;
         Meta = null;
         casters = drawOrder = [];
     }
@@ -314,19 +317,20 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
         float k = (float)Math.Max(sd.Z / Math.Max(horiz, 1e-9), 0.15);
         bool shadows = view.Shadows && lights.ShadowOpacity > 0 && sd.Z > 0.05 && (!view.Lit || view.Show == ShadeView.Lit);
         float shadowOpacity = (float)lights.ShadowOpacity;
-        var height = heightTex;
+        SDL_GPUTexture* height = heightTex, ceiling = ceilingTex;
 
         void Sprite(SDL_GPUTexture* tex, SDL_GPUTexture* normal, SDL_GPUTexture* material, SDL_GPUTexture* own, SDL_GPUTexture* over, Quad q, SpriteParams p)
         {
             SDL_BindGPUGraphicsPipeline(pass, spritePipe);
-            var bind = stackalloc SDL_GPUTextureSamplerBinding[6];
+            var bind = stackalloc SDL_GPUTextureSamplerBinding[7];
             bind[0] = new SDL_GPUTextureSamplerBinding { texture = tex, sampler = linear };
             bind[1] = new SDL_GPUTextureSamplerBinding { texture = height, sampler = nearest };
             bind[2] = new SDL_GPUTextureSamplerBinding { texture = normal, sampler = linear };
             bind[3] = new SDL_GPUTextureSamplerBinding { texture = material, sampler = linear };
             bind[4] = new SDL_GPUTextureSamplerBinding { texture = own, sampler = linear };
             bind[5] = new SDL_GPUTextureSamplerBinding { texture = over, sampler = linear };
-            SDL_BindGPUFragmentSamplers(pass, 0, bind, 6);
+            bind[6] = new SDL_GPUTextureSamplerBinding { texture = ceiling, sampler = nearest };
+            SDL_BindGPUFragmentSamplers(pass, 0, bind, 7);
             SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&q), (uint)sizeof(Quad));
             SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(SpriteParams));
             SDL_DrawGPUPrimitives(pass, 6, 1, 0, 0);
@@ -349,8 +353,10 @@ public sealed unsafe class ShipSpriteRenderer : IDisposable
             var q = Q(new Vector2(-cw / 2, -ch / 2) + Vector2.Min(Vector2.Zero, d), new(cw + MathF.Abs(d.X), 0), new(0, ch + MathF.Abs(d.Y)));
             var p = new ShadowParams { Sun = shadowL, HMap = hmap, March = Map.ShipDrawList.HullMarch(maxH, 0, k, lod, Scale) };
             SDL_BindGPUGraphicsPipeline(pass, shadowPipe);
-            var bind = new SDL_GPUTextureSamplerBinding { texture = heightTex, sampler = nearest };
-            SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
+            var bind = stackalloc SDL_GPUTextureSamplerBinding[2];
+            bind[0] = new SDL_GPUTextureSamplerBinding { texture = heightTex, sampler = nearest };
+            bind[1] = new SDL_GPUTextureSamplerBinding { texture = ceilingTex, sampler = nearest };
+            SDL_BindGPUFragmentSamplers(pass, 0, bind, 2);
             SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&q), (uint)sizeof(Quad));
             SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(ShadowParams));
             SDL_DrawGPUPrimitives(pass, 6, 1, 0, 0);

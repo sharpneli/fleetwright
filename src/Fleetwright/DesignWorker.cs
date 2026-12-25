@@ -48,6 +48,8 @@ public sealed class SpriteImages
 {
     public required Image8[] Hull { get; init; }
     public required Image8[] Height { get; init; }
+    /// <summary>The height map's ceilings (<see cref="Mips.Ceilings"/>): what a shadow's ray skips by.</summary>
+    public required Image8[] Ceiling { get; init; }
     public required Dictionary<string, Image8[]> Turrets { get; init; }
     public required Image8[] HullNormal { get; init; }
     /// <summary>Each turret's own height map, over its foot (its shadow's caster).</summary>
@@ -65,6 +67,7 @@ public sealed class SpriteImages
         {
             Hull = hull,
             Height = Chain(b.Hull.Height, true, levels),
+            Ceiling = Mips.Ceilings(b.Hull.Height),
             Turrets = turrets,
             TurretHeights = b.Turrets.ToDictionary(t => t.Key, t => Chain(t.Value.Height, true, levels), StringComparer.Ordinal),
             HullNormal = ReliefMaps.Chain(b.Hull.Normal, hull),

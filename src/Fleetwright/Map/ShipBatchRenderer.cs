@@ -38,12 +38,12 @@ public enum ShipDrawKind : byte
 }
 
 /// <summary>One instanced draw: <see cref="Count"/> quads from <see cref="First"/>, with these textures (a sprite: its
-/// colour, the height map, its normal + AO, its material, a turret's own height map and that of the one that can shade it; a shadow:
-/// the height map).</summary>
+/// colour, the height map, its normal + AO, its material, a turret's own height map and that of the one that can shade it, the height map's
+/// ceilings; a shadow: the height map and its ceilings).</summary>
 public struct ShipDraw
 {
     public ShipDrawKind Kind;
-    public nint Tex0, Tex1, Tex2, Tex3, Tex4, Tex5;
+    public nint Tex0, Tex1, Tex2, Tex3, Tex4, Tex5, Tex6;
     public int First, Count;
 }
 
@@ -322,7 +322,7 @@ public sealed class ShipDrawList
             int first = quadCount;
             foreach (int i in byClass[cls])
                 Hull(ref placed[i], art);
-            AddDraw(ShipDrawKind.Sprite, art.Hull, art.Height, first, art.HullNormal, art.HullMaterial);
+            AddDraw(ShipDrawKind.Sprite, art.Hull, art.Height, first, art.HullNormal, art.HullMaterial, ceiling: art.Ceiling);
         }
         foreach (int cls in classes)   // scorches over wrecked parts, under the turrets
         {
@@ -330,7 +330,7 @@ public sealed class ShipDrawList
             int first = quadCount;
             foreach (int i in byClass[cls])
                 Scorches(ref placed[i], art);
-            AddDraw(ShipDrawKind.Sprite, art.Hull, art.Height, first, art.HullNormal, art.HullMaterial);
+            AddDraw(ShipDrawKind.Sprite, art.Hull, art.Height, first, art.HullNormal, art.HullMaterial, ceiling: art.Ceiling);
         }
         foreach (int cls in classes)   // the hull's shadow, on the hull and the sea: under the turrets, which take it at their roofs
         {
@@ -339,7 +339,7 @@ public sealed class ShipDrawList
             foreach (int i in byClass[cls])
                 if (placed[i].Shadows)
                     SunShadow(ref placed[i], art);
-            AddDraw(ShipDrawKind.Shadow, art.Height, 0, first);
+            AddDraw(ShipDrawKind.Shadow, art.Height, art.Ceiling, first);
         }
         for (int layer = 0; layer < 2; layer++)   // turret shadows, then turrets
             foreach (int cls in classes)
@@ -357,7 +357,7 @@ public sealed class ShipDrawList
                         foreach (int i in byClass[cls])
                             if (layer == 1 || placed[i].Shadows)
                                 Turrets(ref placed[i], art, t, shadow: layer == 0, by);
-                        AddDraw(ShipDrawKind.Sprite, art.Turrets[t], art.Height, first, art.TurretNormals[t], art.TurretMaterials[t], art.TurretHeights[t], art.TurretHeights[by]);
+                        AddDraw(ShipDrawKind.Sprite, art.Turrets[t], art.Height, first, art.TurretNormals[t], art.TurretMaterials[t], art.TurretHeights[t], art.TurretHeights[by], art.Ceiling);
                     }
                 }
             }
@@ -936,13 +936,13 @@ public sealed class ShipDrawList
         };
     }
 
-    void AddDraw(ShipDrawKind kind, nint tex0, nint tex1, int first, nint tex2 = 0, nint tex3 = 0, nint tex4 = 0, nint tex5 = 0)
+    void AddDraw(ShipDrawKind kind, nint tex0, nint tex1, int first, nint tex2 = 0, nint tex3 = 0, nint tex4 = 0, nint tex5 = 0, nint ceiling = 0)
     {
         if (quadCount == first)
             return;
         if (drawCount == draws.Length)
             Array.Resize(ref draws, draws.Length * 2);
-        draws[drawCount++] = new ShipDraw { Kind = kind, Tex0 = tex0, Tex1 = tex1, Tex2 = tex2, Tex3 = tex3, Tex4 = tex4 != 0 ? tex4 : tex1, Tex5 = tex5 != 0 ? tex5 : tex1, First = first, Count = quadCount - first };
+        draws[drawCount++] = new ShipDraw { Kind = kind, Tex0 = tex0, Tex1 = tex1, Tex2 = tex2, Tex3 = tex3, Tex4 = tex4 != 0 ? tex4 : tex1, Tex5 = tex5 != 0 ? tex5 : tex1, Tex6 = ceiling != 0 ? ceiling : tex1, First = first, Count = quadCount - first };
     }
 
     static double SmoothStep(double a, double b, double x)
@@ -1027,8 +1027,8 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
     {
         this.device = device;
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
-        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 6, 0, 0, 1);
-        fsShadow = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap_shadow.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 0, 1);
+        fsSprite = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 7, 0, 0, 1);
+        fsShadow = GpuShader.Load(device, "Content/Shaders/Compiled/shipmap_shadow.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 0, 1);
         fsWake = GpuShader.Load(device, "Content/Shaders/Compiled/wakesplat.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 0, 0);
         vsRibbon = GpuShader.Load(device, "Content/Shaders/Compiled/wakeribbon.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 1);
         fsRibbon = GpuShader.Load(device, "Content/Shaders/Compiled/wakeribbon.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0, 0, 0);
@@ -1176,7 +1176,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
         var lu = lights.Uniforms;
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&lu), (uint)sizeof(LightUniforms));
         SDL_GPUGraphicsPipeline* bound = null;
-        var b4 = stackalloc SDL_GPUTextureSamplerBinding[6];
+        var b4 = stackalloc SDL_GPUTextureSamplerBinding[7];
         foreach (var d in List.Draws)
         {
             if (d.First + d.Count > uploaded)
@@ -1200,8 +1200,9 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
             SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&vp), (uint)sizeof(ViewParams));
             if (d.Kind == ShipDrawKind.Shadow)
             {
-                var b = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex0, sampler = nearest };
-                SDL_BindGPUFragmentSamplers(pass, 0, &b, 1);
+                b4[0] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex0, sampler = nearest };
+                b4[1] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex1, sampler = nearest };
+                SDL_BindGPUFragmentSamplers(pass, 0, b4, 2);
             }
             else
             {
@@ -1211,7 +1212,8 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
                 b4[3] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex3, sampler = linear };
                 b4[4] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex4, sampler = linear };
                 b4[5] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex5, sampler = linear };
-                SDL_BindGPUFragmentSamplers(pass, 0, b4, 6);
+                b4[6] = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)d.Tex6, sampler = nearest };
+                SDL_BindGPUFragmentSamplers(pass, 0, b4, 7);
             }
             SDL_DrawGPUPrimitives(pass, 6, (uint)d.Count, 0, 0);
         }

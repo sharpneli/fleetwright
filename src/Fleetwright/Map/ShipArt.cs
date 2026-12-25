@@ -16,6 +16,8 @@ public sealed unsafe class ShipArt
     public required SpriteMeta Meta { get; init; }
     public required nint Hull { get; init; }
     public required nint Height { get; init; }
+    /// <summary>The height map's ceilings (<see cref="Mips.Ceilings"/>): what a shadow's ray skips by.</summary>
+    public required nint Ceiling { get; init; }
     public required nint HullNormal { get; init; }
     public required nint HullMaterial { get; init; }
 
@@ -99,6 +101,7 @@ public sealed unsafe class ShipArt
     {
         SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)Hull);
         SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)Height);
+        SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)Ceiling);
         SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)HullNormal);
         SDL_ReleaseGPUTexture(device, (SDL_GPUTexture*)HullMaterial);
         foreach (var t in Turrets.Concat(TurretHeights).Concat(TurretNormals).Concat(TurretMaterials))
@@ -179,7 +182,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
         long t = System.Diagnostics.Stopwatch.GetTimestamp();
         for (int k = 0; k < max && pending.TryDequeue(out var p); k++)
         {
-            Bytes += Size(p.Images.Hull) + Size(p.Images.Height) + p.Images.Turrets.Values.Sum(Size) + p.Images.TurretHeights.Values.Sum(Size)
+            Bytes += Size(p.Images.Hull) + Size(p.Images.Height) + Size(p.Images.Ceiling) + p.Images.Turrets.Values.Sum(Size) + p.Images.TurretHeights.Values.Sum(Size)
                 + Size(p.Images.HullNormal) + p.Images.TurretNormals.Values.Sum(Size)
                 + Size(p.Images.HullMaterial) + p.Images.TurretMaterials.Values.Sum(Size);
             Uploaded++;
@@ -191,6 +194,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
                 Meta = meta,
                 Hull = (nint)SpriteTextures.Upload(device, p.Images.Hull),
                 Height = (nint)SpriteTextures.Upload(device, p.Images.Height),
+                Ceiling = (nint)SpriteTextures.Upload(device, p.Images.Ceiling),
                 HullNormal = (nint)SpriteTextures.Upload(device, p.Images.HullNormal),
                 HullMaterial = (nint)SpriteTextures.Upload(device, p.Images.HullMaterial),
                 TurretTypes = types,

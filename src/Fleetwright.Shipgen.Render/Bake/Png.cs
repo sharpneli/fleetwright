@@ -200,6 +200,42 @@ public static class Mips
         return o;
     }
 
+    /// <summary>The pixels a side of a ceiling's finest cell (<see cref="Ceilings"/>; shipshadow.glsl's CeilCell).</summary>
+    public const int CeilingCell = 8;
+
+    /// <summary>A height map's ceilings: the most anything stands or hangs in cells of 8, 16, 32 and 64 of its pixels a side,
+    /// so a shadow's ray passes over a whole cell it clears (docs/visuals/ship-lighting.md "The march"). A coarser level of the
+    /// map never stands over its own cell's ceiling. Padded with nothing to whole cells of the coarsest.</summary>
+    public static Image8[] Ceilings(Image8 height)
+    {
+        if (height.Channels != 2)
+            throw new ArgumentException("a height map has two channels");
+        const int Levels = 4, Coarsest = CeilingCell << (Levels - 1);
+        var o = new Image8((height.Width + Coarsest - 1) / Coarsest * (Coarsest / CeilingCell),
+            (height.Height + Coarsest - 1) / Coarsest * (Coarsest / CeilingCell), 1);
+        for (int y = 0; y < height.Height; y++)
+        {
+            var row = height.Data.AsSpan(y * height.Width * 2, height.Width * 2);
+            var cells = o.Data.AsSpan(y / CeilingCell * o.Width, o.Width);
+            for (int i = 0; i < row.Length; i++)
+                if (row[i] > cells[i / (2 * CeilingCell)])
+                    cells[i / (2 * CeilingCell)] = row[i];
+        }
+        var levels = new Image8[Levels];
+        levels[0] = o;
+        for (int k = 1; k < Levels; k++)
+        {
+            var a = levels[k - 1];
+            var b = levels[k] = new Image8(a.Width / 2, a.Height / 2, 1);
+            for (int i = 0; i < a.Data.Length; i++)
+            {
+                int j = i / a.Width / 2 * b.Width + i % a.Width / 2;
+                b.Data[j] = Math.Max(b.Data[j], a.Data[i]);
+            }
+        }
+        return levels;
+    }
+
     /// <summary>Half the size, every channel the mean of its four pixels.</summary>
     public static Image8 Mean(Image8 im)
     {

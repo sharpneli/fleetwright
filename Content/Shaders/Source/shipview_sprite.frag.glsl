@@ -13,6 +13,7 @@ layout(set = 2, binding = 2) uniform sampler2D normalTex;   // the sprite's norm
 layout(set = 2, binding = 3) uniform sampler2D materialTex; // its roughness, metallic, dirt and rust, by the colour's coverage
 layout(set = 2, binding = 4) uniform sampler2D ownTex;      // a turret's own height map, over its foot (the hull: unused)
 layout(set = 2, binding = 5) uniform sampler2D casterTex;   // the height map of the turret that can shade it
+layout(set = 2, binding = 6) uniform sampler2D ceilTex;     // the hull's height map's ceilings (Include/shipshadow.glsl)
 
 layout(set = 3, binding = 0) uniform Params
 {
@@ -44,7 +45,7 @@ void main()
         float a = turretShadow(ownTex, fragShip, h, p.w, p.z, shadow.xy, shadow.z, frame, march.w, march.z);
         if (a <= 0.0)
             discard;
-        float hs = hullShadow(heightTex, hmap, fragShip, h, shadow.xy, shadow.z, march);
+        float hs = hullShadow(heightTex, ceilTex, hmap, fragShip, h, shadow.xy, shadow.z, march);
         outColour = vec4(0.0, 0.0, 0.0, shadowOver(a, hs, shadow.w));
         return;
     }
@@ -67,7 +68,7 @@ void main()
             shade = max(shade, turretShadow(casterTex, fragShip, p.w - heights.x + turretHeight(ownTex, fragUv), heights.y, heights.z,
                 shadow.xy, shadow.z, caster, march.w, march.z));
         if (march.y > 0.0)
-            shade = max(shade, hullShadow(heightTex, hmap, fragShip, p.w, shadow.xy, shadow.z, march));
+            shade = max(shade, hullShadow(heightTex, ceilTex, hmap, fragShip, p.w, shadow.xy, shadow.z, march));
         rgb *= 1.0 - shade * shadow.w;
     }
     outColour = vec4(rgb * c.a, c.a);

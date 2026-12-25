@@ -404,6 +404,23 @@ tints in albedo before the light.
 - **Left as it is:** a tilted ship's shadow on the sea falls from its untilted plan (the heights tilt, the plan
   doesn't); shadows' direction isn't turned with the hull.
 
+### The march, by cells (2026-12-25)
+
+One battlecruiser lying still close in cost more GPU than a sea full of smoke: her hull's shadow, up to 256 steps of 10 cm for
+every pixel of the box it may fall in, most of them through empty air (the user's fans; the frame times had been measured at 1440p, and
+ms alone don't show it: the clock sinks when there's less to do). Now `hullShadow` asks the height map's **ceilings** first
+(`Mips.Ceilings`: the most anything stands or hangs in cells of 8, 16, 32 and 64 texels a side, one byte a cell, 1/64 of the map): a cell
+the ray clears is passed over whole, and only the others are marched, by the same steps as before. So the shade is the same: every pixel
+of four ships' stills at 4K and 1440p, high sun and low, equal, and on a listing ship no pixel where the two marches part (both run in one shader).
+`CeilingTests` holds a ceiling over everything under it at every mip the march reads.
+
+| 4K, 120 Hz, RTX 4090 | GPU cycles a frame | The board |
+|---|---|---|
+| Lion lying still, 0.08 m/px | 14.7 M -> 4.9 M | 238 W -> 101 W |
+| three of them steaming, 0.12 m/px | 13.4 M -> 7.4 M | 258 W -> 162 W |
+| four making smoke, 0.35 m/px | 8.3 M -> 6.9 M | 197 W -> about 145 W |
+| bare sea, for comparison | 2.8 M | 78 W |
+
 Each step: Release build, screenshots at 10, 3 and 1 px/m (`-screenshot`, sun high and low, and night), before and
 after side by side, DevRelease frame times at a Jutland, the bake bench. Looks are judged on the captures, not
 decided ahead.
