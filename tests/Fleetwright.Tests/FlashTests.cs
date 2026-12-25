@@ -254,7 +254,7 @@ public class FlashTests(ITestOutputHelper output)
             }
             v.Count = fired;
             shots.Update(v, ms, 1, 0.1, ClassOf);
-            smoke.Update(shots, shots.SeaClock, ms / 1000.0, 180, windMs);
+            smoke.Update(shots, ms / 1000.0, 180, windMs);
         }
         return (shots, smoke);
     }
@@ -294,9 +294,9 @@ public class FlashTests(ITestOutputHelper output)
             for (double s = 1; s < 61.01; s += 0.02 * speed)
             {
                 shots.Update(v, (long)Math.Round(s * 1000), speed, 0.02, ClassOf);
-                smoke.Update(shots, shots.SeaClock, Math.Min(s, 61), 180, 8);
+                smoke.Update(shots, Math.Min(s, 61), 180, 8);
             }
-            smoke.Update(shots, shots.SeaClock, 61, 180, 8);
+            smoke.Update(shots, 61, 180, 8);
             Assert.Equal(1, smoke.Count);
             smoke.State(0, out var c, out _, out double sigma, out double area, out _);
             return (c, sigma, area);
@@ -336,12 +336,12 @@ public class FlashTests(ITestOutputHelper output)
         var smoke = new SmokeBook();
         var v = Shots((1000, 0), (1000, 1), (2000, 2));
         book.Update(v, 2000, 1, 0.016, ClassOf);
-        smoke.Update(book, book.SeaClock, 2, 180, 5);
+        smoke.Update(book, 2, 180, 5);
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int f = 0; f < 600; f++)
         {
             book.Update(v, 2000 + f * 16, 1, 0.016, ClassOf);
-            smoke.Update(book, book.SeaClock, 2 + f * 0.016, 180, 5);
+            smoke.Update(book, 2 + f * 0.016, 180, 5);
         }
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.True(smoke.Count > 0);

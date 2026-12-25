@@ -6,11 +6,10 @@ namespace Fleetwright.Map.Flashes;
 
 /// <summary>The gun smoke the map draws (docs/visuals/muzzle-flashes.md F6: drawn by the map alone, a logged exception;
 /// the puffs may stay as the look over the smoke system's coarser state). One Gaussian puff per mount fired, its state a
-/// pure function of its age (research/vfx/muzzle-flash-smoke-research.md §5.3), so nothing is simulated. The guns' puffs
-/// and a continuous source's (the funnels' and fires' trails) age on the world's clock (<see cref="Puff.World"/>), as the
-/// smoke field does, the same at any time compression (the user, 2026-10-21 for the trails, 2026-12-25 for the guns: on the
-/// sea's, capped at 8x, a salvo's puffs lagged behind the field's cloud of it); the hits', the magazines' and the
-/// torpedoes' on the sea's:
+/// pure function of its age on the world's clock (research/vfx/muzzle-flash-smoke-research.md §5.3), so nothing is
+/// simulated, and what's drawn is the same at any time compression, as the smoke field is (the user, 2026-10-21 for the
+/// funnels' and fires' trails, 2026-12-25 for the rest: on the sea's clock, capped at 8x, a salvo's puffs lagged behind
+/// the field's cloud of it):
 /// <list type="bullet">
 /// <item>carried along the bore by the gas jet, 2.5 λ_f over τ_m = 0.04 λ_f + 0.05 s, past the Mach disk;</item>
 /// <item>drifting with the wind;</item>
@@ -28,7 +27,7 @@ public sealed class SmokeBook
 {
     public struct Puff
     {
-        /// <summary>Its birth on the sea's clock, s (a merged puff's: the age that gives its spread).</summary>
+        /// <summary>Its birth on the world's clock, s (a merged puff's: the age that gives its spread).</summary>
         public double Born;
         /// <summary>Where it started (a point at its source's height), and the bore's way over the sea there (zero once
         /// settled or merged).</summary>
@@ -57,9 +56,9 @@ public sealed class SmokeBook
         /// <summary>It keeps its tint as it ages (a magazine's soot, docs/visuals/magazine-explosions.md X6), where gun
         /// smoke whitens from its muzzle's tint.</summary>
         public bool Keep;
-        /// <summary>It ages on the world's clock, not the sea's: a gun's puff, a continuous source's trail (<see cref="SmokeBook"/>).
-        /// Its <see cref="Born"/> is world time, s.</summary>
-        public bool World;
+        /// <summary>One of a continuous source's trail (a funnel's, a fire's): its billows are the shared pattern's from its
+        /// birth, where a gun's or a burst's young puff has its own.</summary>
+        public bool Trail;
     }
 
     public const int Capacity = 4096;
@@ -75,11 +74,8 @@ public sealed class SmokeBook
     public int Count => count;
     public ref readonly Puff this[int i] => ref puffs[i];
 
-    double seaNow, worldNow;
+    double now;
     SmokeAir air;
-
-    /// <summary>A puff's clock now: the world's or the sea's.</summary>
-    double Now(in Puff p) => p.World ? worldNow : seaNow;
 
     /// <summary>The wind this frame: toward, degrees, and m/s.</summary>
     public double WindToDeg { get; private set; }
@@ -88,12 +84,12 @@ public sealed class SmokeBook
     public void Clear() => count = 0;
 
     /// <summary>A frame: the shots the book just added become puffs; the merged, the gone and (over capacity) the
-    /// oldest let go. <paramref name="now"/> is the sea's clock, <paramref name="worldNow"/> the world's, s.</summary>
-    public void Update(ShotBook shots, double now, double worldNow, double windFromDeg, double windMs, SmokeAir air = default)
+    /// oldest let go. <paramref name="now"/> is the world's clock, s.</summary>
+    public void Update(ShotBook shots, double now, double windFromDeg, double windMs, SmokeAir air = default)
     {
         (WindToDeg, WindMs) = ((windFromDeg + 180) % 360, Math.Max(windMs, 0));
         this.air = air;
-        (seaNow, this.worldNow) = (now, worldNow);
+        this.now = now;
         for (int k = shots.Count - shots.Added; k < shots.Count; k++)
             Spawn(shots[k]);
         // merging and sweeping are slow processes (puffs take seconds to grow into each other and to thin away): every
@@ -109,7 +105,7 @@ public sealed class SmokeBook
     long frames;
 
     /// <summary>A puff from elsewhere than a gun (a magazine's after-smoke): kept as given, merged and swept with the
-    /// rest. Its <see cref="Puff.Born"/> is on this book's clock (the sea's), and may lie in the past.</summary>
+    /// rest. Its <see cref="Puff.Born"/> may lie in the past, or ahead (it waits, ramped from nothing).</summary>
     public void Add(in Puff p)
     {
         if (p.Ap + p.Aw0 <= 0)
@@ -136,7 +132,7 @@ public sealed class SmokeBook
         var (rise, riseS) = e.HeatJ > 0 ? SmokeSources.GunRise(e.HeatJ, air) : (0, 0);
         puffs[count++] = new Puff
         {
-            Born = e.Ms / 1000.0, World = true, Origin = e.Tip, Bore = e.Forward,
+            Born = e.Ms / 1000.0, Origin = e.Tip, Bore = e.Forward,
             Jet0 = (float)(e.MachDiskM * ce), Jet = (float)(2.5 * lf * ce), JetS = (float)(0.04 * lf + 0.05),
             Z0 = (float)(e.HeightM + e.MachDiskM * se), JetZ = (float)(2.5 * lf * se), Anchor = e.HeightM,
             Lambda = (float)lf, Rise = (float)rise, RiseS = (float)riseS, Ap = e.SmokeM2, Aw0 = e.FogM2, FogS = Math.Max(e.FogS, 0.1f),
@@ -147,12 +143,12 @@ public sealed class SmokeBook
     /// <summary>The spread's growth rate with the wind, m/s.</summary>
     double Growth => 0.07 * WindMs + 0.2;
 
-    /// <summary>Puff i now (on its clock, as of the last update): its centre over the sea (at its source's height:
+    /// <summary>Puff i now (as of the last update): its centre over the sea (at its source's height:
     /// Earth-centred), its height, m, its σ_h, m, its extinction area, m², and its age, s.</summary>
     public void State(int i, out Vec3d centre, out double z, out double sigma, out double area, out double age)
     {
         ref readonly var p = ref puffs[i];
-        age = Math.Max(Now(p) - p.Born, 0);
+        age = Math.Max(now - p.Born, 0);
         double jet = p.JetS > 0 ? 1 - Math.Exp(-age / p.JetS) : 1;
         var wind = Earth.Forward(p.Origin, WindToDeg) * (WindMs * age);
         centre = p.Origin + p.Bore * (p.Jet0 + p.Jet * jet) + wind;
@@ -168,7 +164,7 @@ public sealed class SmokeBook
     public void Since(int i, double back, out double along, out double risen, out double grown)
     {
         ref readonly var p = ref puffs[i];
-        double age = Math.Max(Now(p) - p.Born, 0), was = Math.Max(age - Math.Max(back, 0), 0);
+        double age = Math.Max(now - p.Born, 0), was = Math.Max(age - Math.Max(back, 0), 0);
         double jet = p.JetS > 0 ? Math.Exp(-was / p.JetS) - Math.Exp(-age / p.JetS) : 0;
         along = p.Jet * jet;
         risen = p.JetZ * jet + Lift(p, age) - Lift(p, was);
@@ -185,7 +181,6 @@ public sealed class SmokeBook
         for (int i = 0; i < count; i++)
         {
             ref var p = ref puffs[i];
-            double now = Now(p);
             if (now - p.Born < SettleS || p.Ap + p.Aw0 <= 0 || p.FadeS > 0)
                 continue;
             if (!lastOf.TryGetValue(p.Shooter, out int j))
@@ -194,7 +189,7 @@ public sealed class SmokeBook
                 continue;
             }
             ref var q = ref puffs[j];
-            if (q.World != p.World)
+            if (q.Trail != p.Trail)
             {
                 lastOf[p.Shooter] = i;
                 continue;
@@ -229,7 +224,7 @@ public sealed class SmokeBook
                 Z0 = (float)(z - jetZ * jetNow - Lift(lambda, rise, riseS, ageEff)), JetZ = (float)jetZ,
                 Anchor = (float)(q.Anchor * wj + p.Anchor * wi), Lambda = (float)lambda, Rise = rise, RiseS = riseS,
                 Ap = (float)particles, Aw0 = (float)(fogNow * Math.Exp(ageEff / fogS)), FogS = (float)fogS, RampS = 0,
-                Tint = q.Tint * (float)wj + p.Tint * (float)wi, Seed = q.Seed, Shooter = q.Shooter, Keep = q.Keep, World = q.World,
+                Tint = q.Tint * (float)wj + p.Tint * (float)wi, Seed = q.Seed, Shooter = q.Shooter, Keep = q.Keep, Trail = q.Trail,
             };
             p.Ap = p.Aw0 = 0;   // merged away: swept below
         }
@@ -275,7 +270,7 @@ public sealed class SmokeBook
             ref readonly var p = ref puffs[i];
             if (p.Ap + p.Aw0 <= 0)
                 continue;
-            if (Now(p) - p.Born > SettleS)
+            if (now - p.Born > SettleS)
             {
                 State(i, out _, out _, out double s, out double a, out _);
                 if (a / (2 * Math.PI * s * s) < GoneTau)

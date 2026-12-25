@@ -18,7 +18,7 @@ public sealed class SmokeLayers
     public static double LifeS = 36, LeastSeenS = 0.6;
 
     double u = double.NaN, lastWorld;
-    readonly double[] world = new double[Count], sea = new double[Count];
+    readonly double[] world = new double[Count];
     readonly int[] turn = new int[Count];
 
     /// <summary>How far through its life a layer is, 0-1.</summary>
@@ -33,15 +33,14 @@ public sealed class SmokeLayers
 
     public Vector4 Shares => new((float)Share(0), (float)Share(1), (float)Share(2), 0);
 
-    /// <summary>When a layer began, on the world's clock and on the sea's, s.</summary>
+    /// <summary>When a layer began, on the world's clock, s.</summary>
     public double WorldBegan(int layer) => world[layer];
-    public double SeaBegan(int layer) => sea[layer];
 
     /// <summary>A layer's own place on the pattern's plane, m: a new one each time it begins.</summary>
     public Vector2 Place(int layer) => new(turn[layer] * 787 % 8192 + layer * 3071, turn[layer] * 1361 % 8192);
 
-    /// <summary>A frame at these clocks, s, <paramref name="speed"/> the world's.</summary>
-    public void Update(double worldS, double seaS, double speed)
+    /// <summary>A frame at the world's clock, s, <paramref name="speed"/> its rate.</summary>
+    public void Update(double worldS, double speed)
     {
         double dt = worldS - lastWorld;
         lastWorld = worldS;
@@ -49,7 +48,7 @@ public sealed class SmokeLayers
         {
             u = 0;   // begun as if it had always run
             for (int k = 0; k < Count; k++)
-                (world[k], sea[k]) = (worldS - Phase(k) * LifeS, seaS - Phase(k) * LifeS);
+                world[k] = worldS - Phase(k) * LifeS;
             return;
         }
         if (dt <= 0)
@@ -60,7 +59,7 @@ public sealed class SmokeLayers
         {
             double off = (double)k / Count;
             if (Math.Floor(u + off) > Math.Floor(was + off))
-                (world[k], sea[k], turn[k]) = (worldS, seaS, turn[k] + 1);
+                (world[k], turn[k]) = (worldS, turn[k] + 1);
         }
         u -= Math.Floor(u);
     }

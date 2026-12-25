@@ -98,7 +98,8 @@ research: use the correlations' spread), the debris' launches, the noise seeds.
 - **The fireball and its cloud, jets, debris and sparks** play on the effects clock (`Effects.Rate`: 11x at 60x), so a 12 s fireball
   still plays out on the screen. **Never thinned**: a magazine is the event the eye must catch (shell-impacts.md's
   "never culled").
-- **The smoke puffs, frost, scour and debris foam** are on the sea's clock, as all smoke and foam are.
+- **The frost, scour and debris foam** are on the sea's clock, as all foam is; **the smoke puffs** on the world's, as all
+  smoke is (since 2026-12-25, `hits-and-fires.md` V8), from when the drawn event reaches its fireball.
 - At 60x the ship (on world time) is gone in about a second while the fireball plays on: the blast outlives the ship,
   as the table's mark already does.
 - **The coarse tier** draws the table's mark only.

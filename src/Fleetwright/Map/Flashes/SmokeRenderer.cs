@@ -104,14 +104,14 @@ public sealed unsafe class SmokeRenderer : IDisposable
         buf = new DynamicGpuBuffer(device, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, BufferBytes);
     }
 
-    Vec3d airAt, airE, airN, airDrift, seaDrift;
-    double airS, seaS;
+    Vec3d airAt, airE, airN, airDrift;
+    double airS;
 
-    /// <summary>A frame: the book updated from the shot book's new shots (and the trails' puffs on the world's clock,
-    /// <paramref name="worldS"/>), then the puffs in view as instances.</summary>
+    /// <summary>A frame: the book updated from the shot book's new shots at the world's clock, <paramref name="worldS"/>,
+    /// then the puffs in view as instances.</summary>
     public void Build(in MapView view, ShotBook shots, double worldS, WeatherHere weather, double world, ShipLights frameLights, Map.Smoke.SmokeLayers layers)
     {
-        Book.Update(shots, shots.SeaClock, worldS, weather.WindFromDeg, weather.WindMs, Fleetwright.Sim.Combat.SmokeAir.Of(weather));
+        Book.Update(shots, worldS, weather.WindFromDeg, weather.WindMs, Fleetwright.Sim.Combat.SmokeAir.Of(weather));
         lights = frameLights;
         count = 0;
         if (world <= 0 || !FlashLook.On || (FlashLook.Parts & 8) == 0)
@@ -140,11 +140,10 @@ public sealed unsafe class SmokeRenderer : IDisposable
         // it adds up instead of averaging out; its plane fixed where the first view was, and again far from there
         var middle = up * Earth.Radius;
         if ((middle - airAt).Length > 300_000)
-            (airAt, airE, airN, airDrift, seaDrift) = (middle, east, north, default, default);
+            (airAt, airE, airN, airDrift) = (middle, east, north, default);
         var blown = Earth.Forward(middle, Book.WindToDeg) * Book.WindMs;
         airDrift += blown * Math.Clamp(worldS - airS, 0, 3600);
-        seaDrift += blown * Math.Clamp(shots.SeaClock - seaS, 0, 3600);   // the puffs on the sea's clock drift by it
-        (airS, seaS) = (worldS, shots.SeaClock);
+        airS = worldS;
         prms.Motion.Z = (float)(shots.SeaClock * Map.Smoke.SmokeFieldRenderer.EddyTurn / 4 % (2 * Math.PI));
 
         for (int i = 0; i < Book.Count; i++)
@@ -180,13 +179,12 @@ public sealed unsafe class SmokeRenderer : IDisposable
                 Array.Resize(ref items, count * 2);
                 Array.Resize(ref keys, count * 2);
             }
-            var inAir = at + north * lift - airAt - (p.World ? airDrift : seaDrift);
+            var inAir = at + north * lift - airAt - airDrift;
             Vector4 place = default, mat = new(1, 1, 1, (float)(age / (age + 150)));
-            var own = new Vector4(0, 0, p.World ? 1 : (float)SmoothStep(3, 12, age), 0);
+            var own = new Vector4(0, 0, p.Trail ? 1 : (float)SmoothStep(3, 12, age), 0);
             for (int layer = 0; layer < Map.Smoke.SmokeLayers.Count && own.Z > 0; layer++)
             {
-                double back = p.World ? worldS - layers.WorldBegan(layer) : shots.SeaClock - layers.SeaBegan(layer);
-                Book.Since(i, back, out double carried, out double risen, out double grown);
+                Book.Since(i, worldS - layers.WorldBegan(layer), out double carried, out double risen, out double grown);
                 var was = inAir - p.Bore * carried - north * (k * risen);
                 var on = layers.Place(layer);
                 on += new Vector2((float)Vec3d.Dot(was, airE), (float)Vec3d.Dot(was, airN));

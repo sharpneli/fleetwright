@@ -83,8 +83,8 @@ one spread could share.
 - **The track ages on world time**, as the ships' foam lanes and the table's line do. Where the torpedo is follows
   from its launch in closed form, so the track sits under the torpedo at any rate. The speckle's churn is on the sea's
   clock.
-- **The launch's puff and foam and the hit's foam and smoke** are on the sea's clock; **the hit's column** on the
-  effects' clock (`SplashBook` already does both). Never thinned: a torpedo hit is rare and the eye must catch it.
+- **The launch's and the hit's foam** are on the sea's clock, **their smoke** on the world's (since 2026-12-25); **the
+  hit's column** on the effects' clock (`SplashBook` already does both). Never thinned: a torpedo hit is rare and the eye must catch it.
 - **The coarse tier** draws the table's marks only.
 
 ## Restrictions

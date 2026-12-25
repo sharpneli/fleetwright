@@ -11,7 +11,7 @@ namespace Fleetwright.Map.Magazines;
 /// drawing needs decided once when first seen: the event (<see cref="MagazineBlast"/>, cached per class and room), where
 /// the ship was, its scatter and seed. Display only: nothing here reaches the sim.
 /// <para>The event plays on the effects' clock (<see cref="Effects.Rate"/>), never thinned (a magazine is the event the
-/// eye must catch); what lies on the water and the after-smoke on the sea's. Each is placed on both when first seen,
+/// eye must catch); what lies on the water on the sea's, the after-smoke on the world's. Each is placed on them when first seen,
 /// back-dated by its age in the world, so one seen late (zoomed in on, or off screen when it went) is drawn at its own
 /// age.</para>
 /// Nothing allocates once made, but the first sight of a class's magazine.</summary>
@@ -199,18 +199,18 @@ public sealed class MagazineBook : IThrownTurrets
         return false;
     }
 
-    /// <summary>The after-smoke (X6) into the smoke's book, each puff once, back-dated to its moment on the smoke's
-    /// clock (<paramref name="smokeNow"/>) so an event seen late has its whole plume: the wreck's fires every
+    /// <summary>The after-smoke (X6) into the smoke's book, each puff once, back-dated to its moment on the world's
+    /// clock, <paramref name="now"/>, s, once the drawn event has come to its fireball (on the effects' clock, later at speed), so an event seen late has its whole plume: the wreck's fires every
     /// <see cref="MagazineLook.FireEveryS"/> while they burn, soot that keeps its colour, fading with them; the nearest
     /// boiler room's steam over its first seconds, white water fog that evaporates.</summary>
-    public void SpawnSmoke(Flashes.SmokeBook smoke, double smokeNow)
+    public void SpawnSmoke(Flashes.SmokeBook smoke, double now)
     {
         for (int i = 0; i < count; i++)
         {
             ref var e = ref ring[(head - count + i + Capacity) % Capacity];
             var ev = e.Event;
-            double since = SeaClock - e.SeaT0 - MagazineBlast.MainAtS;   // on the sea's clock, from the main event
-            if (since < 0)
+            double main = e.Ms / 1000.0 + MagazineBlast.MainAtS, since = now - main;   // on the world's clock, from the main event
+            if (since < 0 || Clock - e.T0 < MagazineBlast.MainAtS)
                 continue;
             var up = e.At.Normalized();
             double k = ev.K;
@@ -221,7 +221,7 @@ public sealed class MagazineBook : IThrownTurrets
                 double at = e.Fires * MagazineLook.FireEveryS;
                 smoke.Add(new Flashes.SmokeBook.Puff
                 {
-                    Born = smokeNow - (since - at), Origin = e.At + up * ev.DeckZ, Z0 = (float)(ev.DeckZ + 10), Anchor = (float)ev.DeckZ,
+                    Born = main + at, Origin = e.At + up * ev.DeckZ, Z0 = (float)(ev.DeckZ + 10), Anchor = (float)ev.DeckZ,
                     Lambda = (float)(30 * Math.Sqrt(k)),
                     Ap = (float)(SmokeSources.WreckSmokeM2s * MagazineLook.FireSmokeGain * MagazineLook.FireEveryS * k * k * Math.Exp(-at / fade)),
                     Aw0 = 0, FogS = 1, RampS = 1, Tint = Soot, Seed = (Hash(e.Hash + (uint)e.Fires * 977u) & 0xffff) / 65536f,
@@ -237,7 +237,7 @@ public sealed class MagazineBook : IThrownTurrets
                 double at = e.Steam * 2.0;
                 smoke.Add(new Flashes.SmokeBook.Puff
                 {
-                    Born = smokeNow - (since - at), Origin = boiler + up * ev.DeckZ, Z0 = (float)(ev.DeckZ + 5), Anchor = (float)ev.DeckZ,
+                    Born = main + at, Origin = boiler + up * ev.DeckZ, Z0 = (float)(ev.DeckZ + 5), Anchor = (float)ev.DeckZ,
                     Lambda = (float)(30 * Math.Sqrt(k)), Ap = 0, Aw0 = (float)(MagazineLook.SteamM2 * k), FogS = 8, RampS = 1,
                     Tint = System.Numerics.Vector3.One, Seed = (Hash(e.Hash + (uint)e.Steam * 7907u) & 0xffff) / 65536f,
                     Shooter = e.Ship | 1 << 29,

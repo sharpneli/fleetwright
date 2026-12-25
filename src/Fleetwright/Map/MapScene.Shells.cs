@@ -273,7 +273,7 @@ public sealed partial class MapScene
         // the launches' and hits' splashes and smoke, once each (docs/visuals/torpedoes.md R4, R5)
         if (Torpedoes.TorpedoLook.On)
             Torpedoes.TorpedoEffects.Hand(torpedoBook, now, s.Paused ? 0 : s.AchievedSpeed, shipRenderer.Splashes.Book, shipRenderer.Smoke.Book,
-                shipRenderer.Flashes.Book.SeaClock, classOf);
+                classOf);
         now = Torpedoes.TorpedoLook.DrawMs(torpedoBook, now);
         for (int i = 0; i < torpedoBook.Count; i++)
         {

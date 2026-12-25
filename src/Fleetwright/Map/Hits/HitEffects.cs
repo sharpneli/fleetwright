@@ -38,7 +38,7 @@ public static class HitEffects
     static readonly Vector3 PowderSmoke = new(0.62f, 0.61f, 0.6f), HeSmoke = new(0.22f, 0.2f, 0.18f), DustTint = new(0.5f, 0.48f, 0.46f);
 
     /// <summary>A frame's hits: the bursts, flashes and vents into the magazine renderer's instances, their light into
-    /// the flashes' (finished again), their smoke handed once to the smoke's book (<paramref name="smokeNow"/> its clock).</summary>
+    /// the flashes' (finished again), their smoke handed once to the smoke's book.</summary>
     /// <para>What a hit leaves on her rides with her (the user, 2026-11-08): each frame its points are posed on her pose now
     /// (<paramref name="ships"/> and <paramref name="sighted"/> at <paramref name="drawMs"/>, as her sprite is), so the
     /// jet out of the hole, the light inside, the plate's flash and its sparks stay where they were struck. A burst in the
@@ -46,7 +46,7 @@ public static class HitEffects
     /// from her as at 1x at any compression. A ship no longer in either view keeps the pose she was hit in. The smoke,
     /// once laid, is the air's.</para></summary>
     public static void Build(in MapView view, HitBook book, double world, MagazineRenderer bodies, FlashLights lights, SmokeBook smoke,
-        double smokeNow, ShipsView? ships = null, ShipsView? sighted = null, long drawMs = 0)
+        ShipsView? ships = null, ShipsView? sighted = null, long drawMs = 0)
     {
         if (!HitLook.On || book.Count == 0)
             return;
@@ -58,7 +58,7 @@ public static class HitEffects
             {
                 e.Smoked = true;
                 if ((HitLook.Parts & 16) != 0)
-                    Smoke(e, book, smoke, smokeNow);
+                    Smoke(e, smoke);
             }
             if (world <= 0 || !bodies.Ready || HitLook.AtS >= 0 && !book.InStill(e))
                 continue;
@@ -378,13 +378,10 @@ public static class HitEffects
             lights.Add(sea + sea.Normalized() * p.Z, bodies.Light(2200, Math.PI * r * r, HitLook.LightShare) * (1 - u), FlashPhotometry.Chroma(2200), r);
     }
 
-    /// <summary>A hit's smoke, once, dated on the smoke's clock to when it bursts (ahead of it: it waits, ramped from
-    /// nothing): the burst's, or the vent's out of the hole; a hole's dust.</summary>
-    static void Smoke(in HitBook.Entry e, HitBook book, SmokeBook smoke, double smokeNow)
+    /// <summary>A hit's smoke, once, dated to when it struck: the burst's, or the vent's out of the hole; a hole's dust.</summary>
+    static void Smoke(in HitBook.Entry e, SmokeBook smoke)
     {
-        // the hit's moment on the smoke's clock (the book's sea clock runs at the same rate); a fuze's delay is
-        // milliseconds, left out
-        double hitSea = smokeNow - (book.SeaClock - e.SeaT0);
+        double struck = e.Ms / 1000.0;   // a fuze's delay is milliseconds, left out
         int key = (e.Ship & 0xffffff) | 1 << 26;
         double cal = e.CalibreMm / RefCalibreMm;
         if (Bursts(e) && !Under(e, e.BurstAt))
@@ -398,16 +395,16 @@ public static class HitEffects
             float soot = (float)Math.Clamp((e.FillerRe - 0.55) / 0.45, 0, 1);
             smoke.Add(new SmokeBook.Puff
             {
-                Born = hitSea, Origin = sea + sea.Normalized() * at.Z, Z0 = (float)(at.Z + 0.3 * d), Anchor = (float)at.Z,
+                Born = struck, Origin = sea + sea.Normalized() * at.Z, Z0 = (float)(at.Z + 0.3 * d), Anchor = (float)at.Z,
                 Lambda = (float)(0.5 * d), Ap = (float)a, Aw0 = 0, FogS = 1, RampS = (float)Math.Max(0.6 * life, 0.2),
                 Tint = Vector3.Lerp(PowderSmoke, HeSmoke, soot), Seed = e.Seed, Shooter = key, Keep = true,
             });
         }
         if (e.Outcome is Outcome.PassedThrough && !Under(e, e.Point))
         {
-            Dust(smoke, e, e.Point, hitSea, cal, key);
+            Dust(smoke, e, e.Point, struck, cal, key);
             if ((e.Shows & HitShows.Exit) != 0)
-                Dust(smoke, e, e.ExitAt, hitSea, cal, key);
+                Dust(smoke, e, e.ExitAt, struck, cal, key);
         }
     }
 

@@ -9,8 +9,8 @@ namespace Fleetwright.Map.Fires;
 /// lattice of world times, every so often, each carrying what it made over its spacing (its extinction area and water fog
 /// at their rates), so a plume's strength never depends on the spacing. A frame that spans several spacings (a fast
 /// clock) lays all of them, each where the source was then, back along its track: the trail is the same whatever the
-/// frame rate or the time compression (the user, 2026-10-21). The puffs age on the world's clock (<see
-/// cref="SmokeBook.Puff.World"/>). Left in the air where it was laid, a puff drifts with the wind while its source steams
+/// frame rate or the time compression (the user, 2026-10-21). The puffs age on the world's clock, as
+/// all the book's do. Left in the air where it was laid, a puff drifts with the wind while its source steams
 /// on: the trail. The book merges a source's settled puffs by age (one key a source). A source not seen for a while is
 /// forgotten. Allocates only for a new source.
 /// </summary>
@@ -91,7 +91,7 @@ public sealed class SmokeTrails
                 Born = t, Origin = origin - velocity * (now - t), Z0 = (float)z, JetZ = (float)rise, JetS = (float)Math.Max(riseS, 0.1),
                 Anchor = (float)z, Lambda = (float)lambda, Ap = (float)(aRate * step), Aw0 = (float)(fogRate * step),
                 FogS = (float)Math.Max(fogS, 0.1), RampS = 0.5f, FadeS = (float)Math.Max(fadeS, 0),
-                Tint = tint, Seed = seed, Shooter = owner, Keep = true, World = true,
+                Tint = tint, Seed = seed, Shooter = owner, Keep = true, Trail = true,
             });
         }
         s.Last += n * step;

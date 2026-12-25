@@ -54,7 +54,7 @@ public class SmokeTrailsTests
         {
             Assert.Equal(slow[i].Born, fast[i].Born, 6);
             Assert.True((slow[i].Origin - fast[i].Origin).Length < 0.01, $"puff {i} {(slow[i].Origin - fast[i].Origin).Length:0.00} m apart");
-            Assert.True(fast[i].World);
+            Assert.True(fast[i].Trail);
         }
     }
 
@@ -129,10 +129,10 @@ public class SmokeTrailsTests
                 Shooter = 1 << 29, Keep = true,
             });
         for (int f = 0; f < 3; f++)
-            book.Update(shots, 5, 0, 0, 0);   // settled and overlapping, still low: they merge (every third frame)
+            book.Update(shots, 5, 0, 0);   // settled and overlapping, still low: they merge (every third frame)
         Assert.Equal(1, book.Count);
         book.State(0, out _, out double z5, out _, out _, out _);
-        book.Update(shots, 80, 0, 0, 0);
+        book.Update(shots, 80, 0, 0);
         book.State(0, out _, out double z80, out _, out _, out _);
         Assert.True(z80 - z5 > 25, $"risen {z80 - z5:0.0} m after the merge");
     }

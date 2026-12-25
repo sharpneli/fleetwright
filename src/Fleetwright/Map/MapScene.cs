@@ -150,7 +150,7 @@ public sealed unsafe partial class MapScene : IScene
         shipRenderer.Blasts.Build(view, shipRenderer.Flashes.Book, s.Weather.WindMs, WorldView.Factor(view));
         // the magazines' fire adds to the flashes' lights and their blasts to the water's marks
         shipRenderer.Magazines.Build(view, s, world.DrawMs, s.Paused ? 0 : s.AchievedSpeed, dt, WorldView.Factor(view), shipRenderer.List.Lights, classOf,
-            shipRenderer.Flashes.Lights, shipRenderer.Blasts, shipRenderer.Smoke.Book, shipRenderer.Flashes.Book.SeaClock);
+            shipRenderer.Flashes.Lights, shipRenderer.Blasts, shipRenderer.Smoke.Book);
         BuildHits(view, s, dt);
         sinking.Build(view, s, world.DrawMs, s.Paused ? 0 : s.AchievedSpeed, WorldView.Factor(view), classOf, shipRenderer.Splashes.Book,
             shipRenderer.Blasts, shipRenderer.Flashes.Book.SeaClock);
@@ -166,7 +166,7 @@ public sealed unsafe partial class MapScene : IScene
         world.Perf.Effects(shipRenderer.Smoke.Book.Count, shipRenderer.Flashes.Lights.Count, shipRenderer.Flashes.Lights.Fires,
             shipRenderer.Splashes.Book.Count, smokeTrails.Count);
         shipRenderer.List.SetFlashLights(shipRenderer.Flashes.Lights.Block);
-        smokeLayers.Update(world.DrawMs / 1000.0, shipRenderer.Flashes.Book.SeaClock, s.Paused ? 0 : s.AchievedSpeed);
+        smokeLayers.Update(world.DrawMs / 1000.0, s.Paused ? 0 : s.AchievedSpeed);
         shipRenderer.Smoke.Build(view, shipRenderer.Flashes.Book, world.DrawMs / 1000.0, s.Weather, WorldView.Factor(view), shipRenderer.List.Lights,
             smokeLayers);
         shipRenderer.Field.Build(view, s, world.DrawMs, WorldView.Factor(view), shipRenderer.List.Lights, classOf,

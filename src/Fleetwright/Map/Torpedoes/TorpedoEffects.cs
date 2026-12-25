@@ -31,7 +31,7 @@ public static class TorpedoEffects
     /// <summary>Cordite's smoke, a light grey; the hit's, a grey-brown (linear).</summary>
     static readonly Vector3 Impulse = new(0.55f, 0.55f, 0.56f), HitSmoke = new(0.3f, 0.28f, 0.26f);
 
-    public static void Hand(TorpedoBook book, long nowMs, double speed, SplashBook splashes, SmokeBook smoke, double smokeNow,
+    public static void Hand(TorpedoBook book, long nowMs, double speed, SplashBook splashes, SmokeBook smoke,
         Func<int, ShipClass?> classOf)
     {
         double colRatio = speed > 0 ? Effects.Rate(speed) / speed : 1, seaRatio = speed > 0 ? Effects.SeaRate(speed) / speed : 1;
@@ -42,17 +42,17 @@ public static class TorpedoEffects
             {
                 t.LaunchShown = true;
                 if ((nowMs - t.LaunchMs) / 1000.0 <= LateS)
-                    Launch(t, nowMs, colRatio, seaRatio, splashes, smoke, smokeNow, classOf);
+                    Launch(t, nowMs, colRatio, seaRatio, splashes, smoke, classOf);
             }
             if (t.Ended && t.How == TorpedoEnd.Hit && !t.HitShown)
             {
                 t.HitShown = true;
-                Hit(t, nowMs, colRatio, seaRatio, splashes, smoke, smokeNow);
+                Hit(t, nowMs, colRatio, seaRatio, splashes, smoke);
             }
         }
     }
 
-    static void Launch(in TorpedoBook.Run t, long nowMs, double colRatio, double seaRatio, SplashBook splashes, SmokeBook smoke, double smokeNow,
+    static void Launch(in TorpedoBook.Run t, long nowMs, double colRatio, double seaRatio, SplashBook splashes, SmokeBook smoke,
         Func<int, ShipClass?> classOf)
     {
         var c = t.Class >= 0 ? classOf(t.Class) : null;
@@ -76,12 +76,12 @@ public static class TorpedoEffects
         var up = t.Origin.Normalized();
         smoke.Add(new SmokeBook.Puff
         {
-            Born = smokeNow - ago * seaRatio, Origin = t.Origin + up * 3, Z0 = 3, Anchor = 3, Lambda = 2.5f,
+            Born = t.LaunchMs / 1000.0, Origin = t.Origin + up * 3, Z0 = 3, Anchor = 3, Lambda = 2.5f,
             Ap = 60, Aw0 = 0, FogS = 1, RampS = 0.3f, Tint = Impulse, Seed = Seed(t.Serial, 2), Shooter = t.Shooter | 1 << 28,
         });
     }
 
-    static void Hit(in TorpedoBook.Run t, long nowMs, double colRatio, double seaRatio, SplashBook splashes, SmokeBook smoke, double smokeNow)
+    static void Hit(in TorpedoBook.Run t, long nowMs, double colRatio, double seaRatio, SplashBook splashes, SmokeBook smoke)
     {
         double ago = (nowMs - t.LaunchMs) / 1000.0 - t.EndS;
         var at = t.At(t.EndS);
@@ -91,7 +91,7 @@ public static class TorpedoEffects
         var up = at.Normalized();
         smoke.Add(new SmokeBook.Puff
         {
-            Born = smokeNow - ago * seaRatio, Origin = at + up * 0.3 * h, Z0 = (float)(0.3 * h), Anchor = 0, Lambda = (float)(0.25 * h),
+            Born = t.LaunchMs / 1000.0 + t.EndS, Origin = at + up * 0.3 * h, Z0 = (float)(0.3 * h), Anchor = 0, Lambda = (float)(0.25 * h),
             Ap = (float)(40 * h), Aw0 = (float)(60 * h), FogS = 6, RampS = 1, Tint = HitSmoke, Seed = Seed(t.Serial, 4),
             Shooter = (int)(t.Serial & 0xffffff) | 1 << 27, Keep = true,
         });

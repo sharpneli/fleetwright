@@ -118,7 +118,7 @@ public class MagazineTests(ITestOutputHelper output)
         var smoke = new Fleetwright.Map.Flashes.SmokeBook();
         // first seen 40 s after it went: the fires' puffs of those 40 s come at once, born at their own moments
         book.Update(Blasts((1000, 1)), 41_000, 1, 0.016, ClassOf);
-        book.SpawnSmoke(smoke, 100);
+        book.SpawnSmoke(smoke, 41);
         int soot = 0, steam = 0;
         double oldest = double.MaxValue;
         for (int i = 0; i < smoke.Count; i++)
@@ -129,15 +129,42 @@ public class MagazineTests(ITestOutputHelper output)
                 steam++;
             oldest = Math.Min(oldest, smoke[i].Born);
         }
-        output.WriteLine($"{soot} soot puffs, {steam} steam, the oldest born {100 - oldest:0.0} s ago");
+        output.WriteLine($"{soot} soot puffs, {steam} steam, the oldest born {41 - oldest:0.0} s ago");
         double since = 40 - MagazineBlast.MainAtS;
         Assert.Equal((int)(since / MagazineLook.FireEveryS) + 1, soot);
-        Assert.Equal(100 - since, oldest, 2);
+        Assert.Equal(41 - since, oldest, 2);
         Assert.True(steam > 0, "the boilers' steam");
         // given once: the next frame adds only what's newly due
         book.Update(Blasts((1000, 1)), 41_016, 1, 0.016, ClassOf);
-        book.SpawnSmoke(smoke, 100.016);
+        book.SpawnSmoke(smoke, 41.016);
         Assert.Equal(soot + steam, smoke.Count);
+    }
+
+    /// <summary>The after-smoke is the same at any time compression (the user, 2026-12-25), but comes only once the drawn event,
+    /// slower at speed, has come to its fireball.</summary>
+    [Fact]
+    public void The_after_smoke_follows_the_world_at_any_speed()
+    {
+        static double[] Born(double speed, out double firstAt)
+        {
+            var (book, smoke) = (new MagazineBook(), new Fleetwright.Map.Flashes.SmokeBook());
+            firstAt = double.NaN;
+            for (double s = 1; s < 60; s += 0.016 * speed)
+            {
+                book.Update(Blasts((1000, 1)), (long)Math.Round(s * 1000), speed, 0.016, ClassOf);
+                book.SpawnSmoke(smoke, s);
+                if (double.IsNaN(firstAt) && smoke.Count > 0)
+                    firstAt = book.Clock - book[0].T0;
+            }
+            return [.. Enumerable.Range(0, smoke.Count).Select(i => smoke[i].Born).Where(b => b < 55).Order()];
+        }
+        var (slow, fast) = (Born(1, out double at1), Born(60, out double at60));
+        output.WriteLine($"{slow.Length} puffs; the first {at1:F2} s into the drawn event at 1x, {at60:F2} s at 60x");
+        Assert.True(slow.Length > 10);
+        Assert.Equal(slow.Length, fast.Length);
+        Assert.All(slow.Zip(fast), p => Assert.Equal(p.First, p.Second, 6));
+        Assert.InRange(at1, MagazineBlast.MainAtS, MagazineBlast.MainAtS + 0.05);
+        Assert.InRange(at60, MagazineBlast.MainAtS, MagazineBlast.MainAtS + 0.5);
     }
 
     static BlastsView Blasts(params (long Ms, int Ship)[] oldestFirst)

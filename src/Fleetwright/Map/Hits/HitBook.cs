@@ -30,8 +30,8 @@ public sealed class HitBook
         public BurstKind Burst;
         public ShellKind Kind;
         public HitShows Shows;
-        /// <summary>The hit on the effects' clock and the sea's, s.</summary>
-        public double T0, SeaT0;
+        /// <summary>The hit on the effects' clock, s.</summary>
+        public double T0;
         /// <summary>Its smoke handed to the smoke's book, and what flew off it to the splashes' (I2).</summary>
         public bool Smoked, Handed;
         /// <summary>When nothing held its gas in any longer, s after the hit on the effects' clock (NaN: not yet seen): her gas run
@@ -53,7 +53,6 @@ public sealed class HitBook
     public HitBook(int capacity = 1024) => ring = new Entry[capacity];
 
     public double Clock { get; private set; }
-    public double SeaClock { get; private set; }
     public int Count => count;
 
     /// <summary>The kept entries, oldest first.</summary>
@@ -62,14 +61,13 @@ public sealed class HitBook
 
     public void Clear() => (head, count, lastMs, atLast) = (0, 0, long.MinValue, 0);
 
-    /// <summary>A frame: the clocks advanced by <paramref name="dtS"/> real seconds at the clock's
+    /// <summary>A frame: the clock advanced by <paramref name="dtS"/> real seconds at the clock's
     /// <paramref name="speed"/> (0 paused), the snapshot's new hits taken (newest first in it), the spent let go.</summary>
     public void Update(HitsView v, long drawMs, double speed, double dtS, Func<int, ShipClass?> classOf)
     {
-        double rate = Effects.Rate(speed), seaRate = Effects.SeaRate(speed);
+        double rate = Effects.Rate(speed);
         Clock += dtS * rate;
-        SeaClock += dtS * seaRate;
-        double ratio = speed > 0 ? rate / speed : 1, seaRatio = speed > 0 ? seaRate / speed : 1;
+        double ratio = speed > 0 ? rate / speed : 1;
 
         // the oldest first, skipping what was taken (a moment's hits all come in the same step)
         int skipAt = atLast;
@@ -102,7 +100,7 @@ public sealed class HitBook
                 BurstS = v.BurstS[i], ExitMs = v.ExitMs[i], CalibreMm = v.CalibreMm[i], FillerKg = v.FillerKg[i], FillerRe = v.FillerRe[i],
                 VentM2 = v.VentM2[i], Pieces = v.Pieces[i], Outcome = v.Outcome[i], Burst = v.Burst[i], Kind = v.Kind[i], Shows = v.Shows[i],
                 Seed = (Hash((uint)ms ^ Hash((uint)i * 977u + (uint)v.Ship[i])) & 0xffff) / 65536f,
-                T0 = Clock - ageS * ratio, SeaT0 = SeaClock - ageS * seaRatio, SpentT = double.NaN,
+                T0 = Clock - ageS * ratio, SpentT = double.NaN,
             };
             head = (head + 1) % ring.Length;
             count = Math.Min(count + 1, ring.Length);

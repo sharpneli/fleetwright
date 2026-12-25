@@ -17,13 +17,13 @@ public class SmokeLayersTests
     {
         var l = new SmokeLayers();
         double t = 1000, dt = speed / 60, life = Math.Max(SmokeLayers.LifeS, SmokeLayers.LeastSeenS * speed);
-        l.Update(t, t, speed);
+        l.Update(t, speed);
         int began = 0;
         for (int i = 0; i < 60 * 120; i++)
         {
             var was = Enumerable.Range(0, SmokeLayers.Count).Select(k => (Began: l.WorldBegan(k), Share: l.Share(k))).ToArray();
             t += dt;
-            l.Update(t, t, speed);
+            l.Update(t, speed);
             // as strong, and changing as fast, at any time: nothing beats
             Assert.Equal(1, was.Sum(w => w.Share * w.Share), 9);
             double change = Math.Sqrt(was.Select((w, k) => Math.Pow(l.Share(k) - w.Share, 2)).Sum());
@@ -46,11 +46,11 @@ public class SmokeLayersTests
     public void AStepBackDoesNotBeginThemAgain()
     {
         var l = new SmokeLayers();
-        l.Update(1000, 1000, 60);
+        l.Update(1000, 60);
         for (int i = 1; i <= 100; i++)
-            l.Update(1000 + i, 1000 + i, 60);
+            l.Update(1000 + i, 60);
         var (shares, began) = (l.Shares, l.WorldBegan(1));
-        l.Update(1090, 1100, 1);
+        l.Update(1090, 1);
         Assert.Equal(shares, l.Shares);
         Assert.Equal(began, l.WorldBegan(1));
     }
@@ -65,11 +65,11 @@ public class SmokeLayersTests
         book.Add(new SmokeBook.Puff
         {
             Born = 100, Origin = at, Bore = bore, Jet0 = 3, Jet = 40, JetS = 5, Z0 = 10, JetZ = 12, Anchor = 10, Lambda = 20, Rise = 60, RiseS = 30,
-            Ap = 1e5f, FogS = 1, Tint = Vector3.One, World = true,
+            Ap = 1e5f, FogS = 1, Tint = Vector3.One,
         });
-        book.Update(shots, 0, 104, 270, 8);
+        book.Update(shots, 104, 270, 8);
         book.State(0, out var c0, out double z0, out double s0, out _, out double age0);
-        book.Update(shots, 0, 120, 270, 8);
+        book.Update(shots, 120, 270, 8);
         book.State(0, out var c1, out double z1, out double s1, out _, out double age1);
         book.Since(0, 16, out double along, out double risen, out double grown);
         var wind = Earth.Forward(at, book.WindToDeg) * (book.WindMs * (age1 - age0));
