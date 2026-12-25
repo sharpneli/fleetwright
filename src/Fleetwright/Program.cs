@@ -714,7 +714,7 @@ public static unsafe class Program
             engine.Scene = scenes = new SceneSwitcher(launchFirst ? -1 : view switch { "designer" => 1, "hitbox" => 2, "ship" => 3, "profile" => 4, _ => 0 }, engine.Stop, launch,
                 ("World", () => new Map.MapScene((SDL.SDL_GPUDevice*)device, world, mapCamera, shipArt, session, selectShip)
                 {
-                    KeepCameraOnce = mapGiven && scenarioArg != null, SelectOnce = scenarioArg != null ? selectShip : -1, HitBench = hitBench, Follow = follow,
+                    KeepCameraOnce = mapGiven && (scenarioArg ?? replayArg) != null, SelectOnce = (scenarioArg ?? replayArg) != null ? selectShip : -1, HitBench = hitBench, Follow = follow,
                     DevOpen = devPanel, BriefOnce = briefing, OpenMenu = () => scenes!.ShowMenu(), OpenDesigner = () => scenes!.ShowDesigner(),
                     OpenLaunch = () =>
                     {

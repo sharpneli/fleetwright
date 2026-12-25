@@ -627,6 +627,15 @@ Seen in the AI's baseline after the detail passes (2026-10-20, docs/battle/comma
 
 ## The app
 
+- [ ] **A ship's sprite with its after half missing for a whole view** (the user's picture, Jutland 16:21:34 on 2026-12-24, build
+  4a4e3381: Birkenhead's hull colour ends straight across at x -17 m; her shadows, turrets and scorches are drawn, and the sim has
+  her whole). Not the damage or the zoom: the same replay jumped to that second, or watched live from 15:46 at 4K and at 1080p,
+  draws her whole. Likely, not proved: SDL's Vulkan backend (ours is ea7a2da, 2026-10-01) moves live buffers and textures to
+  compact its memory on any thread's submit, which can race the bakers' and the uploads' command buffers. A stress run (12 threads
+  baking on one device) got one ship wrong in every layer in about 21,500 bakes; no upload read back wrong in about 13,300. SDL
+  fixed races there after our build: a9469ec0 (2026-11-20), 6a6c69d7 (2026-12-09), 2b31ddc7 (2026-12-18). To do: a newer
+  ppy.SDL3-CS (2026.1217.0 is dated after the first two), then the stress run again.
+
 - [ ] Dev ships placed with `-ships=...@lat,lon` didn't show in `-screenshot` captures at `-speed=1` or `2` (frames 120-900),
   at any zoom, while the same command at `-speed=10` showed them from frame ~130 (2026-10-15, torpedoes R4). Not chased:
   whether they hadn't spawned yet (their classes compiling) or were drawn nowhere is unknown. To hunt: the same run
