@@ -36,6 +36,9 @@ public sealed class WakeTrail
     public double SternX, Beam = 10, Wash = 1;
     public bool Known;
 
+    /// <summary>Which stretch of the foam's pattern is hers, 0-63.</summary>
+    public int Seed;
+
     /// <summary>The i-th point, oldest first.</summary>
     public ref readonly TrailPoint this[int i] => ref points[(head - Count + i + points.Length) % points.Length];
 

@@ -1,28 +1,28 @@
 #version 450
-// The foam lanes (docs/visuals/wakes.md K4): the lane's foam taken across it as a Gaussian, then broken up by a
-// threshold over noise fixed to the water (the lane's own metres: along the trail, across it). Written in alpha (the most
-// of the lanes crossing; aerated water and surface foam in one number, at the end), nothing in rgb: the wake target's
-// slopes are the stamps'.
-// The noise, four octaves:
-//  - streaks: cells 20 m along and a share of the lane's width across, so as the water's lane spreads with age its
-//    foam spreads with it;
-//  - patches, 4 m;
-//  - bubbles, 1.25 m and 0.5 m, square in metres: the speckle (the user, 2026-10-15: it looked low-pass filtered;
-//    then too dense, so the bubbles' share is less than the streaks' and patches').
-// Each octave fades to its mean as its cells near a pixel, so nothing shimmers zoomed out; the threshold is sharp, its
-// softness the noise's own change across the pixel (antialiased, not blurred). Young water churns (the user: it looked
-// painted on): the finer octaves slide through time slices on the sea's clock, the finest fastest, the churn fading
-// over the first half-minute.
+#extension GL_GOOGLE_include_directive : require
+// The foam lanes (docs/visuals/wakes.md K4, W1): the churned water a ship leaves, taken across the lane as a Gaussian and
+// broken into foam. Written in alpha (the most of the lanes crossing; aerated water and surface foam in one number, at the
+// end), nothing in rgb: the wake target's slopes are the stamps'.
+//  - It's stirred: eddies of the lane's own width and smaller turn the water over as it ages, slower and slower. Where each
+//    bit of it was when the ship went by is worked out back along them (closed form, by the water's age alone: nothing kept,
+//    nothing that begins again, the same at any clock speed), and its foam read there: so the lane's edges fold and
+//    scallop, and its foam is wound and drawn out to threads.
+//  - The foam is a net: bright ridges round holes, three sizes. In fresh water the holes are pricks in a white churn; they
+//    open as the foam thins, till the threads between are left, and those part.
+// Each size fades to its mean as its cells near a pixel, so nothing shimmers zoomed out; the threshold is sharp, its
+// softness the net's own change across the pixel (antialiased, not blurred).
 // A torpedo's bubble track (docs/visuals/torpedoes.md R2) takes its own branch: the exhaust's bubbles surfacing as a pale
 // film of aerated water, patchy along the track, with a sparse fine speckle where they burst (churning while young), not
 // the ships' churned white; and, by the slick knob, less of the small waves' slope variance under it (the bubbles'
 // outflow smoothing the surface), in the wake target's variance channel.
+#include "Include/flow.glsl"
+
 layout(location = 0) in float fragIntensity;
 layout(location = 1) in vec2 fragLane;
 layout(location = 2) in float fragWidth;
 layout(location = 3) in float fragAge;
 layout(location = 4) flat in float fragClock;
-layout(location = 5) flat in vec2 fragKind;
+layout(location = 5) flat in vec2 fragKind;   // x: 1 a torpedo's track, else minus the lane's width at the stern, m; y: the slick
 
 layout(location = 0) out vec4 outWake;
 
@@ -87,6 +87,38 @@ vec4 bubbleTrack()
     return vec4(0.0, 0.0, -fragKind.y * film, mix(0.4 * film, 0.82, speck));
 }
 
+// how far the water's own eddies have turned by an age, s: they die down as they go
+float churnClock(float age)
+{
+    return 5.0 * log(1.0 + age / 5.0);
+}
+
+// where the water at q, m along and across the lane, was when it was left there, age s ago, in a lane w m wide: back
+// through eddies of about its width, then smaller ones, two short steps each. An eddy's own turning dies as the time
+// since (a wake's turbulence): log of the age, the small ones sooner spent. Its curl stirs and piles nothing up
+vec2 stirredFrom(vec2 q, float w, float w0, float age, float mpp)
+{
+    // wider in some stretches, narrower in others
+    float size = log2(max(w, 2.0)) + 0.6 + 0.9 * flowNoise(vec2(q.x / (16.0 * w0 + 30.0), 7.0), 0.0).x, top = floor(size + 1.0), turned = log(1.0 + age / 4.0);
+    for (int i = 0; i < 4; i++)
+    {
+        float oct = top - float(i), off = oct - size + 0.6;
+        float cell = exp2(oct), far = exp(-0.7 * off * off) * smoothstep(1.0, 3.0, cell / mpp);
+        far *= smoothstep(1.6, 0.8, off) * smoothstep(-2.4, -1.5, off);   // none where a size comes in or drops out (seams)
+        if (far < 0.02)
+            continue;
+        float cs = cos(1.7 * oct), sn = sin(1.7 * oct);
+        mat2 r = mat2(cs, sn, -sn, cs);
+        float reach = 0.5 * far * cell * 0.04 * min(turned, 2.4 - 0.8 * off);
+        for (int k = 0; k < 2; k++)
+        {
+            vec2 slope = flowNoise(r * q / cell + 31.7 * oct, 0.04 * turned).yz * r;
+            q += reach * vec2(slope.y, -slope.x);
+        }
+    }
+    return q;
+}
+
 void main()
 {
     if (fragKind.x > 0.5)
@@ -94,48 +126,48 @@ void main()
         outWake = bubbleTrack();
         return;
     }
-    float d = fragLane.y / max(fragWidth, 1e-3);
-    float density = clamp(fragIntensity * exp(-d * d), 0.0, 1.5);
+    float w = max(fragWidth, 1.0), age = max(fragAge, 0.0);
+    // the lane in metres, along wrapped so the floats stay small
+    vec2 q = vec2(mod(fragLane.x, 81920.0), fragLane.y);
+    float mpp = max(length(fwidth(q)), 1e-3) * 0.7;   // metres a pixel (before anything that may return: derivatives need the whole quad)
+    // what's fixed to the water is sized by the lane at the stern, w0, never by its width now: that grows, and the pattern,
+    // kilometres from where its measure starts, would slide along
+    float w0 = max(-fragKind.x, 1.0);
+    vec2 q0 = stirredFrom(q, w, w0, age, mpp);
 
-    // the lane in metres, along wrapped so the floats stay small (a multiple of every cell, and of the hash's period)
-    float s = mod(fragLane.x, 81920.0), y = fragLane.y;
-    float mpp = max(fwidth(s), fwidth(y));   // metres a pixel
-    float young = exp(-fragAge / 30.0);
+    // how much foam: across the lane where the water came from, a little more left at its edges as it ages (the middle
+    // clears first), and faded out inside the ribbon's own edge
+    float d = q0.y / w, aged = 1.0 - exp(-age / 60.0);
+    float across = exp(-d * d) * (1.0 + 0.7 * aged * d * d) * (1.0 - smoothstep(1.9, 2.4, abs(fragLane.y) / w));
+    float density = clamp(fragIntensity * across, 0.0, 1.5);
 
-    // each octave's weight, its contrast faded out as its cells near a pixel
-    vec4 cell = vec4(20.0, 4.0, 1.25, 0.5), full = vec4(0.30, 0.30, 0.22, 0.12);
-    vec4 amp = full * (1.0 - smoothstep(vec4(0.3), vec4(0.8), mpp / cell));
-    amp.x = full.x * (1.0 - smoothstep(0.3, 0.8, max(mpp / 20.0, fwidth(d * 1.6))));
-    float fine = 0.5;   // the finest octave seen, for the white's own texture
-    // what the faded octaves took away: a pixel then holds many specks, so its edge is that much softer (coverage, not
-    // a solid lane: the speckle seen from further off)
-    float lost = dot(full - amp, vec4(0.29));
-    float n = 0.5 * (1.0 - (amp.x + amp.y + amp.z + amp.w));
-    float streak = valueNoise(vec2(s / cell.x, d * 1.6));
-    n += amp.x * streak;
-    if (amp.y > 0.0)
-        n += amp.y * octave(vec2(s, y) / cell.y, 0.4, young, 1.0);
-    if (amp.z > 0.0)
-        n += amp.z * octave(vec2(s, y) / cell.z, 1.0, young, 2.0);
-    if (amp.w > 0.0)
-    {
-        fine = octave(vec2(s, y) / cell.w, 2.0, young, 3.0);
-        n += amp.w * fine;
-        fine = mix(0.5, fine, amp.w / full.w);
-    }
-    n = clamp((n - 0.5) * 1.6 + 0.5, 0.0, 1.0);   // summed octaves crowd their mean: spread them again
+    // the net, on the water as it was; drawn out along the lane (the wash streams aft). The small cells go only part of the way
+    // back: bubbles join up again as they're drawn apart, or all of it would be combed out to hairs
+    vec2 along = vec2(0.6, 1.0), p1 = mix(q, q0, 0.7) * along, p2 = mix(q, q0, 0.45) * along, p3 = mix(q, q0, 0.3) * along;
+    vec3 cell = vec3(0.5 * w0 + 2.0, 2.4, 0.9), full = vec3(0.45, 0.33, 0.22);
+    // what a pixel covers of each: more where the stirring has drawn it thin, so threads finer than a pixel go too
+    vec3 foot = 0.7 * vec3(length(fwidth(p1)), length(fwidth(p2)), length(fwidth(p3)));
+    vec3 amp = full * (1.0 - smoothstep(vec3(0.10), vec3(0.36), foot / cell));
+    float n1 = amp.x > 0.0 ? abs(flowNoise(p1 / cell.x, 0.02 * churnClock(age)).x) : 0.35;
+    float n2 = amp.y > 0.0 ? abs(flowNoise(p2 / cell.y + 17.0, 0.06 * churnClock(age)).x) : 0.35;
+    float n3 = amp.z > 0.0 ? abs(flowNoise(p3 / cell.z + 41.0, 0.12 * churnClock(age)).x) : 0.35;
+    // 1 on the ridges, 0 in the middle of the holes, about 0.5 on the whole
+    float net = clamp(0.5 + 1.8 * (amp.x * (0.35 - n1) + amp.y * (0.35 - n2) + amp.z * (0.35 - n3)), 0.0, 1.0);
+    float lost = dot(full - amp, vec3(0.32));
 
-    // the threshold: foam where the noise clears 1 - 0.85·density (even the densest water keeps its gaps); its edge as
-    // soft as the noise changes over the pixel, or as the specks too small to see spread it. The white itself is
-    // textured by the finest octave (thinner and thicker foam), not a flat fill.
-    // The youngest water, just behind the transom, clears it more easily down the middle, so it's solid white there for
-    // a few seconds and breaks up from its edges (crisp: a translucent core read as a grey haze between the specks).
-    float core = exp(-fragAge / 6.0) * exp(-2.0 * d * d);
-    float t = 1.0 - 0.85 * density - 0.9 * core * density, soft = max(max(fwidth(n), 0.03), 1.6 * lost);
-    float broken = smoothstep(t - soft, t + soft, n) * clamp(1.6 * density, 0.0, 1.0) * (0.85 + 0.3 * (fine - 0.5));
-    // Two layers in the one channel (the user, 2026-10-15: solid white read as snow, not churning water): the aerated
-    // water under the lane, broad and soft, its strength streaked, in 0-0.4; the surface foam's speckle over it in the
-    // rest. seaShade lightens the water by the first and lays translucent white by the second.
-    float aerated = clamp(density, 0.0, 1.0) * (0.75 + 0.5 * (mix(0.5, streak, amp.x / full.x) - 0.5));
-    outWake = vec4(0.0, 0.0, 0.0, 0.4 * aerated + 0.6 * broken);
+    // clumps: some stretches foamier, some thin
+    float clump = 1.0 + 0.5 * (0.3 + 0.7 * aged) * flowNoise(q0 / vec2(6.0 * w0 + 12.0, 2.0 * w0 + 4.0) + 71.0, 0.0).x;
+    float foamy = density * clump, fresh = exp(-age / 14.0);
+    float heap = fresh > 0.02 ? flowNoise(q0 / vec2(2.2 * w0, 0.8 * w0) + 113.0, 0.05 * churnClock(age)).x : 0.0;   // the screws' boils: heaps of white, darker water welling between
+    float t = 1.0 - 0.95 * clamp(foamy, 0.0, 1.0) - 0.35 * fresh * density * (1.0 + 1.6 * heap), soft = max(max(fwidth(net), 0.03), 1.3 * lost);
+    float cover = smoothstep(t - soft, t + soft, net);
+    // thickest on the ridges and in the churn; round them a film, thin enough to see the water through
+    float thick = mix(0.55 + 0.45 * clamp((net - t) / 0.5, 0.0, 1.0), 0.82 + 0.5 * (amp.y * (0.35 - n2) + 2.0 * amp.z * (0.35 - n3)), fresh), film = 0.3 * smoothstep(t - 0.45, t, net);
+    float white = max(cover * thick, film) * clamp(2.2 * foamy, 0.0, 1.0);
+
+    // two layers in the one channel (the user, 2026-10-15: solid white read as snow, not churning water): the aerated
+    // water under the lane, soft, cloudy with the big eddies, in 0-0.4; the surface foam over it in the rest. seaShade lightens the
+    // water by the first and lays translucent white by the second
+    float aerated = clamp(density, 0.0, 1.0) * (0.85 + 0.6 * amp.x / full.x * (0.35 - n1)) * mix(1.0, clump, 0.5);
+    outWake = vec4(0.0, 0.0, 0.0, 0.4 * clamp(aerated, 0.0, 1.0) + 0.6 * white);
 }

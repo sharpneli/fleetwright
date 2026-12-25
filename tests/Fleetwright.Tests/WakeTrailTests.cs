@@ -71,6 +71,33 @@ public class WakeTrailTests
         Assert.InRange(most, 0.7, 1.3);   // white near the ship (1.0 at its peak)
     }
 
+    /// <summary>The foam's pattern stays on its water: the size it's drawn by (the lane's at the stern) and the place it's read
+    /// from don't change as the lane widens and the ship goes on; another ship has her own.</summary>
+    [Fact]
+    public void TheFoamsPatternStaysOnItsWater()
+    {
+        var view = new MapView(MapCamera.At(56.5, 4.01, 1), 1920, 1080);
+        (float Size, float Place) At(int seconds, int seed)
+        {
+            var (t, p, f) = Steam(10, 0, seconds);
+            t.Seed = seed;
+            var foam = new FoamTrails();
+            foam.Add(view, t, t.Head(p, f, 10, seconds * 1000L), seconds * 1000L, 1);
+            var size = foam.Vertices[0].Kind;
+            float place = float.NaN;
+            foreach (var v in foam.Vertices)
+            {
+                Assert.Equal(size, v.Kind);   // the same all along her lane
+                if (float.IsNaN(place) || Math.Abs(v.Lane.X - seed * 1117 - 200) < Math.Abs(place - seed * 1117 - 200))
+                    place = v.Lane.X;   // the point laid 200 m from the trail's start
+            }
+            Assert.True(size < 0);
+            return (size, place);
+        }
+        Assert.Equal(At(60, 3), At(300, 3));
+        Assert.NotEqual(At(60, 3).Place, At(60, 4).Place);
+    }
+
     [Fact]
     public void TheFoamByTheShipHoldsWhenAPointIsLaidAtTheStern()
     {

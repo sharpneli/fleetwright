@@ -6,7 +6,7 @@ layout(location = 1) in float inIntensity;
 layout(location = 2) in vec2 inLane;
 layout(location = 3) in float inWidth;
 layout(location = 4) in float inAge;
-layout(location = 5) in float inKind;   // 0 a ship's foam lane, 1 a torpedo's bubble track (docs/visuals/torpedoes.md R2)
+layout(location = 5) in float inKind;   // a ship's foam lane: minus its width at the stern, m; 1 a torpedo's bubble track (docs/visuals/torpedoes.md R2)
 
 layout(set = 1, binding = 0) uniform View
 {

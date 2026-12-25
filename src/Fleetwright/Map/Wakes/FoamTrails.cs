@@ -6,7 +6,7 @@ namespace Fleetwright.Map.Wakes;
 
 /// <summary>A corner of the foam lane's ribbon (wakeribbon.vert): metres from the eye; the lane's foam there (before
 /// the Gaussian across it); the distance along the trail and the offset across it, m; the lane's width, m; its kind
-/// (0 a ship's foam lane, 1 a torpedo's bubble track: docs/visuals/torpedoes.md R2).</summary>
+/// (a ship's foam lane: minus its width at the stern, m, which sizes what's fixed to the water; 1 a torpedo's bubble track: docs/visuals/torpedoes.md R2).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct FoamVertex
 {
@@ -35,8 +35,9 @@ public sealed class FoamTrails
     public const double WhiteS = 180, SlickShare = 0.12, SlickS = WakeTrail.KeepMs / 1000.0;
     const double K = 0.06, W0Share = 0.2, Peak = 1.0, StartBeams = 8;
 
-    /// <summary>The lane's half-width drawn, in lane widths (the Gaussian is nothing past it).</summary>
-    const double Reach = 2;
+    /// <summary>The lane's half-width drawn, in lane widths (the Gaussian, its edges folded by the eddies, is nothing past
+    /// it).</summary>
+    const double Reach = 2.5;
 
     /// <summary>Points closer than this many pixels to the last one kept are skipped.</summary>
     const double MinPx = 3;
@@ -103,7 +104,7 @@ public sealed class FoamTrails
             side[j] = tl > 1e-9 ? Vec3d.Cross(up, t * (1 / tl)) : Vec3d.Zero;
         }
 
-        double first = trail[0].S;
+        double first = trail[0].S, at = trail.Seed * 1117.0;   // each ship's foam its own: a line's lanes side by side were twins
         for (int j = 0; j + 1 < n; j++)
         {
             double i0 = Foam(kept[j], head, nowMs, B, wash, w0, first, out double wa) * gain;
@@ -112,10 +113,10 @@ public sealed class FoamTrails
                 continue;
             if (count + 6 > verts.Length)
                 Array.Resize(ref verts, verts.Length * 2);
-            var a0 = Corner(view, kept[j], side[j], -Reach * wa, i0, wa, nowMs);
-            var a1 = Corner(view, kept[j], side[j], Reach * wa, i0, wa, nowMs);
-            var b0 = Corner(view, kept[j + 1], side[j + 1], -Reach * wb, i1, wb, nowMs);
-            var b1 = Corner(view, kept[j + 1], side[j + 1], Reach * wb, i1, wb, nowMs);
+            var a0 = Corner(view, kept[j], side[j], -Reach * wa, i0, wa, nowMs, w0, at);
+            var a1 = Corner(view, kept[j], side[j], Reach * wa, i0, wa, nowMs, w0, at);
+            var b0 = Corner(view, kept[j + 1], side[j + 1], -Reach * wb, i1, wb, nowMs, w0, at);
+            var b1 = Corner(view, kept[j + 1], side[j + 1], Reach * wb, i1, wb, nowMs, w0, at);
             verts[count++] = a0;
             verts[count++] = a1;
             verts[count++] = b1;
@@ -161,13 +162,13 @@ public sealed class FoamTrails
         return under * (white + slick) * ramp * ramp * (3 - 2 * ramp) * start * start * (3 - 2 * start);
     }
 
-    static FoamVertex Corner(in MapView view, in TrailPoint p, Vec3d side, double across, double intensity, double width, long nowMs)
+    static FoamVertex Corner(in MapView view, in TrailPoint p, Vec3d side, double across, double intensity, double width, long nowMs, double w0, double from)
     {
         var r = p.P + side * across - view.Eye;
         return new FoamVertex
         {
             Rel = new Vector3((float)r.X, (float)r.Y, (float)r.Z), Intensity = (float)intensity,
-            Lane = new Vector2((float)p.S, (float)across), Width = (float)width, Age = Math.Max(nowMs - p.Ms, 0) / 1000f,
+            Lane = new Vector2((float)(from + p.S), (float)across), Width = (float)width, Age = Math.Max(nowMs - p.Ms, 0) / 1000f, Kind = -(float)w0,
         };
     }
 }

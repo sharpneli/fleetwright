@@ -96,7 +96,7 @@ public sealed unsafe partial class MapScene
 
             // the trail: sampled here, drawn last (TrackLines); at the stern, so the foam lane starts at the transom
             if (!tracks.TryGetValue(e, out var tr))
-                tracks[e] = tr = new WakeTrail();
+                tracks[e] = tr = new WakeTrail { Seed = e & 63 };
             tr.Seen = frame;
             if (!tr.Known && classOf(v.Class[k]) is { } tc && shipRenderer.Wakes.HullOf(v.Class[k], tc) is { } hull)
                 (tr.SternX, tr.Beam, tr.Wash, tr.Known) = (hull.X0, hull.BeamM, FoamTrails.WashOf(tc.Motion.Shafts), true);

@@ -315,13 +315,25 @@ under the surface scatter light back up, in the water's own colour). By the seco
 opaque (`FoamCover` 0.75, `FoamAlbedo` 0.65, was a full cover at 0.7). The lane now reads as a translucent film with a
 pale halo, not a white patch.
 
+**The fifth round, the foam stirred (2026-12-25; `wakes/img/foam-stirred.jpg`).** After the smoke's curl the user had "high hopes" for the
+foam too. It was still blocky value noise laid on the lane, flickering in place. `wakeribbon.frag` anew:
+- **It moves with its water** (`stirredFrom`): eddies about the lane's width and smaller turn the water over, dying down as a wake's turbulence
+  does (as the log of its age). Where each bit of it was when the ship went by is worked out back along their curl, and the foam read there. By the
+  water's age alone: nothing kept or begun again, so nothing pulses, and the same picture at any clock speed (the churn no longer runs on the sea's clock).
+- **Its edges fold and scallop**, the Gaussian across the lane taken where the water came from.
+- **The foam is a net** of ridges round holes, three sizes: pricks in the churn at the stern, opening as it thins until threads are left, those
+  parting last; a thin film round them, heaps where the screws' water boils up. The small cells go only part of the way back, or it was all combed out to hairs.
+- **What's fixed to the water is sized by the lane at the stern** (`FoamVertex.Kind`, minus it, for a ship's lane), never by its width now: that grows, and the pattern would slide.
+- Each ship has her own stretch of the pattern (`WakeTrail.Seed`).
+Filmed at 1x over 15 s, the change a frame is even (the most 1.17 times the median). Cost at 0.1 m/px, 1440p: 1.62 ms against 1.54, within the runs' spread.
+
 - The knobs (`-sea=wake:1,foam:1`) set by eye against the research's photos, at Fr_L 0.25, 0.35 and 0.55.
 - A debug view of the wake target: `-sea=debug:3` shows the slopes, `debug:4` the foam.
 - `sea.md`'s "Later", CLAUDE.md's run lines, and this file, with what was done and measured.
 
 ## Later (not this version)
 
-- **The foam at the hull**: the bow sheet, the crests' breaking and the stern's whitewater, from the same bake
+- **The foam at the hull** (next, the user, 2026-12-25): the bow sheet, the crests' breaking and the stern's whitewater, from the same bake
   (research §6's three tiers), written into the wake target's foam.
 - **Wakes that turn properly**: the ship-following spectral sim (research §7.2, §7.6), for the selected or nearest
   ships, with the rigid stamp further out.
