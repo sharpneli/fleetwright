@@ -9,6 +9,7 @@
 //  - mode 1, its shadow on the sea and the decks: black at the shadows' opacity times its (smooth) alpha.
 #define LIGHTS_BINDING 0
 #include "Include/shiplight.glsl"
+#define FLOW_TILE 0
 #include "Include/flow.glsl"
 
 struct Puff
@@ -16,14 +17,14 @@ struct Puff
     vec4 centre, shape, light, tint, shadow, stem, air, mat, own;
 };
 
-layout(std430, set = 2, binding = 0) readonly buffer Puffs { Puff puffs[]; };
+layout(std430, set = 2, binding = 1) readonly buffer Puffs { Puff puffs[]; };
 
 layout(set = 3, binding = 1) uniform Params
 {
     vec4 sunL;    // xyz: toward the sun, east, north, up; w: metres per pixel
     vec4 moonL;   // xyz: toward the moon
     vec4 smokeLook;   // x: the opacity cap; y: the youth's time, s; z: the stretch along the bore; w: the young billows
-    vec4 smokeMotion; // x: the churn; y: the warp; z: the eddies' clock, radians; w: the curl's push
+    vec4 smokeMotion; // x: the churn; y: the warp; w: the curl's push
     vec4 shares;      // xyz: the pattern's layers' shares
 };
 
@@ -83,7 +84,7 @@ float tauAt(Puff p, vec2 d)
         Stir st = Stir(vec2(0.0), 0.0, vec2(0.0));
         for (int k = 0; k < 3; k++)
             if (shares[k] > 0.01)
-                flowAdd(st, flowStir(place[k] + d * p.mat[k], s + log2(p.mat[k]), p.mat.w, puffy, sunL.w, smokeMotion.z, 1.6 * smokeMotion.w), shares[k]);
+                flowAdd(st, flowStir(place[k] + d * p.mat[k], s + log2(p.mat[k]), p.mat.w, puffy, sunL.w, 1.6 * smokeMotion.w), shares[k]);
         together = smoothTau(p, d + st.push, 1.0) * max(1.0 + 1.3 * st.value, 0.25);   // read from where the curl brought it
         if (p.own.z >= 1.0)
             return together;

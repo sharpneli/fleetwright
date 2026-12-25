@@ -1,4 +1,5 @@
 #version 450
+#extension GL_EXT_samplerless_texture_functions : require   // SDL binds read-only textures as sampled ones
 // The sea's wave sim, dispatch 1 of 2 (docs/visuals/sea.md W2; the lab's P_SPEC and the first half of its FFT): one
 // workgroup per row of one cascade (z), one thread per column. Each thread evolves its bin of the initial spectrum to
 // the sea's clock, h(k, t) = h0(k) e^(-iωt) + conj(h0(-k)) e^(iωt) (with the e^(+ik·x) inverse transform this
@@ -10,9 +11,9 @@ layout(local_size_x = 128) in;
 const int N = 128;
 const int LogN = 7;
 
-layout(set = 0, binding = 0, rgba32f) uniform readonly image2D H0a;
-layout(set = 0, binding = 1, rgba32f) uniform readonly image2D H0b;
-layout(set = 0, binding = 2, rgba32f) uniform readonly image2D H0c;
+layout(set = 0, binding = 0) uniform texture2D H0a;
+layout(set = 0, binding = 1) uniform texture2D H0b;
+layout(set = 0, binding = 2) uniform texture2D H0c;
 layout(set = 1, binding = 0, rgba32f) uniform writeonly image2D A0;
 layout(set = 1, binding = 1, rgba32f) uniform writeonly image2D B0;
 layout(set = 1, binding = 2, rgba32f) uniform writeonly image2D A1;
@@ -35,7 +36,7 @@ void main()
 {
     int n = int(gl_LocalInvocationID.x), m = int(gl_WorkGroupID.y), c = int(gl_WorkGroupID.z);
     ivec2 ij = ivec2(n, m);
-    vec4 h0 = c == 0 ? imageLoad(H0a, ij) : c == 1 ? imageLoad(H0b, ij) : imageLoad(H0c, ij);
+    vec4 h0 = c == 0 ? texelFetch(H0a, ij, 0) : c == 1 ? texelFetch(H0b, ij, 0) : texelFetch(H0c, ij, 0);
     float L = c == 0 ? tile.x : c == 1 ? tile.y : tile.z;
     float kx = float(n < N / 2 ? n : n - N) * 6.28318530718 / L, ky = float(m < N / 2 ? m : m - N) * 6.28318530718 / L;
     float k = length(vec2(kx, ky));

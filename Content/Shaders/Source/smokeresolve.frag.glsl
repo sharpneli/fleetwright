@@ -12,6 +12,7 @@
 // sea and the decks; and thinned over the ships drawn (a mask: smokeclear.frag). All of it fades out on the table.
 #define LIGHTS_BINDING 0
 #include "Include/shiplight.glsl"
+#define FLOW_TILE 5
 #include "Include/flow.glsl"
 #define FIELD_GONE 8.0   // smokefield.glsl's
 const float DrawnOut = 0.4;   // the pattern's stretch (its gradient's square) it fades over
@@ -29,7 +30,7 @@ layout(set = 3, binding = 1) uniform Params
     vec4 info;    // x: one past the highest level in use; y: an opacity gain; zw: level 0's size, texels
     vec4 pixView; // xy: 2 tan of the half fields over the target's pixels; zw: the tans (a pixel's ray off straight down)
     vec4 pixAt;   // x: the eye's altitude, m; y: the effects camera's screen metres north a metre up; z: the smoke's height, m; w: metres per pixel
-    vec4 air;     // xy: the view's middle on the air's plane, m; z: the eddies' clock, radians; w: the billows' gain (0 none)
+    vec4 air;     // xy: the view's middle on the air's plane, m; w: the billows' gain (0 none)
     vec4 airJ;    // xy: that plane's place a metre east; zw: a metre north
     vec4 shares;  // xyz: the layers' shares
     vec4 flowO;   // xy, zw: the first two layers' own places, m
@@ -85,7 +86,7 @@ Stir stirAt(vec2 px, float tau, out float size)
     {
         float w = shares[k] * exp(-drawn[k] / DrawnOut);
         if (w > 0.01)
-            flowAdd(s, flowStir(q - e * way[k].x - n * way[k].y + place[k], was[k] + 0.7, old, puffy, pixAt.w, air.z, sunL.w), w);
+            flowAdd(s, flowStir(q - e * way[k].x - n * way[k].y + place[k], was[k] + 0.7, old, puffy, pixAt.w, sunL.w), w);
     }
     s.push = vec2(dot(e, s.push), dot(n, s.push));
     s.slope = vec2(dot(e, s.slope), dot(n, s.slope));
@@ -101,10 +102,16 @@ float thick(float tau)
 void main()
 {
     // read from where the eddies' curl brought it, so its edges roll up into wisps and nothing's made or lost
-    float size;
-    Stir st = stirAt(gl_FragCoord.xy, fieldAt(gl_FragCoord.xy).a, size);
-    vec2 px = gl_FragCoord.xy + vec2(st.push.x, -st.push.y) / pixAt.w;
-    vec4 sum = fieldAt(px);
+    float size = 1.0;
+    vec4 sum = fieldAt(gl_FragCoord.xy);
+    Stir st = Stir(vec2(0.0), 0.0, vec2(0.0));
+    vec2 px = gl_FragCoord.xy;
+    if (sum.a >= 1e-3)   // most of the sea has none: only the shadow to look for there
+    {
+        st = stirAt(px, sum.a, size);
+        px += vec2(st.push.x, -st.push.y) / pixAt.w;
+        sum = fieldAt(px);
+    }
     // mottled, the mean kept: as mild where it's thin as where it's thick, never torn to streaks of full smoke and none
     float tau = sum.a * max(1.0 + 1.4 * air.w * st.value, 0.25);
     tau *= 1.0 - world.z * textureLod(clearing, fragUv, 0.0).r;

@@ -731,7 +731,7 @@ accumulation and collapse passes before the main pass and a resolve in it. Logge
 - **The collapse:** top down at half resolution, each level its own texels plus the B-spline bicubic of the collapsed
   level above, in two chains taken in turn (a pass never reads the texture it draws), so the full-resolution resolve
   reads one level, not every one. (Summing every level per pixel cost spikes of 5 ms at ship zoom.)
-- **The resolve,** in the main pass after the magazines' clouds and before the flashes: α = 1 − e^(−τ), the tint the
+- **The resolve,** at half resolution too since 2026-12-25 and laid over by one tap (`docs/visuals/hits-and-fires.md` V11), in the main pass after the magazines' clouds and before the flashes: α = 1 − e^(−τ), the tint the
   depth-weighted mean, lit as the gun smoke is (the sky's and the sea's ambient, the sun and the moon on a dome seen from
   above), premultiplied.
 - **Two looks on one τ:** on the table it lies flat; in the world view each puff is lifted its height up the screen (the

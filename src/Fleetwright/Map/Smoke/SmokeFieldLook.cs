@@ -30,6 +30,9 @@ public static class SmokeFieldLook
     /// <summary>Which passes run: 1 the accumulation, 2 the resolve.</summary>
     public static int Parts = 3;
 
+    /// <summary>Stirred and lit at half resolution and laid over the scene (V11), or at every pixel of it.</summary>
+    public static bool Half = true;
+
     /// <summary>The most levels drawn into (1: every puff into the half-resolution level, at its cost).</summary>
     public static int Levels = 10;
 
@@ -56,10 +59,11 @@ public static class SmokeFieldLook
             case "clearedge": ClearEdgeM = Math.Max(v, 1); break;
             case "parts": Parts = (int)v; break;
             case "levels": Levels = Math.Clamp((int)v, 1, 10); break;
+            case "half": Half = v != 0; break;
             default: return false;
         }
         return true;
     }
 
-    public const string Knobs = "on, gain, lift, edge, grain, billow, curl, turn (the eddies' turning, radians a second), life and seen (the pattern's layers' lives: s of the world's, and at least on the screen), relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels";
+    public const string Knobs = "on, gain, lift, edge, grain, billow, curl, turn (the eddies' turning, radians a second), life and seen (the pattern's layers' lives: s of the world's, and at least on the screen), relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels, half (lit at half resolution)";
 }

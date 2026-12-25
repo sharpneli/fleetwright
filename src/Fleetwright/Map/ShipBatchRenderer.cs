@@ -1012,6 +1012,9 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
     /// the magazines' clouds.</summary>
     public Smoke.SmokeFieldRenderer Field { get; }
 
+    /// <summary>The smoke's noise for the frame, which the field and the puffs are stirred by.</summary>
+    public Smoke.FlowTile Flow { get; }
+
     /// <summary>The sea's clock, s (SeaView.ClockS), set by the scene each frame: the foam churns on it.</summary>
     public double FoamClockS { get; set; }
 
@@ -1050,6 +1053,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
         Beams = new Night.BeamRenderer(device);
         Flares = new Night.FlareRenderer(device);
         Field = new Smoke.SmokeFieldRenderer(device);
+        Flow = new Smoke.FlowTile(device);
     }
 
     /// <summary>The icon: a hull's plan 128 x 32, bow to the right (+x), a fine bow and a rounded stern.</summary>
@@ -1151,19 +1155,24 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
         // Every shadow lies on the sea and the decks, so all go down before anything stands over them; then the
         // columns, and the clouds over them: a splash falling round a ship that blows up hides behind the boom.
         Splashes.DrawShadows(cmd, pass, target, view);
-        Smoke.DrawShadows(cmd, pass, target, view);
+        Smoke.DrawShadows(cmd, pass, target, view, Flow);
         Magazines.DrawShadows(cmd, pass, target, view);
         Splashes.DrawColumns(cmd, pass, target, view);
-        Smoke.Draw(cmd, pass, target, view);
+        Smoke.Draw(cmd, pass, target, view, Flow);
         Magazines.Draw(cmd, pass, target, view);
         Beams.Draw(cmd, pass, target, view);
-        Field.Draw(cmd, pass, target);
+        Field.Draw(cmd, pass, target, Flow);
         Magazines.DrawBurning(cmd, pass, target, view);
         Flashes.Draw(cmd, pass, target, view);
         Flares.Draw(cmd, pass, target, view);
     }
 
-    public void Prepass(SDL_GPUCommandBuffer* cmd, RenderTarget target) => Field.Prepass(cmd, target);
+    public void Prepass(SDL_GPUCommandBuffer* cmd, RenderTarget target)
+    {
+        if (Smoke.Drawing || Field.Drawing)
+            Flow.Bake(cmd, Map.Smoke.FlowTile.Clock(Flashes.Book.SeaClock));
+        Field.Prepass(cmd, target, Flow);
+    }
 
     void DrawShips(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view)
     {
@@ -1301,6 +1310,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
         Blasts.Dispose();
         Smoke.Dispose();
         Field.Dispose();
+        Flow.Dispose();
         Magazines.Dispose();
         Torpedoes.Dispose();
         Beams.Dispose();

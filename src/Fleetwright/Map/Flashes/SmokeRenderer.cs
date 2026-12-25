@@ -73,6 +73,9 @@ public sealed unsafe class SmokeRenderer : IDisposable
 
     public SmokeBook Book { get; } = new();
 
+    /// <summary>Whether any puff is drawn this frame.</summary>
+    public bool Drawing => uploaded > 0;
+
     public ReadOnlySpan<SmokeGpu> Items => items.AsSpan(0, count);
 
     struct ViewParams
@@ -98,7 +101,7 @@ public sealed unsafe class SmokeRenderer : IDisposable
     {
         this.device = device;
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/gunsmoke.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
-        fs = GpuShader.Load(device, "Content/Shaders/Compiled/gunsmoke.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1, 0, 2);
+        fs = GpuShader.Load(device, "Content/Shaders/Compiled/gunsmoke.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1, 0, 2);
         if (vs == null || fs == null)
             throw new InvalidOperationException("gun smoke shaders failed to load");
         buf = new DynamicGpuBuffer(device, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, BufferBytes);
@@ -144,7 +147,6 @@ public sealed unsafe class SmokeRenderer : IDisposable
         var blown = Earth.Forward(middle, Book.WindToDeg) * Book.WindMs;
         airDrift += blown * Math.Clamp(worldS - airS, 0, 3600);
         airS = worldS;
-        prms.Motion.Z = (float)(shots.SeaClock * Map.Smoke.SmokeFieldRenderer.EddyTurn / 4 % (2 * Math.PI));
 
         for (int i = 0; i < Book.Count; i++)
         {
@@ -243,26 +245,28 @@ public sealed unsafe class SmokeRenderer : IDisposable
     }
 
     /// <summary>The shadows on the sea and the decks, after the ships and before any column or cloud stands over them.</summary>
-    public void DrawShadows(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view)
+    public void DrawShadows(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view, Map.Smoke.FlowTile flow)
     {
         if (uploaded > 0 && shadows)
-            Pass(cmd, pass, target, view, 1);
+            Pass(cmd, pass, target, view, flow, 1);
     }
 
     /// <summary>The puffs, after the splash columns: a cloud hides the columns behind it.</summary>
-    public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view)
+    public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view, Map.Smoke.FlowTile flow)
     {
         if (uploaded > 0)
-            Pass(cmd, pass, target, view, 0);
+            Pass(cmd, pass, target, view, flow, 0);
     }
 
-    void Pass(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view, int mode)
+    void Pass(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, in MapView view, Map.Smoke.FlowTile flow, int mode)
     {
         EnsurePipeline(target);
         SDL_BindGPUGraphicsPipeline(pass, pipe);
         var sb = buf.Buffer;
         SDL_BindGPUVertexStorageBuffers(pass, 0, &sb, 1);
         SDL_BindGPUFragmentStorageBuffers(pass, 0, &sb, 1);
+        var tile = flow.Binding;
+        SDL_BindGPUFragmentSamplers(pass, 0, &tile, 1);
         var lu = lights.Uniforms;
         var pr = prms;
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&lu), (uint)sizeof(LightUniforms));

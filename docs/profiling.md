@@ -69,6 +69,22 @@ run's mean speed and each sim probe's cost a call beside its share, comparable w
 
 Measure the Debug build too (`dotnet run` without `-c`): it's what runs day to day, and it's 3-5x slower.
 
+## The GPU
+
+Measure at the size and rate the game is played at (the user: 4K, 120 Hz), and **in watts, not ms alone**. Paced by the display, the GPU
+sinks its clock till the frame just fits, so a view that costs a third can show the same milliseconds: `-gputime` compares only
+between runs at the same clock (`nvidia-smi --query-gpu=power.draw,clocks.gr --format=csv -l 1` beside it). Asking SDL for an unpaced
+present mode changed nothing in a window here. `tools/gpuwatts.sh` samples the board over a steady stretch:
+
+```bash
+tools/gpuwatts.sh smoke 1500 -ships=lion:4:0@56.5,4.0,90,12 -group=1,2,3,4:column:400 -smoke=1 -smoke=2 -smoke=3 -smoke=4 -weather=265,16 -follow=2 -map=56.5,4.0,0.35 -nopause -time=1916-05-31T15:00 -speed=60 -frametimes=@15:04,0.01
+```
+
+Race the world to a moment and all but stop it there (`-frametimes=@HH:MM,0.01`): in a moving battle runs differ by 30 W. **Knock parts out before
+believing a suspect** (`-smokefield=0`, `-flash=parts:7`, `-sea=wake:0,foam:0`, a shader stubbed in a copy of the build), down to the bare sea: the smoke was
+blamed for what the ships' shadows cost. Prove an exact change by stills with `-paused` (equal to the last pixel) or by both versions in one
+shader, painting where they part. A covered window presents nothing: no frame times, and a low wattage that means nothing.
+
 ## Reading the numbers
 
 - dotnet-trace ends every stack in a pseudo-frame: `CPU_TIME` (in managed code) or `UNMANAGED_CODE_TIME` (native
@@ -176,3 +192,4 @@ Speed changes must not change output. Check, all `-c Release`:
 | 2026-12-23 | the row above, acted on (coarse.md "Coarse made coarse") | a commander woken when he's due, the jobs thought over every 5 minutes (60 s) or when the units or their tasks change, the water at longer steps in coarse | the coarse Jutland 82.7 -> 58.0 s, each alone (870x; another battle, bloodier: 50 v 71 lost, so rough); side by side 104 and 72 s. The commanders' probe 24% -> 12%, the allocation 989 -> 371 times (one before the water's last change), the water's steps 767,000 -> 291,000. Fine: 316 and 319 s side by side, no faster, in a bloodier battle (its commanders' probe 20 s -> 6 s, its damage steps 15 -> 24 a game second). **Next in coarse, of 58 s:** the damage 14 s (470,000 steps of ships burning, one a second), the smoke 12 s, gunnery 7 s, the commanders 7 s |
 | 2026-12-23 | coarse: a burning ship's fires every 5 s, not every second (`FireCoarseMs`; coarse.md) | the row above's next; the fire's model already went by its step's length | the coarse Jutland 58.0 -> 50.9 s, each alone (990x; another battle), side by side 69.9 and 62.6 s; damage steps 14.4 -> 6.4 a game second, 26% -> 16% of the run. The smoke is now the most of it, 25% |
 | 2026-12-23 | coarse: the smoke laid in longer pieces, filed every 6 s, merged sooner (coarse.md "The smoke in coarse, cheaper"); copies of the field beside the one played, fed and asked the same | the lines' light as far from the fresh smoke's as fine's is | the smoke system 13.6 -> 4.8 s of a coarse Jutland (27% -> 8%); in the same battle, its questions with it, 16.9 -> 7.3 s. **The whole hardly shows it yet:** four seeds side by side 274 and 268 s, 50.6 and 60.3 s for the first alone, the new battles being bigger fights (more shells, hits and damage steps); one battle's size swings the time more than this. Next in coarse: the damage, the AI and gunnery, by the size of the fight |
+| 2026-12-25 | the GPU at 4K, 120 Hz, in watts, parts knocked out | the hull's shadow marched up to 256 steps a pixel through empty air (238 W for one ship lying still); the smoke's noise worked out ~21 times a pixel for each puff over it | ceilings over the height map (`Mips.Ceilings`, the same picture), the noise baked once a frame (`FlowTile`), the smoke field lit at half resolution: a deck fire close in 271 -> 135 W, the Jutland 212 -> 130, a ship lying still 238 -> 101. Left: the puffs' overdraw at 8 samples; bare sea is ~78 W |

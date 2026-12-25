@@ -23,8 +23,9 @@ namespace Fleetwright.Map.Smoke;
 /// needs sorting (summing τ is Beer-Lambert's).</item>
 /// <item><b>The collapse</b>, at half resolution: each level in use, from the top down, its own texels plus the B-spline
 /// bicubic of the collapsed level above, into two chains taken in turn (a pass never reads the texture it draws).</item>
-/// <item><b>The resolve</b>, in the main pass after the ships and the effects: the lowest collapsed level (B-spline
-/// bicubic), α = 1 − e^(−τ), lit as the gun smoke is.</item>
+/// <item><b>The resolve</b>: the lowest collapsed level (B-spline bicubic), α = 1 − e^(−τ), stirred and lit as the gun smoke
+/// is, at half resolution too (V11: it's the dear part, and soft), then laid over the ships and the effects in the main pass
+/// by one tap (<c>smokelay.frag</c>).</item>
 /// </list>
 /// In the world view a puff's height lifts it up the screen (the effects camera); on the table it lies flat. Nothing
 /// allocates once grown.</summary>
@@ -34,14 +35,15 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     const SDL_GPUTextureFormat FieldFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 
     readonly SDL_GPUDevice* device;
-    readonly SDL_GPUShader* vs, fs, vsBlit, fsResolve, fsCollapse, vsClear, fsClear;
+    readonly SDL_GPUShader* vs, fs, vsBlit, fsResolve, fsCollapse, fsLay, vsClear, fsClear;
     readonly SDL_GPUSampler* sampler;
-    SDL_GPUGraphicsPipeline* accumPipe, collapsePipe, resolvePipe, clearPipe;
+    SDL_GPUGraphicsPipeline* accumPipe, collapsePipe, litPipe, resolvePipe, clearPipe;
     SDL_GPUTextureFormat resolveFormat;
     SDL_GPUSampleCount resolveSamples;
     bool resolveDepth;
     DynamicGpuBuffer? buf, hullBuf;
-    SDL_GPUTexture* clearing;
+    SDL_GPUTexture* clearing, lit;
+    bool litNow, layPipe;   // the field lit this frame at half resolution; the pipeline in the main pass lays it (or resolves there)
     Hull[] hulls = new Hull[64];
     int hullCount;
     // the field's four targets, drawn together: the tinted optical depth; how far the smoke has gone since each of the
@@ -141,11 +143,12 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/smokefield.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
         fs = GpuShader.Load(device, "Content/Shaders/Compiled/smokefield.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0, 0, 1);
         vsBlit = GpuShader.Load(device, "Content/Shaders/Compiled/blit.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 0);
-        fsResolve = GpuShader.Load(device, "Content/Shaders/Compiled/smokeresolve.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1 + Targets, 0, 0, 2);
+        fsResolve = GpuShader.Load(device, "Content/Shaders/Compiled/smokeresolve.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2 + Targets, 0, 0, 2);
         fsCollapse = GpuShader.Load(device, "Content/Shaders/Compiled/smokecollapse.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2 * Targets, 0, 0, 1);
+        fsLay = GpuShader.Load(device, "Content/Shaders/Compiled/smokelay.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 0, 0);
         vsClear = GpuShader.Load(device, "Content/Shaders/Compiled/smokeclear.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
         fsClear = GpuShader.Load(device, "Content/Shaders/Compiled/smokeclear.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0, 0, 0);
-        if (vs == null || fs == null || vsBlit == null || fsResolve == null || fsCollapse == null || vsClear == null || fsClear == null)
+        if (vs == null || fs == null || vsBlit == null || fsResolve == null || fsCollapse == null || fsLay == null || vsClear == null || fsClear == null)
             throw new InvalidOperationException("smoke field shaders failed to load");
         var si = new SDL_GPUSamplerCreateInfo
         {
@@ -164,22 +167,28 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         collapsePipe = new GpuPipelineBuilder().SetColorFormat(FieldFormat).SetColorTargets(Targets).SetMultisampling(SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1)
             .SetCullMode(SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE).DisableBlending().ClearVertexLayout().NoDepthTarget().DisableDepthTest()
             .SetShaders(vsBlit, fsCollapse).Build(device);
+        litPipe = new GpuPipelineBuilder().SetColorFormat(FieldFormat).SetMultisampling(SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1)
+            .SetCullMode(SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE).DisableBlending().ClearVertexLayout().NoDepthTarget().DisableDepthTest()
+            .SetShaders(vsBlit, fsResolve).Build(device);
         clearPipe = new GpuPipelineBuilder().SetColorFormat(SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM)
             .SetMultisampling(SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1).SetCullMode(SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE).EnableBlendingSum()
             .ClearVertexLayout().NoDepthTarget().DisableDepthTest().SetShaders(vsClear, fsClear).Build(device);
-        if (accumPipe == null || collapsePipe == null || clearPipe == null)
+        if (accumPipe == null || collapsePipe == null || litPipe == null || clearPipe == null)
             throw new InvalidOperationException($"smoke field pipeline: {SDL_GetError()}");
     }
 
     /// <summary>The puffs drawn this frame (0 when none).</summary>
     public int Count => drawing ? count : 0;
 
+    /// <summary>Whether there is any to draw this frame, a copy fading out included.</summary>
+    public bool Drawing => drawing;
+
     /// <summary>The frame's view of the field: the newest copy taken, the air's frame carried on to the frame's time
     /// (<paramref name="drawMs"/>, world ms), the camera, the lift by the world view's share
-    /// (<paramref name="world"/>), the light, and the ships it's thinned over; <paramref name="clock"/> the sea's clock,
-    /// s, the billows'; <paramref name="layers"/> their layers.</summary>
+    /// (<paramref name="world"/>), the light, and the ships it's thinned over;
+    /// <paramref name="layers"/> the billows' layers.</summary>
     public void Build(in MapView v, Snapshot s, long drawMs, double world, ShipLights frameLights, Func<int, ShipClass?> classOf,
-        double clock, SmokeLayers layers)
+        SmokeLayers layers)
     {
         drawing = false;
         lights = frameLights;
@@ -232,7 +241,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         var (we, wn) = (frame.ToWorld(ge), frame.ToWorld(gn));
         var mid = v.Forward * v.Altitude - anchor;
         prms.Air = new Vector4((float)Wrap(Vec3d.Dot(copy.Anchor, ge) + Vec3d.Dot(mid, we)), (float)Wrap(Vec3d.Dot(copy.Anchor, gn) + Vec3d.Dot(mid, wn)),
-            (float)(clock * EddyTurn / 4 % (2 * Math.PI)), (float)(SmokeFieldLook.Billow * world));
+            0, (float)(SmokeFieldLook.Billow * world));
         prms.AirJ = new Vector4((float)Vec3d.Dot(east, we), (float)Vec3d.Dot(east, wn), (float)Vec3d.Dot(north, we), (float)Vec3d.Dot(north, wn));
         Hulls(v, s, drawMs, world, classOf);
     }
@@ -345,9 +354,10 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         uploadedVersion = copy.Version;
     }
 
-    /// <summary>The accumulation, level by level, before the main pass.</summary>
-    public void Prepass(SDL_GPUCommandBuffer* cmd, RenderTarget target)
+    /// <summary>The accumulation, level by level, the collapse, and the field lit, before the main pass.</summary>
+    public void Prepass(SDL_GPUCommandBuffer* cmd, RenderTarget target, FlowTile flow)
     {
+        litNow = false;
         if (!drawing || (buf == null && wasBuf == null) || (SmokeFieldLook.Parts & 1) == 0)
             return;
         EnsureField(Math.Max(target.Width / 2, 1), Math.Max(target.Height / 2, 1));
@@ -409,6 +419,17 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
             SDL_EndGPURenderPass(pass);
         }
+        if (!SmokeFieldLook.Half || (SmokeFieldLook.Parts & 2) == 0)
+            return;
+        var lt = new SDL_GPUColorTargetInfo
+        {
+            texture = lit, clear_color = new SDL_FColor(), load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE, cycle = true,
+        };
+        var lp = SDL_BeginGPURenderPass(cmd, &lt, 1, null);
+        SDL_BindGPUGraphicsPipeline(lp, litPipe);
+        Resolve(cmd, lp, flow, (double)target.Width / fieldW, (double)target.Height / fieldH);
+        SDL_EndGPURenderPass(lp);
+        litNow = true;
     }
 
     /// <summary>The ships' clearings into their mask (empty without any), before the main pass.</summary>
@@ -434,22 +455,38 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     }
 
     /// <summary>The field over the scene, in the main pass.</summary>
-    public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target)
+    public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, RenderTarget target, FlowTile flow)
     {
         if (!drawing || field[0] == null || (SmokeFieldLook.Parts & 2) == 0)
             return;
         EnsureResolve(target);
         SDL_BindGPUGraphicsPipeline(pass, resolvePipe);
-        var tb = stackalloc SDL_GPUTextureSamplerBinding[1 + Targets];
+        if (litNow)
+        {
+            var lb = new SDL_GPUTextureSamplerBinding { texture = lit, sampler = sampler };
+            SDL_BindGPUFragmentSamplers(pass, 0, &lb, 1);
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+        }
+        else
+            Resolve(cmd, pass, flow, 1, 1);
+    }
+
+    /// <summary>The field stirred and lit over the whole of a target whose pixels are this many of the main one's across and down.</summary>
+    void Resolve(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, FlowTile flow, double pxX, double pxY)
+    {
+        var tb = stackalloc SDL_GPUTextureSamplerBinding[2 + Targets];
         tb[0] = new SDL_GPUTextureSamplerBinding { texture = collapsed[lowLevel & 1], sampler = sampler };
         tb[1] = new SDL_GPUTextureSamplerBinding { texture = clearing, sampler = sampler };
         for (int k = 1; k < Targets; k++)
             tb[1 + k] = new SDL_GPUTextureSamplerBinding { texture = collapsed[2 * k + (lowLevel & 1)], sampler = sampler };
-        SDL_BindGPUFragmentSamplers(pass, 0, tb, 1 + Targets);
+        tb[1 + Targets] = flow.Binding;
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, 2 + Targets);
         var lu = lights.Uniforms;
         var pr = prms;
         pr.Info = new Vector4(lowLevel + 1, (float)SmokeFieldLook.Gain, fieldW, fieldH);   // the collapsed lowest level alone
         pr.MoonL.W = lowLevel;
+        (pr.PixView.X, pr.PixView.Y) = ((float)(pr.PixView.X * pxX), (float)(pr.PixView.Y * pxY));
+        pr.PixAt.W = (float)(pr.PixAt.W * pxY);
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&lu), (uint)sizeof(LightUniforms));
         SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&pr), (uint)sizeof(Params));
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
@@ -480,7 +517,10 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         var mask = info;
         (mask.format, mask.num_levels) = (SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM, 1);
         clearing = SDL_CreateGPUTexture(device, &mask);
-        if (!made || clearing == null)
+        var one = info;
+        one.num_levels = 1;
+        lit = SDL_CreateGPUTexture(device, &one);
+        if (!made || clearing == null || lit == null)
             throw new InvalidOperationException($"smoke field target: {SDL_GetError()}");
     }
 
@@ -495,18 +535,20 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             }
         if (clearing != null)
             SDL_ReleaseGPUTexture(device, clearing);
-        clearing = null;
+        if (lit != null)
+            SDL_ReleaseGPUTexture(device, lit);
+        clearing = lit = null;
     }
 
     void EnsureResolve(RenderTarget target)
     {
-        if (resolvePipe != null && resolveFormat == target.ColorFormat && resolveSamples == target.SampleCount && resolveDepth == target.HasDepth)
+        if (resolvePipe != null && resolveFormat == target.ColorFormat && resolveSamples == target.SampleCount && resolveDepth == target.HasDepth && layPipe == litNow)
             return;
         if (resolvePipe != null)
             SDL_ReleaseGPUGraphicsPipeline(device, resolvePipe);
-        (resolveFormat, resolveSamples, resolveDepth) = (target.ColorFormat, target.SampleCount, target.HasDepth);
+        (resolveFormat, resolveSamples, resolveDepth, layPipe) = (target.ColorFormat, target.SampleCount, target.HasDepth, litNow);
         var b = new GpuPipelineBuilder().SetColorFormat(target.ColorFormat).SetMultisampling(target.SampleCount)
-            .SetCullMode(SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE).EnableBlendingPremultiplied().ClearVertexLayout().SetShaders(vsBlit, fsResolve);
+            .SetCullMode(SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE).EnableBlendingPremultiplied().ClearVertexLayout().SetShaders(vsBlit, litNow ? fsLay : fsResolve);
         b = target.HasDepth ? b.SetDepthFormat(RenderTarget.DepthFormat).DisableDepthTest() : b.NoDepthTarget().DisableDepthTest();
         resolvePipe = b.Build(device);
         if (resolvePipe == null)
@@ -526,6 +568,8 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             SDL_ReleaseGPUGraphicsPipeline(device, resolvePipe);
         if (collapsePipe != null)
             SDL_ReleaseGPUGraphicsPipeline(device, collapsePipe);
+        if (litPipe != null)
+            SDL_ReleaseGPUGraphicsPipeline(device, litPipe);
         ReleaseField();
         if (clearPipe != null)
             SDL_ReleaseGPUGraphicsPipeline(device, clearPipe);
@@ -540,5 +584,6 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         SDL_ReleaseGPUShader(device, vsBlit);
         SDL_ReleaseGPUShader(device, fsResolve);
         SDL_ReleaseGPUShader(device, fsCollapse);
+        SDL_ReleaseGPUShader(device, fsLay);
     }
 }

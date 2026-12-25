@@ -500,7 +500,28 @@ burning inside her was drawn as one flame at its 1.5 m hatch, though the sim had
 The sim does nothing new. Cost: five ships ablaze at 0.12 m/px, 1440p: 9.1 ms GPU a frame before and after, of which about 4.5 the fires' puffs filling the
 screen (their noise now skipped where nothing shows, which paid for the rest), about 5 with no fires at all. `FireBedTests`.
 
-**Next:** the optimization pass (the user, later): thick smoke close in, and the first seconds' spikes.
+**V11, light on the GPU (2026-12-25).** The user: "we want the game to be light, and smoke actually makes my fans spin". Measured where they
+play, 4K at 120 Hz, in watts: the earlier costs were taken at 1440p in ms, which hid it, as the GPU sinks its clock till a frame just
+fits. Half of it wasn't smoke at all but the ships' shadows (`ship-lighting.md` "The march, by cells"). The smoke's half:
+
+- **The noise once a frame** (`FlowTile`, `flowtile.comp`): every pixel of every overlapping puff worked the same eddies out for itself, some 21
+  noises of three corners, a sine and a cosine each. But they turn by one clock, the same everywhere, so each size's noise is now worked
+  out once a frame into a tile of 32 of its cells (384 texels, a layer a size, 11 of them) that repeats along the lattice's own skewed axes,
+  and `flowStir` reads it. The same noise, its patches of coarse and fine dealt out anew. A young gun puff's own churn (its own clock) and the wakes work
+  theirs out as before. `FlowTileTests` reads the tile back against the formula.
+- **The field stirred and lit at half resolution**, the size its data has anyway, and laid over the scene by one tap (`smokelay.frag`), not at every
+  pixel into the 8x target. No difference seen at 4K or 1440p, no more shimmer in motion (a film's change from frame to frame 0.36 both ways, its jitter
+  0.58 against 0.60). `-smokelook=half:0` is the old way.
+- **Nothing worked out where there's no smoke** but the shadow it may lie in.
+
+| 4K, 120 Hz, RTX 4090, the board (`tools/gpuwatts.sh`) | before, both | after, both | no smoke |
+|---|---|---|---|
+| a deck fire close in, 0.08 m/px | 271 W | 135 W | 96 W |
+| the Jutland 16:20, 0.8 m/px | 212 W | 130 W | 84 W |
+| four making smoke, 0.35 m/px | about 200 W | 96 W | 83 W |
+
+**Next:** what's left in thick smoke is the puffs blended over each other at 8 samples a pixel (they could go to half resolution too, with the
+magazines' clouds between them to mind) and the field's four half-float targets. The first seconds' spikes (V9) not looked into.
 
 ## Later
 
