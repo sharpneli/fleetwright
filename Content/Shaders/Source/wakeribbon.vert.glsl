@@ -7,6 +7,7 @@ layout(location = 2) in vec2 inLane;
 layout(location = 3) in float inWidth;
 layout(location = 4) in float inAge;
 layout(location = 5) in float inKind;   // a ship's foam lane: minus its width at the stern, m; 1 a torpedo's bubble track (docs/visuals/torpedoes.md R2)
+layout(location = 6) in float inCentre; // the ribbon's middle's offset across, m (HullFoam)
 
 layout(set = 1, binding = 0) uniform View
 {
@@ -24,6 +25,7 @@ layout(location = 1) out vec2 fragLane;
 layout(location = 2) out float fragWidth;
 layout(location = 3) out float fragAge;
 layout(location = 4) flat out float fragClock;
+layout(location = 6) out float fragCentre;
 layout(location = 5) flat out vec2 fragKind;   // x: the kind; y: the slick
 
 void main()
@@ -36,4 +38,5 @@ void main()
     fragAge = inAge;
     fragClock = depth.w;
     fragKind = vec2(inKind, depth.z);
+    fragCentre = inCentre;
 }

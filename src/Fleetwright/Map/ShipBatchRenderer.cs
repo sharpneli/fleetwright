@@ -964,7 +964,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
     readonly SDL_GPUShader* vs, fsSprite, fsShadow, fsWake, vsRibbon, fsRibbon;
     readonly DynamicGpuBuffer foamBuf;
     int foamUploaded;
-    const uint FoamBufferBytes = 4 << 20;   // ~131,000 corners
+    const uint FoamBufferBytes = 4 << 20;   // ~105,000 corners
     readonly SDL_GPUSampler* linear, nearest;
     readonly DynamicGpuBuffer quadBuf;
     SDL_GPUGraphicsPipeline* spritePipe, shadowPipe, wakePipe, ribbonPipe;
@@ -1238,6 +1238,7 @@ public sealed unsafe class ShipBatchRenderer : IMapLayer, IDisposable
                 .AddVertexAttribute(3, 0, SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT, 24)
                 .AddVertexAttribute(4, 0, SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT, 28)
                 .AddVertexAttribute(5, 0, SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT, 32)
+                .AddVertexAttribute(6, 0, SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT, 36)
                 .SetShaders(vsRibbon, fsRibbon).Build(device);
             if (wakePipe == null || ribbonPipe == null)
                 throw new InvalidOperationException($"wake pipelines: {SDL_GetError()}");

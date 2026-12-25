@@ -9,7 +9,7 @@ channels (mean slope, variance, foam)".
 - **The wave field.** Each ship carries its steady Kelvin pattern: a height field baked once per class and speed
   bucket, its slopes added to the FFT sea's own. The sea's shading lights both together, so the wake is the sea's
   surface and not a decal over it.
-- **No foam at the hull.** The bow sheet, the breaking crests and the stern's whitewater are left out (research §6's
+- **No foam at the hull** (until K6). The bow sheet, the breaking crests and the stern's whitewater are left out (research §6's
   foam tiers). They come later, through the same target.
 - **The trail as foam.** The track already drawn behind each ship (`MapScene.Ships.cs`, `Track`: a line, 10 minutes)
   becomes the foam lane in the world view: a ribbon at its true width that widens and fades with age, white water
@@ -331,10 +331,24 @@ Filmed at 1x over 15 s, the change a frame is even (the most 1.17 times the medi
 - A debug view of the wake target: `-sea=debug:3` shows the slopes, `debug:4` the foam.
 - `sea.md`'s "Later", CLAUDE.md's run lines, and this file, with what was done and measured.
 
+### K6. The foam at the hull
+
+**Done 2026-12-25** (`Map/Wakes/HullFoam.cs`, `HullFoamTests`; `wakes/img/hull-foam.jpg`), after the user liked the stirred lane in the game. Not the
+research's baked foam map (§6: its traps were straight-edged bands and foam that never left the hull), but ribbons of the lane's own foam
+(`wakeribbon.frag`, `FoamVertex.Centre` their middle's offset), three a side:
+- **the bow sheet**, as white as Noblesse's bow wave is high (`WakeBake.BowWaveHeight`: from 0.4 m, all white by 2.6 m [EST]). Laid on the
+  water, it stays where it fell: pushed out as she widens, left lying as she narrows, so it parts from her at the shoulder and streams aft past
+  her stern. It starts outside the deck's edge seen from above (`WakeHull.OverAt`): the flare throws it out, and over the waterline alone the deck hid it;
+- **the peel**, the crest breaking as it runs out from the shoulder at 0.30 (about 17 degrees), on a wave over 1.2 m, for some of the wave's own length;
+- **the sides**, the water she drags along, wider aft, closing in with her run onto the lane.
+
+The pattern is the lane's, in the same measure (distance along her trail, metres off it), its age the time since her stem passed, so one foam runs from
+the stem into the wake. Measured: between frames it slips aft along the hull by what she steams (35 px against 34.7). The lane now comes to its full foam
+0.35 of a beam behind the stern, not a whole one. Drawn whole to 1.6 m/px, gone by 3.2. Cost: within the runs' spread (0.12 m/px, 1440p, foam on against off: 3.02 against 2.92, 3.45 against 3.51 ms).
+Left: more on the outside of a hard turn, spray at the stem.
+
 ## Later (not this version)
 
-- **The foam at the hull** (next, the user, 2026-12-25): the bow sheet, the crests' breaking and the stern's whitewater, from the same bake
-  (research §6's three tiers), written into the wake target's foam.
 - **Wakes that turn properly**: the ship-following spectral sim (research §7.2, §7.6), for the selected or nearest
   ships, with the rigid stamp further out.
 - **Torpedo tracks** (`MapScene.Shells.cs`, a pale line today) as thin ribbons of the same foam.

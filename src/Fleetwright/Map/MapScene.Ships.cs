@@ -99,7 +99,7 @@ public sealed unsafe partial class MapScene
                 tracks[e] = tr = new WakeTrail { Seed = e & 63 };
             tr.Seen = frame;
             if (!tr.Known && classOf(v.Class[k]) is { } tc && shipRenderer.Wakes.HullOf(v.Class[k], tc) is { } hull)
-                (tr.SternX, tr.Beam, tr.Wash, tr.Known) = (hull.X0, hull.BeamM, FoamTrails.WashOf(tc.Motion.Shafts), true);
+                (tr.SternX, tr.Beam, tr.Wash, tr.Hull, tr.Known) = (hull.X0, hull.BeamM, FoamTrails.WashOf(tc.Motion.Shafts), hull, true);
             tr.Sample(p, f, v.Speed[k], world.DrawMs);
 
             // the route still to steam
@@ -232,7 +232,11 @@ public sealed unsafe partial class MapScene
                 continue;
             var head = tr.Head(p, f, v.Speed[k], now);
             if (w > 0 && SeaView.FoamGain > 0)
+            {
                 foam.Add(view, tr, head, now, SeaView.FoamGain);
+                if (tr.Hull is { } hull && x > -600 / mpp && y > -600 / mpp && x < width + 600 / mpp && y < height + 600 / mpp)
+                    HullFoam.Add(view, foam, tr, hull, head, p, f, SeaView.FoamGain);
+            }
             if (w >= 1)
                 continue;
             overlay.BeginStrip(MapPalette.Track with { W = MapPalette.Track.W * (float)(1 - w) }, 1.5f);

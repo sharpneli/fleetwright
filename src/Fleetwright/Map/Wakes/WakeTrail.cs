@@ -36,6 +36,9 @@ public sealed class WakeTrail
     public double SternX, Beam = 10, Wash = 1;
     public bool Known;
 
+    /// <summary>Her waterline (set with the rest), for the foam along her.</summary>
+    public WakeHull? Hull;
+
     /// <summary>Which stretch of the foam's pattern is hers, 0-63.</summary>
     public int Seed;
 

@@ -17,13 +17,15 @@ public struct FoamVertex
     /// <summary>How old the water is there, s: the foam churns while it's young.</summary>
     public float Age;
     public float Kind;
-    public const uint SizeInBytes = 36;
+    /// <summary>The offset across of the ribbon's middle, m (0: the lane; a hull's ribbons lie off her track).</summary>
+    public float Centre;
+    public const uint SizeInBytes = 40;
 }
 
 /// <summary>The trails as foam lanes in the world view (docs/visuals/wakes.md K4; research §7.2's lane on the path):
 /// a ribbon along each <see cref="WakeTrail"/> from the stern back, its width w = √(w0² + 2k²·B·distance back),
 /// w0 = 0.2·B·√wash, its foam 1.0·wash·min(U/10, 1)·e^(−age/τ)·(w0/w)^¼ (U the speed when the point was laid), a
-/// faint slick after it to the trail's end, ramped in over the first beam behind the transom (the dead-water hollow)
+/// faint slick after it to the trail's end, ramped in over the first <see cref="RampBeams"/> behind the stern
 /// and over the first <see cref="StartBeams"/> beams of the trail (where a ship came into the world, no square cut).
 /// Thinner and less white than the research's (w0 0.3 B, k 0.10, 1.6: the user, 2026-10-15, too thick by the ship), so the
 /// breakup shows in its core too, not a solid stripe.
@@ -34,6 +36,8 @@ public sealed class FoamTrails
     /// <summary>The white water's life, s, and the slick's share and how long the trail keeps it (to its end).</summary>
     public const double WhiteS = 180, SlickShare = 0.12, SlickS = WakeTrail.KeepMs / 1000.0;
     const double K = 0.06, W0Share = 0.2, Peak = 1.0, StartBeams = 8;
+    /// <summary>How far behind the stern the lane comes to its full foam, beams.</summary>
+    public const double RampBeams = 0.35;
 
     /// <summary>The lane's half-width drawn, in lane widths (the Gaussian, its edges folded by the eddies, is nothing past
     /// it).</summary>
@@ -65,22 +69,22 @@ public sealed class FoamTrails
         double mpp = view.MetresPerPixel, B = trail.Beam, wash = trail.Wash;
         double w0 = W0Share * B * Math.Sqrt(wash);
 
-        // the points, thinned to a few pixels apart, none within a beam of the head; then a point a beam behind the
+        // the points, thinned to a few pixels apart, none within a beam of the head; then a point just behind the
         // head, where the ramp-in ends, and the head. The ramp's point is always there: when a fresh point had just
         // been laid at the stern, leaving it out stretched the last segment to the point before (~10 s back) and the
         // foam by the ship faded out for a moment every 10 s of game time (the user's flicker, 2026-10-15).
         int n = 0;
-        double rampS = head.S - B;
+        double ramp = RampBeams * B, rampS = head.S - ramp;
         Keep(ref n, trail[0]);
         for (int i = 1; i < trail.Count; i++)
             if (trail[i].S < rampS && Earth.Distance(trail[i].P, kept[n - 1].P) >= MinPx * mpp)
                 Keep(ref n, trail[i]);
         if (kept[n - 1].S >= rampS && n > 1)
-            n--;   // the oldest is past the ramp's point only on a trail younger than a beam
+            n--;   // the oldest is past the ramp's point only on a trail younger than that
         double toHead = head.S - kept[n - 1].S;
-        if (toHead > B)
+        if (toHead > ramp)
         {
-            double t = (toHead - B) / toHead;
+            double t = (toHead - ramp) / toHead;
             ref readonly var last = ref kept[n - 1];
             Keep(ref n, new TrailPoint
             {
@@ -158,7 +162,7 @@ public sealed class FoamTrails
         double under = Math.Min(Math.Abs(p.Speed) / 10, 1) * wash;
         double white = Peak * Math.Exp(-age / WhiteS) * Math.Pow(w0 / width, 0.25);
         double slick = SlickShare * Math.Max(1 - age / SlickS, 0);
-        double ramp = Math.Clamp(back / beam, 0, 1), start = Math.Clamp((p.S - first) / (StartBeams * beam), 0, 1);
+        double ramp = Math.Clamp(back / (RampBeams * beam), 0, 1), start = Math.Clamp((p.S - first) / (StartBeams * beam), 0, 1);
         return under * (white + slick) * ramp * ramp * (3 - 2 * ramp) * start * start * (3 - 2 * start);
     }
 

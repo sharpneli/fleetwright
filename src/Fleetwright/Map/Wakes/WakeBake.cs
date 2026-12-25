@@ -13,6 +13,11 @@ public sealed class WakeHull
     public required double Dx { get; init; }
     public required double DraughtM { get; init; }
 
+    /// <summary>The half-breadth seen from above at the same places, m: the waterline or the deck's edge over it, whichever is
+    /// further out (null: the waterline's). The flare throws the bow's water out from under it (<see cref="HullFoam"/>); the bake
+    /// has the waterline alone.</summary>
+    public double[]? Over { get; private init; }
+
     public double X1 => X0 + (Half.Length - 1) * Dx;
     public double LengthM => X1 - X0;
     public double MidX => 0.5 * (X0 + X1);
@@ -40,18 +45,24 @@ public sealed class WakeHull
         var half = new double[hi - lo + 1];
         for (int i = 0; i < half.Length; i++)
             half[i] = Math.Max(hull.HalfWidth(a + (lo + i) * step, wl), 0);
-        return Make(half, a + lo * step, step, c.Motion.DraughtM);
+        var over = new double[half.Length];
+        for (int i = 0; i < over.Length; i++)
+        {
+            double x = a + (lo + i) * step;
+            over[i] = Math.Max(half[i], hull.HalfWidth(x, hull.DeckTop(x) - 0.05));
+        }
+        return Make(half, a + lo * step, step, c.Motion.DraughtM, over);
     }
 
     /// <summary>A hull from half-breadths (tests and the look tool's stand-ins).</summary>
-    public static WakeHull Make(double[] half, double x0, double dx, double draughtM)
+    public static WakeHull Make(double[] half, double x0, double dx, double draughtM, double[]? over = null)
     {
         double beam = 2 * half.Max(), length = (half.Length - 1) * dx;
         // the entrance: from the stem back 8% of the length
         int back = Math.Max(1, (int)Math.Round(0.08 * length / dx));
         double run = back * dx, rise = half[^(back + 1)] - half[^1];
         double entrance = Math.Clamp(Math.Atan2(rise, run) * 180 / Math.PI, 6, 30);
-        return new WakeHull { Half = half, X0 = x0, Dx = dx, DraughtM = draughtM, BeamM = beam, EntranceDeg = entrance };
+        return new WakeHull { Half = half, X0 = x0, Dx = dx, DraughtM = draughtM, BeamM = beam, EntranceDeg = entrance, Over = over };
     }
 
     /// <summary>A transom's dead water: behind a transom the hull's run is carried on by a hollow that closes at about
@@ -75,13 +86,18 @@ public sealed class WakeHull
     }
 
     /// <summary>The half-breadth at x (ship frame), linear between samples, 0 outside the waterline.</summary>
-    public double HalfAt(double x)
+    public double HalfAt(double x) => At(Half, x);
+
+    /// <summary>The half-breadth seen from above at x (<see cref="Over"/>).</summary>
+    public double OverAt(double x) => At(Over ?? Half, x);
+
+    double At(double[] half, double x)
     {
         double f = (x - X0) / Dx;
-        if (f <= 0 || f >= Half.Length - 1)
+        if (f <= 0 || f >= half.Length - 1)
             return 0;
         int i = (int)f;
-        return Half[i] + (Half[i + 1] - Half[i]) * (f - i);
+        return half[i] + (half[i + 1] - half[i]) * (f - i);
     }
 }
 

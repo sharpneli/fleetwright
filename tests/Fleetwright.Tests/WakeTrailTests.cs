@@ -110,7 +110,7 @@ public class WakeTrailTests
         // the ramp-in ends a beam behind the stern, at full foam: no segment stretched back to the point before
         float atRamp = 0;
         foreach (var v in foam.Vertices)
-            if (Math.Abs(v.Lane.X - (head.S - t.Beam)) < 0.5)
+            if (Math.Abs(v.Lane.X - (head.S - FoamTrails.RampBeams * t.Beam)) < 0.5)
                 atRamp = Math.Max(atRamp, v.Intensity);
         Assert.InRange(atRamp, 0.7, 1.3);
     }
