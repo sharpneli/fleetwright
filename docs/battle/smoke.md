@@ -745,6 +745,24 @@ accumulation and collapse passes before the main pass and a resolve in it. Logge
   in the game. `FLEETWRIGHT_GPU_DEBUG=1` creates the GPU device with SDL's debug layer (Vulkan's validation when
   installed): it found the build's one device loss (a storage buffer declared to SDL as a storage texture).
 
+**Only what's on the screen (2026-12-26).** The user: the scenario battler is the basis of the full global game, with a great many ships live on
+the map, so "we want only the things on screen to affect the GPU usage". The field sent and drew every puff in the world, and ran its
+full-screen passes with none in view. Now `SmokeOnScreen`:
+
+- the render thread takes a copy's records over (it swaps arrays with the sim's buffer: nothing is copied) and bounds them in runs of at most 32
+  neighbours of a trail, 1.5 km across: their places, and the most their drift, the large eddies, their growth, stretch and lift can
+  add;
+- each frame tests the runs against the view (not the puffs), and only the runs within a third of a screen of it are gathered and uploaded, again
+  only when something comes into view that isn't there, or far too much is;
+- with none in view nothing of the field runs, nor the eddies' noise.
+
+Nothing that can show is left out: `SmokeOnScreenTests` works out every puff's quad as the shader does in 600 views of a scattered fight, 28,000 on the
+screen, all sent. **The Jutland off the screen, 4K: 73 W before, 67 now, a bare sea's.** `-smokelook=cull:0` draws the whole world's.
+The levels in use still go by the whole field's least puff (so the picture doesn't soften or sharpen as a small one comes into view).
+
+**Still by the size of the world, on the CPU:** the sim copies every puff four times a real second, and a frame tests every run. For
+the global game a copy will want to be by region, and its one anchor too: places are floats from it, half a metre coarse across an ocean.
+
 **Tests:** the shader works a puff out as the sim does (`SmokeFieldTwinTests`, on the GPU: 500 puffs from every
 source, 37.5 s after the copy, within 2e-7 of `SmokeModel.State`), enemy smoke drawn once she's held (in fog not, in
 sight and in truth all), and the copy carries every puff. Smoke off: the hash as before.

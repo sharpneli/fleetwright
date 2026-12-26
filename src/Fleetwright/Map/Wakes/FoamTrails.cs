@@ -55,7 +55,33 @@ public sealed class FoamTrails
     /// sim fact.</summary>
     public static double WashOf(int shafts) => shafts <= 1 ? 0.8 : shafts == 2 ? 1 : 1.2;
 
-    public void Begin() => count = 0;
+    public void Begin() => (count, clips) = (0, false);
+
+    // the view's sides, for what's off the screen: across, up and into it, its half fields' tans a hair wide
+    bool clips;
+    Vector3 right, up, into;
+    float tanX, tanY;
+
+    /// <summary>A frame's lanes for a view: of all that's laid (lanes, bow waves, torpedoes' tracks) only the pieces that may
+    /// touch the screen are kept, so what's elsewhere in the world costs the GPU nothing.</summary>
+    public void Begin(in MapView view)
+    {
+        (count, clips) = (0, true);
+        static Vector3 F(Vec3d a) => new((float)a.X, (float)a.Y, (float)a.Z);
+        (right, up, into) = (F(view.Right), F(view.Up), F(view.Forward));
+        (tanX, tanY) = ((float)view.TanHalfX * 1.001f, (float)view.TanHalfY * 1.001f);
+    }
+
+    /// <summary>Whether a quad lies wholly past one side of the screen.</summary>
+    bool Off(in FoamVertex a0, in FoamVertex a1, in FoamVertex b0, in FoamVertex b1)
+    {
+        if (!clips)
+            return false;
+        Vector4 x = new(Vector3.Dot(a0.Rel, right), Vector3.Dot(a1.Rel, right), Vector3.Dot(b0.Rel, right), Vector3.Dot(b1.Rel, right));
+        Vector4 y = new(Vector3.Dot(a0.Rel, up), Vector3.Dot(a1.Rel, up), Vector3.Dot(b0.Rel, up), Vector3.Dot(b1.Rel, up));
+        Vector4 z = new(Vector3.Dot(a0.Rel, into), Vector3.Dot(a1.Rel, into), Vector3.Dot(b0.Rel, into), Vector3.Dot(b1.Rel, into));
+        return Vector4.GreaterThanAll(x, z * tanX) || Vector4.LessThanAll(x, z * -tanX) || Vector4.GreaterThanAll(y, z * tanY) || Vector4.LessThanAll(y, z * -tanY);
+    }
 
     // the kept points this trail, oldest first, and their lateral unit vectors
     TrailPoint[] kept = new TrailPoint[64];
@@ -115,25 +141,20 @@ public sealed class FoamTrails
             double i1 = Foam(kept[j + 1], head, nowMs, B, wash, w0, first, out double wb) * gain;
             if (i0 < 1e-3 && i1 < 1e-3)
                 continue;
-            if (count + 6 > verts.Length)
-                Array.Resize(ref verts, verts.Length * 2);
             var a0 = Corner(view, kept[j], side[j], -Reach * wa, i0, wa, nowMs, w0, at);
             var a1 = Corner(view, kept[j], side[j], Reach * wa, i0, wa, nowMs, w0, at);
             var b0 = Corner(view, kept[j + 1], side[j + 1], -Reach * wb, i1, wb, nowMs, w0, at);
             var b1 = Corner(view, kept[j + 1], side[j + 1], Reach * wb, i1, wb, nowMs, w0, at);
-            verts[count++] = a0;
-            verts[count++] = a1;
-            verts[count++] = b1;
-            verts[count++] = a0;
-            verts[count++] = b1;
-            verts[count++] = b0;
+            AddQuad(a0, a1, b0, b1);
         }
     }
 
-    /// <summary>One quad of a ribbon laid elsewhere (a torpedo's track), its corners along it first (a0, a1) then
+    /// <summary>One quad of a ribbon (a lane's, or one laid elsewhere: a bow wave's, a torpedo's track), kept if it may be on the screen, its corners along it first (a0, a1) then
     /// further on (b0, b1), each pair port then starboard.</summary>
     public void AddQuad(in FoamVertex a0, in FoamVertex a1, in FoamVertex b0, in FoamVertex b1)
     {
+        if (Off(a0, a1, b0, b1))
+            return;
         if (count + 6 > verts.Length)
             Array.Resize(ref verts, verts.Length * 2);
         verts[count++] = a0;

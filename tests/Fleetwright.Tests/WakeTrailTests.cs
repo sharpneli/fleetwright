@@ -114,4 +114,43 @@ public class WakeTrailTests
                 atRamp = Math.Max(atRamp, v.Intensity);
         Assert.InRange(atRamp, 0.7, 1.3);
     }
+
+    [Fact]
+    public void OnlyTheFoamThatMayBeOnTheScreenIsKept()
+    {
+        // a trail across the screen and far past both its sides
+        var trail = new WakeTrail { Beam = 27, Known = true };
+        var (p, f) = (Earth.Position(56.5, 3.9), Earth.Forward(Earth.Position(56.5, 3.9), 90));
+        for (long t = 0; t <= 600_000; t += 10_000)
+        {
+            trail.Sample(p, f, 12, t);
+            Earth.Advance(ref p, ref f, 120);
+        }
+        var head = trail.Head(p, f, 12, 610_000);
+        var view = new MapView(MapCamera.At(56.5, 3.96, 0.5), 1920, 1080);
+        FoamTrails all = new(), kept = new();
+        all.Begin();
+        kept.Begin(view);
+        all.Add(view, trail, head, 610_000, 1);
+        kept.Add(view, trail, head, 610_000, 1);
+        Assert.InRange(kept.Vertices.Length, 6, all.Vertices.Length / 2);
+
+        // every quad with a corner on the screen, or that crosses it, is there: what's left out lies wholly past one side
+        var have = new HashSet<(System.Numerics.Vector3, System.Numerics.Vector3)>();
+        for (int i = 0; i < kept.Vertices.Length; i += 6)
+            have.Add((kept.Vertices[i].Rel, kept.Vertices[i + 2].Rel));
+        for (int i = 0; i < all.Vertices.Length; i += 6)
+        {
+            if (have.Contains((all.Vertices[i].Rel, all.Vertices[i + 2].Rel)))
+                continue;
+            double left = double.MaxValue, right = double.MinValue, top = double.MaxValue, bottom = double.MinValue;
+            for (int j = 0; j < 6; j++)
+            {
+                var r = all.Vertices[i + j].Rel;
+                view.Project(view.Eye + new Vec3d(r.X, r.Y, r.Z), out double x, out double y);
+                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
+            }
+            Assert.True(right < 0 || left > 1920 || bottom < 0 || top > 1080, $"a piece at {left:F0}-{right:F0}, {top:F0}-{bottom:F0} left out");
+        }
+    }
 }

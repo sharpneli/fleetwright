@@ -220,7 +220,7 @@ public sealed unsafe partial class MapScene
         var v = s.Ships;
         double mpp = view.MetresPerPixel, w = WorldView.Factor(view);
         var foam = shipRenderer.Foam;
-        foam.Begin();
+        foam.Begin(view);
         long now = world.DrawMs;
         for (int k = 0; k < v.Count; k++)
         {

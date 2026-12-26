@@ -85,6 +85,11 @@ believing a suspect** (`-smokefield=0`, `-flash=parts:7`, `-sea=wake:0,foam:0`, 
 blamed for what the ships' shadows cost. Prove an exact change by stills with `-paused` (equal to the last pixel) or by both versions in one
 shader, painting where they part. A covered window presents nothing: no frame times, and a low wattage that means nothing.
 
+**The rule (the user, 2026-12-26): only what's on the screen may cost the GPU anything**, as the global game will have thousands of ships live, and
+low-end machines should run it. Whatever is laid per ship, shell or puff drops what's off the view where it's gathered: `ShipDrawList`, the
+effects' books, `SmokeOnScreen`, `FoamTrails` (every quad), `MapLines` and `MapSymbols` (every piece). Check a new effect by a Jutland off the screen
+(`-map=53.0,3.0,0.8`) against the bare sea: 67 W both. The planning table is 52.
+
 ## Reading the numbers
 
 - dotnet-trace ends every stack in a pseudo-frame: `CPU_TIME` (in managed code) or `UNMANAGED_CODE_TIME` (native

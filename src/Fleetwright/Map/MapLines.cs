@@ -108,6 +108,8 @@ public sealed class MapLines
     public void Disc(double x, double y, double r, Vector4 rgba, float core = 0.45f)
     {
         End();
+        if (x + r < 0 || y + r < 0 || x - r > width || y - r > height)
+            return;   // off the screen
         int segs = Math.Clamp(Segments(r) / 2, 6, 48);   // a soft edge hides twice the chord error
         if (count + segs * 9 > verts.Length)
             Array.Resize(ref verts, Math.Max(verts.Length * 2, count + segs * 9));
@@ -265,7 +267,10 @@ public sealed class MapLines
             float miter = MathF.Min(1 / MathF.Max(Vector2.Dot(n, nIn), 0.25f), 4);
             var l = p + n * (reach * miter);
             var r = p - n * (reach * miter);
-            if (i > 0)
+            // a piece wholly past one side of the screen (its joins reach four widths out) isn't worth sending
+            float far = 4 * Math.Max(reach, prevReach);
+            if (i > 0 && !(Math.Max(strip[i - 1].X, p.X) < -far || Math.Min(strip[i - 1].X, p.X) > width + far
+                || Math.Max(strip[i - 1].Y, p.Y) < -far || Math.Min(strip[i - 1].Y, p.Y) > height + far))
             {
                 Add(prevL, prevReach, prevHalf, prevAlong, prevColor);
                 Add(prevR, -prevReach, prevHalf, prevAlong, prevColor);

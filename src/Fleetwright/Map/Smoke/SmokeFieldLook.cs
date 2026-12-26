@@ -33,6 +33,9 @@ public static class SmokeFieldLook
     /// <summary>Stirred and lit at half resolution and laid over the scene (V11), or at every pixel of it.</summary>
     public static bool Half = true;
 
+    /// <summary>Only the smoke the view can show is sent to the GPU and drawn (<see cref="SmokeOnScreen"/>), or all of the world's.</summary>
+    public static bool Cull = true;
+
     /// <summary>The most levels drawn into (1: every puff into the half-resolution level, at its cost).</summary>
     public static int Levels = 10;
 
@@ -60,10 +63,11 @@ public static class SmokeFieldLook
             case "parts": Parts = (int)v; break;
             case "levels": Levels = Math.Clamp((int)v, 1, 10); break;
             case "half": Half = v != 0; break;
+            case "cull": Cull = v != 0; break;
             default: return false;
         }
         return true;
     }
 
-    public const string Knobs = "on, gain, lift, edge, grain, billow, curl, turn (the eddies' turning, radians a second), life and seen (the pattern's layers' lives: s of the world's, and at least on the screen), relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels, half (lit at half resolution)";
+    public const string Knobs = "on, gain, lift, edge, grain, billow, curl, turn (the eddies' turning, radians a second), life and seen (the pattern's layers' lives: s of the world's, and at least on the screen), relief, shadow, clear (the share left out over ships), clearedge, parts (1 accumulate, 2 resolve), levels, half (lit at half resolution), cull (0: the whole world's smoke drawn, on the screen or not)";
 }

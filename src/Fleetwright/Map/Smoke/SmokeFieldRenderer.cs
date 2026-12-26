@@ -14,7 +14,8 @@ namespace Fleetwright.Map.Smoke;
 /// they are at the frame's time.
 /// <list type="bullet">
 /// <item><b>The copy</b> comes from the sim's thread every <c>SmokeCopyMs</c> of real time (<see cref="SmokeCopy"/>,
-/// its own triple buffer) and goes up to a storage buffer when it changes; between copies nothing is uploaded: each
+/// its own triple buffer), and what of it the view can show goes up to a storage buffer (<see cref="SmokeOnScreen"/>: the rest of the
+/// world's smoke costs the GPU nothing), again only as a copy comes or the view moves on; between, nothing is uploaded: each
 /// puff's state is closed form in its age (smokefield.glsl, the sim's formulas) and the air's frame is carried on to the
 /// frame's time on the CPU.</item>
 /// <item><b>The accumulation</b> (an approved pipeline exception, 2026-10-21): a half-resolution RGBA16F target with
@@ -41,7 +42,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     SDL_GPUTextureFormat resolveFormat;
     SDL_GPUSampleCount resolveSamples;
     bool resolveDepth;
-    DynamicGpuBuffer? buf, hullBuf;
+    DynamicGpuBuffer? hullBuf;
     SDL_GPUTexture* clearing, lit;
     bool litNow, layPipe;   // the field lit this frame at half resolution; the pipeline in the main pass lays it (or resolves there)
     Hull[] hulls = new Hull[64];
@@ -53,18 +54,16 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     uint fieldW, fieldH;
     int levels;
 
-    // the newest copy; it and the one before as they're drawn (all but their records, which are on the GPU); the world they're
-    // of; when the newest came
-    SmokeCopy? copy, was;
-    SmokeCopy nowPlan = new(), wasPlan = new();
+    // the newest copy and the one before, as they're drawn; whether there is one, and whether the one before still fades out; the
+    // world they're of; when the newest came
+    SmokeOnScreen now, was;
+    bool have, fading;
     object? from;
     long arrived;
-    DynamicGpuBuffer? wasBuf;
     View wasView;
 
     /// <summary>A new copy fades in over this, s of real time: a little under the time between copies.</summary>
     const double FadeS = 0.22;
-    int uploadedVersion = -1, count;
     // the levels the puffs fall in this frame (only they're cleared, drawn into and summed)
     int lowLevel, highLevel;
     double minSigma, maxSigma;
@@ -140,6 +139,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     public SmokeFieldRenderer(SDL_GPUDevice* device)
     {
         this.device = device;
+        (now, was) = (new SmokeOnScreen(device), new SmokeOnScreen(device));
         vs = GpuShader.Load(device, "Content/Shaders/Compiled/smokefield.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1, 0, 1);
         fs = GpuShader.Load(device, "Content/Shaders/Compiled/smokefield.frag.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0, 0, 1);
         vsBlit = GpuShader.Load(device, "Content/Shaders/Compiled/blit.vert.spv", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0, 0);
@@ -177,9 +177,6 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             throw new InvalidOperationException($"smoke field pipeline: {SDL_GetError()}");
     }
 
-    /// <summary>The puffs drawn this frame (0 when none).</summary>
-    public int Count => drawing ? count : 0;
-
     /// <summary>Whether there is any to draw this frame, a copy fading out included.</summary>
     public bool Drawing => drawing;
 
@@ -195,38 +192,32 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         if (s.SmokeCopies is not { } copies || !SmokeFieldLook.On)
             return;
         if (copies != from)
-            (from, copy, was) = (copies, null, null);   // another world's
-        if (copies.Acquire() || copy == null)
+            (from, have, fading) = (copies, false, false);   // another world's
+        if (copies.Acquire() || !have)
         {
             // the copy drawn till now goes on being drawn, at its own exact places, and fades over into the new one: what's
             // been laid, merged and let go since then comes and goes softly
-            if (copy != null && uploadedVersion == nowPlan.Version)
-            {
-                (nowPlan, wasPlan) = (wasPlan, nowPlan);
-                (buf, wasBuf) = (wasBuf, buf);
-                was = wasPlan;
-            }
-            else
-                was = null;
-            copy = copies.Front;
-            nowPlan.TakeAllButRecords(copy);
+            fading = have;
+            if (have)
+                (now, was) = (was, now);
+            now.Take(copies.Front);
+            have = true;
             arrived = System.Diagnostics.Stopwatch.GetTimestamp();
         }
-        double share = was == null ? 1 : Math.Min(System.Diagnostics.Stopwatch.GetElapsedTime(arrived).TotalSeconds / FadeS, 1);
-        if (share >= 1)
-            was = null;
-        count = copy.Count;
-        if (count == 0 && was == null)
-            return;
-        drawing = true;
+        double share = !fading ? 1 : Math.Min(System.Diagnostics.Stopwatch.GetElapsedTime(arrived).TotalSeconds / FadeS, 1);
+        fading &= share < 1;
         (minSigma, maxSigma) = (double.MaxValue, 0);
         double lift = SmokeFieldLook.Lift ? Effects.K * Math.Clamp(world, 0, 1) : 0;
-        if (was != null)
+        if (fading)
             wasView = ViewOf(was, v, drawMs, lift, 1 - share, layers);
-        view = ViewOf(nowPlan, v, drawMs, lift, share, layers);
-        var frame = nowPlan.FrameAtMs(drawMs);
+        view = ViewOf(now, v, drawMs, lift, share, layers);
+        drawing = now.Shows || fading && was.Shows;
+        if (!drawing)
+            return;   // none in the view: none of its passes run
+        var copy = now.Plan;
+        var frame = copy.FrameAtMs(drawMs);
         var anchor = frame.ToWorld(copy.Anchor) - v.Eye;
-        var (ge, gn) = GrainPlane(nowPlan);
+        var (ge, gn) = GrainPlane(copy);
         var (east, north, up) = (v.Right, v.Up, (-v.Forward).Normalized());
         Vector3 Local(Vec3d d) => new((float)Vec3d.Dot(d, east), (float)Vec3d.Dot(d, north), (float)Vec3d.Dot(d, up));
         prms = new Params
@@ -247,9 +238,10 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
     }
 
     /// <summary>A copy's view of the field at the frame's time: the air's frame carried on to it, its puffs' share of the
-    /// smoke as copies fade over.</summary>
-    View ViewOf(SmokeCopy copy, in MapView v, long drawMs, double lift, double share, SmokeLayers layers)
+    /// smoke as copies fade over; and which of them it may show.</summary>
+    View ViewOf(SmokeOnScreen on, in MapView v, long drawMs, double lift, double share, SmokeLayers layers)
     {
+        var copy = on.Plan;
         // the puffs' sigmas now: the least as copied (a puff only grows; a new one starts at least as wide), the greatest
         // carried on by the turbulence's growth since the copy, with room for the rise's spread
         double since = Math.Max((drawMs - copy.CopiedMs) / 1000.0, 0);
@@ -257,6 +249,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             (minSigma, maxSigma) = (Math.Min(minSigma, Math.Sqrt(copy.MinH2)),
                 Math.Max(maxSigma, 1.1 * Math.Sqrt(copy.MaxH2 + 2 * copy.SigmaV * copy.SigmaV * copy.LagrangianH * since) + 1));
         var frame = copy.FrameAtMs(drawMs, out _, out var blown);
+        on.Cull(v, frame, Math.Sqrt(blown.E * blown.E + blown.N * blown.N), since, lift, 2 * v.MetresPerPixel);
         var (r0, r1, r2) = frame.Rows;
         var anchor = frame.ToWorld(copy.Anchor) - v.Eye;
         var (near, far) = GlobeRenderer.DepthRange(v);
@@ -324,7 +317,7 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             }
     }
 
-    /// <summary>The copy into the storage buffer when it's changed (a copy pass, before any render pass).</summary>
+    /// <summary>What the view may show of the copies into their storage buffers, when that's changed (a copy pass, before any render pass).</summary>
     public void Copy(SDL_GPUCommandBuffer* cmd)
     {
         if (drawing && hullCount > 0)
@@ -337,28 +330,18 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             }
             hullBuf.Upload(cmd, hulls.AsSpan(0, hullCount));
         }
-        if (!drawing || copy == null || copy.Version == uploadedVersion || count == 0)
-        {
-            if (drawing && copy != null)
-                uploadedVersion = copy.Version;
+        if (!drawing)
             return;
-        }
-        uint bytes = (uint)(count * SmokeRecord.SizeInBytes);
-        if (buf == null || buf.Capacity < bytes)
-        {
-            buf?.Dispose();
-            buf = new DynamicGpuBuffer(device, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ,
-                Math.Max(bytes * 3 / 2, 1u << 20));
-        }
-        buf.Upload(cmd, copy.Records.AsSpan(0, count));
-        uploadedVersion = copy.Version;
+        now.Send(cmd);
+        if (fading)
+            was.Send(cmd);
     }
 
     /// <summary>The accumulation, level by level, the collapse, and the field lit, before the main pass.</summary>
     public void Prepass(SDL_GPUCommandBuffer* cmd, RenderTarget target, FlowTile flow)
     {
         litNow = false;
-        if (!drawing || (buf == null && wasBuf == null) || (SmokeFieldLook.Parts & 1) == 0)
+        if (!drawing || (SmokeFieldLook.Parts & 1) == 0)
             return;
         EnsureField(Math.Max(target.Width / 2, 1), Math.Max(target.Height / 2, 1));
         Clearings(cmd);
@@ -381,16 +364,16 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
             SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&shares), (uint)sizeof(Vector4));
             for (int c = 0; c < 2; c++)
             {
-                var (b, n) = c == 0 ? (buf, count) : (wasBuf, was?.Count ?? 0);
-                if (b == null || n == 0)
+                var on = c == 0 ? now : was;
+                if (!on.Shows || on.Buffer == null || c == 1 && !fading)
                     continue;
-                var sb = b.Buffer;
+                var sb = on.Buffer;
                 SDL_BindGPUVertexStorageBuffers(pass, 0, &sb, 1);
                 var u = c == 0 ? view : wasView;
                 u.Depth.Z = l;
                 u.Depth.W = highLevel;   // a puff wider than foreseen is drawn here, finer than its own (never lost)
                 SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&u), (uint)sizeof(View));
-                SDL_DrawGPUPrimitives(pass, 6, (uint)n, 0, 0);
+                SDL_DrawGPUPrimitives(pass, 6, (uint)on.Sent, 0, 0);
             }
             SDL_EndGPURenderPass(pass);
         }
@@ -573,8 +556,8 @@ public sealed unsafe class SmokeFieldRenderer : IDisposable
         ReleaseField();
         if (clearPipe != null)
             SDL_ReleaseGPUGraphicsPipeline(device, clearPipe);
-        buf?.Dispose();
-        wasBuf?.Dispose();
+        now.Dispose();
+        was.Dispose();
         hullBuf?.Dispose();
         SDL_ReleaseGPUShader(device, vsClear);
         SDL_ReleaseGPUShader(device, fsClear);
