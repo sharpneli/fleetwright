@@ -18,6 +18,7 @@ layout(set = 3, binding = 0) uniform Paint
     vec4 material;  // x: roughness, y: metallic, z: the finish, w: the outline's edges
     vec4 frame;     // xy: canvas px 0 in ship metres; z: metres a px; w: the ship's seed
     vec4 worn;      // the era's grime, soot, rust and wood wear
+    vec4 strips;    // the outline's edges filed by strips along x: their left, px; how many a px; how many (0: not filed)
 };
 
 layout(location = 0) out vec4 outColour;     // premultiplied, sRGB-coded
@@ -54,6 +55,12 @@ float height()
     {
         float best = relief.y * relief.y;
         int first = int(relief.w + 0.5), n = int(material.w + 0.5);
+        if (strips.z > 0.0)   // a long outline: only those as near as the chamfer is wide
+        {
+            vec4 strip = edges[first + clamp(int((fragPx.x - strips.x) * strips.y), 0, int(strips.z) - 1)].ab;
+            first = int(strip.x + 0.5);
+            n = int(strip.y + 0.5);
+        }
         for (int i = first; i < first + n; i++)
         {
             vec4 e = edges[i].ab;

@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace Fleetwright.Shipgen.Render.Bake;
 
@@ -155,7 +157,16 @@ public static class Mips
             var to = o.Data.AsSpan(y * o.Width * c, o.Width * c);
             if (max)
             {
-                for (int oi = 0; oi < to.Length; oi += c)
+                int done = 0;
+                if (c == 2)
+                    for (; done + 8 <= to.Length; done += 8)
+                    {
+                        var m = Vector128.Max(Vector128.Create(p.Slice(2 * done, 16)), Vector128.Create(q.Slice(2 * done, 16))).AsUInt32();
+                        // the two pixels of each pair over each other: the low half of each 32 bits
+                        var best = Vector128.Max(m.AsByte(), (m >>> 16).AsByte()).AsUInt32() & Vector128.Create(0xFFFFu);
+                        MemoryMarshal.Write(to[done..], Vector128.Narrow(best, best).AsUInt64().ToScalar());
+                    }
+                for (int oi = done; oi < to.Length; oi += c)
                     for (int k = 0; k < c; k++)
                     {
                         int i = 2 * oi + k;
@@ -252,12 +263,51 @@ public static class Mips
         return levels;
     }
 
+    /// <summary>Every channel of a's pixels by what <paramref name="alpha"/> covers (its fourth channel), into to, which may be a's own
+    /// (its fourth channel then stays when <paramref name="keepAlpha"/>): (v a + 127) / 255.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public static void Premultiply(ReadOnlySpan<byte> a, ReadOnlySpan<byte> alpha, Span<byte> to, bool keepAlpha)
+    {
+        var from = MemoryMarshal.Cast<byte, uint>(a);
+        var cover = MemoryMarshal.Cast<byte, uint>(alpha);
+        var o = MemoryMarshal.Cast<byte, uint>(to);
+        for (int i = 0; i < o.Length; i++)
+        {
+            uint l = cover[i] >> 24, v = from[i];
+            if (l == 255)
+                o[i] = v;
+            else if (l == 0)
+                o[i] = keepAlpha ? v & 0xFF000000 : 0;
+            else
+                o[i] = Of(v & 255, l) | Of(v >> 8 & 255, l) << 8 | Of(v >> 16 & 255, l) << 16 | (keepAlpha ? v >> 24 : Of(v >> 24, l)) << 24;
+        }
+        static uint Of(uint v, uint l) => (v * l + 127) / 255;
+    }
+
     /// <summary>Half the size, every channel the mean of its four pixels.</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static Image8 Mean(Image8 im)
     {
         int c = im.Channels, row = im.Width * c;
         var o = new Image8(im.Width / 2, im.Height / 2, c);
+        if (c == 4)
+        {
+            for (int y = 0; y < o.Height; y++)
+            {
+                var p = MemoryMarshal.Cast<byte, ulong>(im.Data.AsSpan(2 * y * row, o.Width * 8));   // two pixels each
+                var q = MemoryMarshal.Cast<byte, ulong>(im.Data.AsSpan((2 * y + 1) * row, o.Width * 8));
+                var to = MemoryMarshal.Cast<byte, uint>(o.Data.AsSpan(y * o.Width * 4, o.Width * 4));
+                for (int x = 0; x < to.Length; x++)
+                {
+                    if ((p[x] | q[x]) == 0)
+                        continue;
+                    var sum = Vector128.WidenLower(Vector128.CreateScalar(p[x]).AsByte()) + Vector128.WidenLower(Vector128.CreateScalar(q[x]).AsByte());
+                    var mean = Vector64.ShiftRightLogical(sum.GetLower() + sum.GetUpper() + Vector64.Create((ushort)2), 2);
+                    to[x] = Vector64.Narrow(mean, mean).AsUInt32().ToScalar();
+                }
+            }
+            return o;
+        }
         for (int y = 0; y < o.Height; y++)
             for (int x = 0; x < o.Width; x++)
                 for (int k = 0; k < c; k++)

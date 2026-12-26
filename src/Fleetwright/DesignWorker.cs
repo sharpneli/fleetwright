@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using Fleetwright.HitView;
 using Fleetwright.Shipgen;
@@ -80,12 +79,10 @@ public sealed class SpriteImages
 
     /// <summary>A layer's materials premultiplied by its colour's coverage, and their halvings (the four channels are all
     /// numbers: coverage is the colour's alpha).</summary>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     static Image8[] MaterialChain(BakedLayers b, int levels)
     {
         var o = new Image8(b.Material.Width, b.Material.Height, 4);
-        for (int i = 0; i < o.Data.Length; i++)
-            o.Data[i] = (byte)((b.Material.Data[i] * b.Colour.Data[i | 3] + 127) / 255);
+        Mips.Premultiply(b.Material.Data, b.Colour.Data, o.Data, keepAlpha: false);
         var chain = new List<Image8> { o };
         while (chain.Count <= levels && chain[^1].Width % 2 == 0 && chain[^1].Height % 2 == 0)
             chain.Add(Mips.Mean(chain[^1]));
@@ -93,7 +90,6 @@ public sealed class SpriteImages
     }
 
     /// <summary>Level 0 and up to <paramref name="levels"/> halvings, while the size stays even.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static Image8[] Chain(Image8 level0, bool height, int levels)
     {
         var chain = new List<Image8> { level0 };
@@ -101,15 +97,7 @@ public sealed class SpriteImages
             chain.Add(height ? Mips.Heights(chain[^1]) : Mips.Half(chain[^1], max: false));
         if (!height)
             foreach (var l in chain)
-            {
-                var d = l.Data;
-                for (int i = 0; i < d.Length; i += 4)
-                {
-                    int a = d[i + 3];
-                    for (int k = 0; k < 3; k++)
-                        d[i + k] = (byte)((d[i + k] * a + 127) / 255);
-                }
-            }
+                Mips.Premultiply(l.Data, l.Data, l.Data, keepAlpha: true);
         return chain.ToArray();
     }
 }

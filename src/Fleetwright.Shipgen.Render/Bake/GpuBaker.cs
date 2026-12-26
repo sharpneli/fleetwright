@@ -76,6 +76,14 @@ public sealed unsafe class GpuBaker : IDisposable
     {
     }
 
+    /// <summary>A device for bakers alone, theirs to share and the caller's to destroy, SDL's video already up: beside a window's,
+    /// whose queue its frames hold up (each submission waited for one, vsync and all: docs/profiling.md, 2026-12-26).</summary>
+    public static SDL_GPUDevice* DeviceForBakes()
+    {
+        var d = SDL_CreateGPUDevice(SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_SPIRV, Environment.GetEnvironmentVariable("FLEETWRIGHT_GPU_DEBUG") == "1", (byte*)null);
+        return d != null ? d : throw new InvalidOperationException($"SDL_CreateGPUDevice: {SDL_GetError()}");
+    }
+
     static SDL_GPUDevice* OwnDevice()
     {
         if (!SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO))
@@ -328,7 +336,9 @@ public sealed unsafe class GpuBaker : IDisposable
         var dl = Lower.Run(sc, Samples);
         int w = sc.WidthPx, h = sc.HeightPx;
         double pxPerM = sc.Scale;
+        var strips = File(dl);
         Upload(dl);
+        var boxes = Boxes(dl);
         var o = new BakedLayers(new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 2));
         Image8[] layers = [o.Colour, o.Normal, o.Material, o.Height];
         int border = (int)Math.Ceiling(ReachM * pxPerM) + 2, step = Tile / Samples - 2 * border;
@@ -336,11 +346,66 @@ public sealed unsafe class GpuBaker : IDisposable
             (border, step) = (0, Tile / Samples);
         for (int ty = 0; ty < h; ty += step)
             for (int tx = 0; tx < w; tx += step)
-                BakeTile(dl, materials, sc, layers, tx, ty, Math.Min(step, w - tx), Math.Min(step, h - ty), border);
+                BakeTile(dl, boxes, strips, materials, sc, layers, tx, ty, Math.Min(step, w - tx), Math.Min(step, h - ty), border);
         return o;
     }
 
-    void BakeTile(DrawList dl, Materials materials, Scene sc, Image8[] layers, int tx, int ty, int tw, int th, int border)
+    /// <summary>An outline's edges filed by strips along the canvas (N of them, 0: it isn't; the first's entry at First).</summary>
+    readonly record struct Strips(int First, int N, float Left, float PerPx);
+
+    /// <summary>The long outlines' edges filed by where they lie along the canvas, after the list's own: an entry a strip (its first edge
+    /// and how many), then each strip's edges, those the chamfer can reach from it. The shader asks every sample's distance to its
+    /// outline, and a deck's has hundreds of edges, all but a few of them far off.</summary>
+    static Strips[] File(DrawList dl)
+    {
+        const int Few = 12;
+        const float Wide = 48;   // samples
+        var filed = new Strips[dl.Ops.Count];
+        for (int i = 0; i < filed.Length; i++)
+        {
+            var op = dl.Ops[i];
+            if (op.Kind != OpKind.Fill || op.Edges <= Few || op.Relief.BevelPx <= 0)
+                continue;
+            float left = float.PositiveInfinity, right = float.NegativeInfinity, reach = op.Relief.BevelPx + 1;
+            for (int e = op.FirstEdge; e < op.FirstEdge + op.Edges; e++)
+                (left, right) = (Math.Min(left, Math.Min(dl.Edges[e].X, dl.Edges[e].Z)), Math.Max(right, Math.Max(dl.Edges[e].X, dl.Edges[e].Z)));
+            int n = Math.Clamp((int)((right - left) / Wide), 1, 512), first = dl.Edges.Count;
+            if (n < 2)
+                continue;
+            float wide = (right - left) / n;
+            for (int k = 0; k < n; k++)
+                dl.Edges.Add(default);
+            for (int k = 0; k < n; k++)
+            {
+                float from = left + k * wide - reach, to = left + (k + 1) * wide + reach;
+                int at = dl.Edges.Count;
+                for (int e = op.FirstEdge; e < op.FirstEdge + op.Edges; e++)
+                    if (dl.Edges[e] is var ab && Math.Min(ab.X, ab.Z) <= to && Math.Max(ab.X, ab.Z) >= from)
+                        dl.Edges.Add(ab);
+                dl.Edges[first + k] = new Vector4(at, dl.Edges.Count - at, 0, 0);
+            }
+            filed[i] = new Strips(first, n, left, 1 / wide);
+        }
+        return filed;
+    }
+
+    /// <summary>Each op's box, canvas samples: its corners' least x and y, then their most.</summary>
+    static Vector4[] Boxes(DrawList dl)
+    {
+        var verts = CollectionsMarshal.AsSpan(dl.Verts);
+        var boxes = new Vector4[dl.Ops.Count];
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var op = dl.Ops[i];
+            Vector2 lo = new(float.PositiveInfinity), hi = new(float.NegativeInfinity);
+            foreach (var v in verts.Slice(op.First, op.Count))
+                (lo, hi) = (Vector2.Min(lo, v), Vector2.Max(hi, v));
+            boxes[i] = new Vector4(lo, hi.X, hi.Y);
+        }
+        return boxes;
+    }
+
+    void BakeTile(DrawList dl, Vector4[] boxes, Strips[] strips, Materials materials, Scene sc, Image8[] layers, int tx, int ty, int tw, int th, int border)
     {
         var cmd = SDL_AcquireGPUCommandBuffer(dev);
         var targets = stackalloc SDL_GPUColorTargetInfo[4];
@@ -361,13 +426,16 @@ public sealed unsafe class GpuBaker : IDisposable
         var pass = SDL_BeginGPURenderPass(cmd, targets, 4, &dti);
         if (dl.Verts.Count > 0)
         {
+            // only what the resolve can read of the tile: its own pixels, the border round them, and as far past as AO looks
+            int look = (int)Math.Ceiling(ReachM * sc.Scale) + 2;
+            int dw = Math.Min(Tile, (2 * border + tw + look) * Samples), dh = Math.Min(Tile, (2 * border + th + look) * Samples);
             var bind = new SDL_GPUBufferBinding { buffer = vbuf, offset = 0 };
             SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
             var e = ebuf;
             SDL_BindGPUFragmentStorageBuffers(pass, 0, &e, 1);
             var xf = new Vector4(2f / Tile, -2f / Tile, -1f - 2f * ox / Tile, 1f + 2f * oy / Tile);
             SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&xf), 16);
-            Draw(cmd, pass, dl, materials, sc);
+            Draw(cmd, pass, dl, boxes, strips, new Vector4(ox - 1, oy - 1, ox + dw + 1, oy + dh + 1), materials, sc);
         }
         SDL_EndGPURenderPass(pass);
 
@@ -375,7 +443,8 @@ public sealed unsafe class GpuBaker : IDisposable
             targets[i].texture = (SDL_GPUTexture*)results[i];
         pass = SDL_BeginGPURenderPass(cmd, targets, 4, null);
         SDL_BindGPUGraphicsPipeline(pass, resolve);
-        var view = new SDL_GPUViewport { w = OutTile, h = OutTile, max_depth = 1 };
+        // only what's read back (not by a scissor: SDL's debug layer, several bakers at once, held some to another's target and stopped)
+        var view = new SDL_GPUViewport { w = tw, h = th, max_depth = 1 };
         SDL_SetGPUViewport(pass, &view);
         var tex = stackalloc SDL_GPUTextureSamplerBinding[4];
         for (int i = 0; i < 4; i++)
@@ -417,7 +486,7 @@ public sealed unsafe class GpuBaker : IDisposable
     /// <summary>shipbake.frag's Paint block.</summary>
     struct BakePaint
     {
-        public Vector4 Colour, P0, P1, Relief, Material, Frame, Worn;
+        public Vector4 Colour, P0, P1, Relief, Material, Frame, Worn, Strips;
     }
 
     static void Use(SDL_GPURenderPass* pass, ref SDL_GPUGraphicsPipeline* bound, SDL_GPUGraphicsPipeline* p, int stencilRef)
@@ -430,15 +499,24 @@ public sealed unsafe class GpuBaker : IDisposable
         SDL_SetGPUStencilReference(pass, (byte)stencilRef);
     }
 
-    void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, DrawList dl, Materials materials, Scene sc)
+    /// <summary>The ops in order, but those whose box is clear of the part of the canvas the tile draws: they'd touch no sample (a
+    /// clip's depth still counts).</summary>
+    void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, DrawList dl, Vector4[] boxes, Strips[] strips, Vector4 part, Materials materials, Scene sc)
     {
         int depth = 0;
         SDL_GPUGraphicsPipeline* bound = null;
         var frame = new Vector4((float)sc.X, (float)sc.Y, (float)(1 / (sc.Scale * Samples)), sc.Seed);
-        foreach (var op in dl.Ops)
+        for (int i = 0; i < boxes.Length; i++)
         {
+            var op = dl.Ops[i];
             if (op.Count == 0)
                 continue;
+            var box = boxes[i];
+            if (box.X > part.Z || box.Z < part.X || box.Y > part.W || box.W < part.Y)
+            {
+                depth += op.Kind == OpKind.PushClip ? 1 : op.Kind == OpKind.PopClip ? -1 : 0;
+                continue;
+            }
             uint n = (uint)op.Count, first = (uint)op.First;
             switch (op.Kind)
             {
@@ -453,8 +531,9 @@ public sealed unsafe class GpuBaker : IDisposable
                         var paint = new BakePaint
                         {
                             Colour = op.Colour, P0 = op.Relief.P0, P1 = op.Relief.P1,
-                            Relief = new Vector4((float)op.Relief.Kind, op.Edges > 0 ? op.Relief.BevelPx : 0, op.Relief.BevelM, op.FirstEdge),
+                            Relief = new Vector4((float)op.Relief.Kind, op.Edges > 0 ? op.Relief.BevelPx : 0, op.Relief.BevelM, strips[i].N > 0 ? strips[i].First : op.FirstEdge),
                             Material = new Vector4((float)rough, (float)metal, (float)op.Finish, op.Edges), Frame = frame, Worn = sc.Worn,
+                            Strips = new Vector4(strips[i].Left, strips[i].PerPx, strips[i].N, 0),
                         };
                         if (op.Finish >= Finish.Soot)
                             paint.P0 = op.Mark;

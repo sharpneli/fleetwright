@@ -47,4 +47,35 @@ public class ReliefTests
                     Assert.Equal(w > 0 ? (byte)Math.Round(four.Sum(i => (double)im.Data[i + 3] * normal.Data[i + k]) / w) : up[k], tilted.Data[o + k]);
             }
     }
+
+    /// <summary>The halvings and the premultiplying that go a pixel or more at once answer as a byte at a time does.</summary>
+    [Fact]
+    public void Bytes_together_are_the_bytes_alone()
+    {
+        var rng = new Random(9);
+        Image8 im = new(62, 10, 4), cover = new(62, 10, 4), height = new(62, 10, 2);
+        rng.NextBytes(im.Data);
+        rng.NextBytes(cover.Data);
+        rng.NextBytes(height.Data);
+        for (int i = 0; i < 620; i++)
+            cover.Data[4 * i + 3] = (i % 5) switch { 0 => 0, 1 => 255, _ => (byte)rng.Next(256) };
+        im.Data.AsSpan(0, 160).Clear();
+        Image8 mean = Mips.Mean(im), most = Mips.Half(height, max: true);
+        for (int y = 0; y < 5; y++)
+            for (int x = 0; x < 31; x++)
+            {
+                for (int k = 0; k < 4; k++)
+                    Assert.Equal((new[] { 0, 1, 62, 63 }.Sum(d => im.Data[(2 * y * 62 + 2 * x + d) * 4 + k]) + 2) / 4, mean.Data[(y * 31 + x) * 4 + k]);
+                for (int k = 0; k < 2; k++)
+                    Assert.Equal(new[] { 0, 1, 62, 63 }.Max(d => height.Data[(2 * y * 62 + 2 * x + d) * 2 + k]), most.Data[(y * 31 + x) * 2 + k]);
+            }
+        byte[] by = new byte[im.Data.Length], own = [.. cover.Data];
+        Mips.Premultiply(im.Data, cover.Data, by, keepAlpha: false);
+        Mips.Premultiply(own, own, own, keepAlpha: true);
+        for (int i = 0; i < by.Length; i++)
+        {
+            Assert.Equal((byte)((im.Data[i] * cover.Data[i | 3] + 127) / 255), by[i]);
+            Assert.Equal((i & 3) == 3 ? cover.Data[i] : (byte)((cover.Data[i] * cover.Data[i | 3] + 127) / 255), own[i]);
+        }
+    }
 }

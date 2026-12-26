@@ -123,6 +123,8 @@ public sealed unsafe class ShipArtLibrary : IDisposable
     public const int MipLevels = 7;
 
     readonly SDL_GPUDevice* device;
+    // the bakers' own (what's baked comes back through the CPU, so it needn't be the game's), made meanwhile: a tenth of a second
+    readonly Task<nint> bakeDevice = Task.Run(() => (nint)GpuBaker.DeviceForBakes());
     readonly ConcurrentQueue<(int Id, ShipSprites Sprites, SpriteImages Images, int[] ClassMount)> pending = new();
     readonly Dictionary<int, ShipArt> art = [];
     readonly ThreadLocal<GpuBaker> bakers;
@@ -136,7 +138,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
     {
         this.device = device;
         this.registry = registry;
-        bakers = new ThreadLocal<GpuBaker>(() => new GpuBaker(device), trackAllValues: true);
+        bakers = new ThreadLocal<GpuBaker>(() => new GpuBaker((SDL_GPUDevice*)bakeDevice.Result), trackAllValues: true);
         registry.Built += Draw;
     }
 
@@ -236,6 +238,7 @@ public sealed unsafe class ShipArtLibrary : IDisposable
         foreach (var b in bakers.Values)
             b.Dispose();
         bakers.Dispose();
+        SDL_DestroyGPUDevice((SDL_GPUDevice*)bakeDevice.Result);
     }
 }
 
