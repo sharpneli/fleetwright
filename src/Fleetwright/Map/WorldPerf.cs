@@ -42,6 +42,7 @@ public sealed class WorldPerf
     readonly long[] runSim0 = new long[Probes.Capacity], runSimCalls0 = new long[Probes.Capacity], runUi0 = new long[Probes.Capacity];
     long runStart, runGameMs0;
     int runG0 = -1, runG1, runG2;
+    readonly List<(long GameMs, long At)> quarters = new(400);   // the clock past each quarter hour of the run, and when (Report)
     readonly long[] runSimMax = new long[Probes.Capacity];
     readonly long[] runUiMax = new long[Probes.Capacity];
 
@@ -50,20 +51,11 @@ public sealed class WorldPerf
     public void Frame(Snapshot s, double dt, int generation, long drawMs)
     {
         long now = Probes.Now;
-        if (generation != lastGeneration)
+        if (generation != lastGeneration || restart)
         {
-            lastGeneration = generation;
+            (lastGeneration, restart) = (generation, false);
             (lastSequence, lastGameMs) = (-1, long.MinValue);
-            Start(s, now);
-            run.Clear();
-            Array.Copy(s.Probes.Ticks, runSim0, Probes.Capacity);
-            Array.Copy(s.Probes.Calls, runSimCalls0, Probes.Capacity);
-            runGameMs0 = s.Time.Ms;
-            Array.Copy(Ui.Ticks, runUi0, Probes.Capacity);
-            Array.Clear(runSimMax);
-            Array.Clear(runUiMax);
-            runStart = now;
-            (runG0, runG1, runG2) = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+            StartRun(s, now);
         }
 
         // the clock as the screen sees it
@@ -76,6 +68,8 @@ public sealed class WorldPerf
         if (lastGameMs != long.MinValue && run.Count < run.Capacity)
             run.Add(((float)game, (float)expected, (float)age, !fresh && expected > 0));
         (lastSequence, lastGameMs) = (s.Sequence, drawMs);
+        if (quarters.Count > 0 && s.Time.Ms - quarters[^1].GameMs >= 900_000 && quarters.Count < quarters.Capacity)
+            quarters.Add((s.Time.Ms, now));
         frames++;
         if (!fresh && expected > 0)
             stale++;
@@ -123,6 +117,30 @@ public sealed class WorldPerf
         Achieved = s.AchievedSpeed;
         BehindMs = s.Target.Ms - s.Time.Ms;
         Start(s, now);
+    }
+
+    bool restart;
+
+    /// <summary>The run's figures from the next frame on (-frametimes=@HH:MM: race to a moment, measure from it).</summary>
+    public void Restart() => restart = true;
+
+    void StartRun(Snapshot s, long now)
+    {
+        Start(s, now);
+        run.Clear();
+        Array.Copy(s.Probes.Ticks, runSim0, Probes.Capacity);
+        Array.Copy(s.Probes.Calls, runSimCalls0, Probes.Capacity);
+        runGameMs0 = s.Time.Ms;
+        quarters.Clear();
+        quarters.Add((s.Time.Ms, now));
+        Array.Copy(Ui.Ticks, runUi0, Probes.Capacity);
+        Array.Clear(runSimMax);
+        Array.Clear(runUiMax);
+        runStart = now;
+        (runG0, runG1, runG2) = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+        effectFrames = UiBytes = UiFrames = 0;
+        Array.Clear(effectSum);
+        Array.Clear(effectMax);
     }
 
     void Start(Snapshot s, long now)
@@ -223,6 +241,10 @@ public sealed class WorldPerf
         double gameSeconds = (s.Time.Ms - runGameMs0) / 1000.0;
         sb.AppendLine($"world over {run.Count} frames ({seconds:F1} s), asked {s.Speed:G4}x, achieved {s.AchievedSpeed:F0}x at the end, " +
                       $"{gameSeconds / seconds:F0}x over the run ({gameSeconds:F0} game s):");
+        // the speed by the game's quarter hour: a build warming up (docs/profiling.md "The game against the sim alone"), a fight growing
+        if (quarters.Count > 1)
+            sb.AppendLine("  by quarter hour: " + string.Join(" ", quarters.Zip(quarters.Skip(1),
+                (a, b) => $"{(b.GameMs - a.GameMs) / Math.Max(Probes.Ms(b.At - a.At), 1):F0}x")));
         if (ratio.Length > 0)
             sb.AppendLine($"  game time a frame over the achieved speed's: p1 {ratio[ratio.Length / 100]:F2}, p50 {ratio[ratio.Length / 2]:F2}, " +
                           $"p99 {ratio[ratio.Length * 99 / 100]:F2}, max {ratio[^1]:F2}; {moving.Count(r => r.Stale)} stale frames; " +

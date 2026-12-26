@@ -5,6 +5,7 @@ public static unsafe class Program
     public static int Main(string[] args)
     {
         AppLog.Start(args);   // the log and the crash handlers before anything else
+        Sim.FullSpeed.Ask();   // or Windows runs the sim a quarter slower whenever another window is in front
         // Parse command line arguments
         int screenshotFrame = -1;
         TimeSpan? screenshotAt = null;
@@ -535,14 +536,15 @@ public static unsafe class Program
             if (timesFrom is { } times)
                 engine.FrameTimesFrom = () =>
                 {
-                    if (world.Current.Time.ToUtc().TimeOfDay < times.At)
+                    if (world.Beginning || world.Current.Time.ToUtc().TimeOfDay < times.At)   // the world before the scenario's has a clock too
                         return false;
                     if (times.Speed > 0)
                         world.Send(Sim.Command.SetSpeed(times.Speed));
+                    world.Perf.Restart();
                     return true;
                 };
             if (screenshotAt is { } shotAt)
-                engine.ScreenshotWhen = () => world.Current.Time.ToUtc().TimeOfDay >= shotAt;
+                engine.ScreenshotWhen = () => !world.Beginning && world.Current.Time.ToUtc().TimeOfDay >= shotAt;
             foreach (var grp in devGroups)
                 foreach (var c in DevGroup(grp))
                     world.Send(c);

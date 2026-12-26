@@ -289,6 +289,7 @@ public static class Program
             Console.WriteLine(Usage);
             return args.Length == 0 ? 1 : 0;
         }
+        FullSpeed.Ask();   // or Windows runs every bench a quarter slower, having no window (docs/profiling.md)
         Console.OutputEncoding = System.Text.Encoding.UTF8;   // ships' names: Lützow, Fürst Bismarck
         var a = new Args(args.Skip(1));
         try
@@ -315,7 +316,7 @@ public static class Program
                 "sprite-check" => Check(a, RenderGolden.CheckSprite),
                 "sim" => SimCmd(a),
                 "replay" => ReplayRun.Run(a.Positional.FirstOrDefault() ?? throw new ArgumentException("replay: give a .replay file"),
-                    a.Get("land") ?? Path.Combine(Root(a), "..", "Content", "World", "land-10m.bin"), a.Get("to"), !a.Has("no-land")),
+                    a.Get("land") ?? Path.Combine(Root(a), "..", "Content", "World", "land-10m.bin"), a.Get("to"), !a.Has("no-land"), a.Int("workers", -1), a.Has("cost"), a.Get("from")),
                 "load" => LoadBench.Run(a.Positional.FirstOrDefault() ?? Path.Combine(Root(a), "..", "Content", "Scenarios", "jutland.json"), Settings(a),
                     Path.Combine(Root(a), "designs"), a.Int("repeat", 3), a.Int("slowest", 5)),
                 "workers" => WorkersBench.Run(a.Int("items", 250), D(a, "item-ns", 160), D(a, "gap-us", 100), a.Int("dispatches", 20_000)),
