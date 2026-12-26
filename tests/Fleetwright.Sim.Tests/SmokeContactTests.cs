@@ -96,6 +96,30 @@ public class SmokeContactTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_ship_known_by_her_smoke_alone_isnt_taken_for_one_lying_still()
+    {
+        // her track starts with no course or speed (docs/battle/smoke.md Z6): its zero is unknown, not stopped, and a torpedo
+        // officer reckons with what it may be (docs/battle/torpedo-use.md TU6: they fired at 7 km at ships "lying still")
+        var w = new World(Start, 3, Settings with { RailsEnabled = false });
+        int o = w.Ships.AddClass(Fleet.Get("dreadnought").Class!), t = w.Ships.AddClass(Fleet.Get("lion").Class!);
+        w.Apply(Command.SetWeather(25_000, 270, 8));
+        w.Apply(ShipSystem.Spawn(o, 56.5, 4.0, 0, 0, 0));
+        w.Apply(ShipSystem.Spawn(t, 56.5, 4.0 + 45 / (111.32 * Math.Cos(56.5 * Math.PI / 180)), 270, 25, 1));
+        int i = -1;
+        for (int k = 0; k < 3600 && i < 0; k++)
+        {
+            w.AdvanceTo(w.Time + 1000);
+            i = w.Sightings.Of(0)?.IndexOf(2) ?? -1;
+        }
+        Assert.True(i >= 0, "never seen");
+        var pic = w.Sightings.Of(0)!;
+        Assert.Equal(ContactLevel.Smoke, pic[i].Level);
+        double held = Fleetwright.Sim.Ai.Captains.CaptainLayer.SpeedAsHeld(pic, i, w.Time.Ms, Settings);
+        output.WriteLine($"track {pic[i].Velocity.Length:0.0} m/s, reckoned with {held:0.0}");
+        Assert.True(pic[i].Velocity.Length < 1 && held > Settings.SightSmokeSpeedSigmaMs);
+    }
+
+    [Fact]
     public void A_coal_ships_smoke_is_seen_before_she_is()
     {
         // Lion-like closing from 48 km on a 40 km day: her smoke first, then the ship (bow on, she goes in and out of

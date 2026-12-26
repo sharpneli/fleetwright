@@ -1131,20 +1131,43 @@ public static class Matchup
     /// the tracks, and play reads that better than a shot on her beam): the range over its speed less hers.</summary>
     public static double TorpedoHit(in TorpedoRow t, double rangeM, double targetMs, double lengthM, SimSettings s, double reachShare = 1, bool slow = false)
     {
-        double v = Setting(t, rangeM, targetMs, reachShare, slow), closing = v - targetMs;
+        double v = Setting(t, rangeM, targetMs, s, reachShare, slow), closing = v - targetMs;
         return closing > 0
             ? Math.Min(s.MatchupTorpedoHitMax, Maths.Pow(s.MatchupTorpedoHitS * closing / rangeM, s.MatchupTorpedoHitPower)) * Math.Sqrt(lengthM / s.MatchupTorpedoLengthM)
             : 0;
     }
 
+    /// <summary>The furthest a torpedo at a ship (her speed, her length) still has <see cref="SimSettings.TorpedoMinHit"/>'s
+    /// chance (<see cref="TorpedoHit"/> turned round, on either setting within its reach), m; 0 where it never has.</summary>
+    public static double TorpedoReachM(in TorpedoRow t, double targetMs, double lengthM, SimSettings s, double reachShare = 1, bool slow = false)
+    {
+        double size = Math.Sqrt(lengthM / s.MatchupTorpedoLengthM);
+        if (s.MatchupTorpedoHitMax * size < s.TorpedoMinHit)
+            return 0;
+        double k = s.MatchupTorpedoHitS * Maths.Pow(size / s.TorpedoMinHit, 1 / s.MatchupTorpedoHitPower);
+        double far = slow ? On(t.SlowKn, t.SlowRangeM * reachShare) : 0;
+        // where the slow one reaches, the fast is set within its share alone (Setting)
+        return Math.Max(far, On(t.FastKn, t.FastRangeM * (far > 0 ? Math.Min(reachShare, s.TorpedoFastShare) : reachShare)));
+
+        double On(double kn, double reach)
+        {
+            double v = kn * Handling.MsPerKnot;
+            return v > targetMs ? Math.Min(k * (v - targetMs), reach * Math.Sqrt(1 - targetMs * targetMs / (v * v))) : 0;
+        }
+    }
+
     /// <summary>The setting a torpedo is fired on at a ship on its beam at a range (her speed <paramref name="targetMs"/>),
     /// its speed, m/s, as <c>TorpedoAim.Setting</c> picks it: the fast one if the run there (it meets her where its speed
-    /// across her track closes the range) is within <paramref name="reachShare"/> of its range, else the slow one if
-    /// <paramref name="slow"/> and it reaches; 0 if neither does (or she's as fast as it).</summary>
-    public static double Setting(in TorpedoRow t, double rangeM, double targetMs, double reachShare = 1, bool slow = false)
+    /// across her track closes the range) is within <see cref="SimSettings.TorpedoFastShare"/> of its range, else the slow one if
+    /// <paramref name="slow"/> and it reaches (its run within <paramref name="reachShare"/> of its range), else the fast if it
+    /// does; 0 if neither does (or she's as fast as it).</summary>
+    public static double Setting(in TorpedoRow t, double rangeM, double targetMs, SimSettings s, double reachShare = 1, bool slow = false)
     {
         double fast = Reaches(t.FastKn, t.FastRangeM * reachShare, rangeM, targetMs);
-        return fast > 0 || !slow ? fast : Reaches(t.SlowKn, t.SlowRangeM * reachShare, rangeM, targetMs);
+        if (!slow || Reaches(t.FastKn, t.FastRangeM * Math.Min(reachShare, s.TorpedoFastShare), rangeM, targetMs) > 0)
+            return fast;
+        double far = Reaches(t.SlowKn, t.SlowRangeM * reachShare, rangeM, targetMs);
+        return far > 0 ? far : fast;
 
         static double Reaches(double kn, double reach, double rangeM, double targetMs)
         {

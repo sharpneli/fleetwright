@@ -716,7 +716,7 @@ public sealed partial class CaptainLayer
         double keep = cap.Attacking || onOrder ? -1 : double.NaN;   // worked out when first asked
         // in sight, or seen by her lights lately: the record's boats fired on searchlights and flashes (docs/battle/night.md Q14)
         if (cap.Fire == FireOrder.Engage && pic.IndexOf(cap.FireTarget) is int ei and >= 0 && pic.Aimable(ei, now, s) && Run(ctx, pic, own, ei, speed) is var er &&
-            er <= reach && TorpedoChance(ctx, pic, ei, er, speed) >= s.TorpedoMinChance && WorthKeeping(ctx, own, pic, ei, ref keep))
+            er <= reach && WorthKeeping(ctx, own, pic, ei, ref keep))
             target = cap.FireTarget;
         if (target == 0 && !onOrder)
         {
@@ -726,7 +726,7 @@ public sealed partial class CaptainLayer
                 if (!Opens(ctx, own, pic[i], seen.Position(own.Side, i)))
                     continue;   // not known for a foe (docs/battle/night.md Q6)
                 double run = Run(ctx, pic, own, i, speed), by = run * TorpedoSized(s, Size(ctx, own, pic[i]));
-                if (run <= reach && by < bestBy && TorpedoChance(ctx, pic, i, run, speed) >= s.TorpedoMinChance && WorthKeeping(ctx, own, pic, i, ref keep))
+                if (run <= reach && by < bestBy && WorthKeeping(ctx, own, pic, i, ref keep))
                     (target, bestBy) = (pic[i].Entity, by);
             }
         }
@@ -740,12 +740,13 @@ public sealed partial class CaptainLayer
         }
         int ti = pic.IndexOf(target);
         var (tq, tv, _) = pic.EstimateAt(ti, now, s);
-        if (!TorpedoAim.Intercept(own.Position, tq, tv, speed, out double toward, out double runM))
+        // on the setting the torpedo system will give it, not the reach's: its track and its time
+        if (!TorpedoAim.Setting(Longest(cls), own.Position, tq, tv, s.TorpedoFastShare, out speed, out double range, out double toward, out double runM))
             return;
         var aim = own.Position;
         var fwd = Earth.Forward(aim, toward);
         Earth.Advance(ref aim, ref fwd, 1000);
-        if (lines.TorpedoFoul(ctx, own, aim, reach / s.TorpedoFireShare, speed))
+        if (lines.TorpedoFoul(ctx, own, aim, range, speed))
         {
             Wait(ref cap);   // a friend on the track: not now
             return;
@@ -754,7 +755,7 @@ public sealed partial class CaptainLayer
         (cap.TorpedoMs, cap.TorpedoDueMs) = (now, Math.Max(cap.TorpedoDueMs, now + (long)(runM / speed * 1000)));
         Rest(cap).LaunchWhy = !cap.Attacking ? (target == cap.FireTarget && cap.Fire == FireOrder.Engage ? TorpedoWhy.Engaged : TorpedoWhy.AtWill)
             : cap.AttackOrdered ? TorpedoWhy.OrderedAttack : TorpedoWhy.OwnAttack;
-        Rest(cap).LaunchChance = (float)TorpedoChance(ctx, pic, ti, runM, speed);
+        Rest(cap).LaunchChance = (float)TorpedoForecast(ctx, pic, ti, own);
     }
 
     // the coarse fire watch's ships (docs/battle/night.md Q11): those whose think found a target for their torpedoes but
@@ -854,9 +855,9 @@ public sealed partial class CaptainLayer
             ctx.World.Torpedoes.Ready(ctx.World, entity, target) == 0)
             return false;
         var own = ctx.Ships[slot];
-        var (range, speed) = AttackSetting(ctx, own.Handling.Class, own.Position);   // by day the long setting (BL5)
         var (tq, tv, _) = pic.EstimateAt(ti, ctx.NowMs, s);
-        if (!TorpedoAim.Intercept(own.Position, tq, tv, speed, out double toward, out double runM))
+        // the setting the torpedo system will give it: its track and its time
+        if (!TorpedoAim.Setting(Longest(own.Handling.Class), own.Position, tq, tv, s.TorpedoFastShare, out double speed, out double range, out double toward, out double runM))
             return false;
         if (tubesDeg != 0 && Math.Abs(Wrap180(Wrap180(toward - own.HeadingDeg) - tubesDeg)) > 90)
             return false;   // the turn not yet round far enough
@@ -867,7 +868,7 @@ public sealed partial class CaptainLayer
             return false;
         ctx.Issue(TorpedoSystem.Launch(entity, target, s.TorpedoSpread));
         (cap.TorpedoMs, cap.TorpedoDueMs) = (ctx.NowMs, Math.Max(cap.TorpedoDueMs, ctx.NowMs + (long)(runM / speed * 1000)));
-        (Rest(cap).LaunchWhy, Rest(cap).LaunchChance) = (TorpedoWhy.Signal, (float)TorpedoChance(ctx, pic, ti, runM, speed));
+        (Rest(cap).LaunchWhy, Rest(cap).LaunchChance) = (TorpedoWhy.Signal, (float)TorpedoForecast(ctx, pic, ti, own));
         return true;
     }
 
@@ -883,42 +884,21 @@ public sealed partial class CaptainLayer
         return false;
     }
 
-    /// <summary>The run a torpedo at a speed needs to meet a contact going on as its navy holds it, m (infinite when it
-    /// can't).</summary>
-    /// <summary>The chance a torpedo fired now at a contact finds a ship (docs/battle/balance.md BL5; the user: no long
-    /// shots at "fast dodging targets", a line of battleships yes): what she presents, her length and her line's within
-    /// <see cref="SimSettings.TorpedoLineM"/> of her (a track that misses one finds the next), against how far she can be
-    /// from where it's aimed by the time it gets there, <see cref="SimSettings.TorpedoDodgeShare"/> of her speed as seen
-    /// times the run's time: L / (L + k V T). A long run at a fast ship, near nothing; at a line, a fair one.</summary>
-    public double TorpedoChance(in AiContext ctx, Picture pic, int i, double runM, double speedMs)
+    /// <summary>The forecast hit of one torpedo of a ship's fired now at a contact (<see cref="Matchup.TorpedoHit"/>, fitted on
+    /// play), on her range and speed as her navy holds them, their errors with them (<see cref="RangeAsHeld"/>,
+    /// <see cref="SpeedAsHeld"/>): what every captain and a flotilla's admiral fire by, at
+    /// <see cref="SimSettings.TorpedoMinHit"/> or better (docs/battle/torpedo-use.md TU6).</summary>
+    internal static double TorpedoForecast(in AiContext ctx, Picture pic, int i, ShipState own)
     {
         var s = ctx.Settings;
-        var (q, v, _) = pic.EstimateAt(i, ctx.NowMs, s);
-        int e = pic[i].Entity, slot = ctx.Ships.SlotOf(e);
-        if (slot < 0 || !(runM < double.PositiveInfinity))
+        if (own.Handling.Class.Launchers.Length == 0 || ctx.Ships.SlotOf(pic[i].Entity) is not (int slot and >= 0))
             return 0;
-        var t = ctx.Ships[slot];
-        double presented = t.Handling.Class.Motion.LengthM;
-        if (groups.Of(e) is { } g)
-        {
-            // her line's ships near her, as far along it as they reach either way (what a lookout sees of a line)
-            double lo = 0, hi = 0;
-            var line = g.Line;
-            for (int k = 0; k < line.Count; k++)   // by index: a foreach over the interface would allocate its enumerator
-                if (line[k] is int m && m != e && ctx.Ships.SlotOf(m) is int ms and >= 0)
-                {
-                    var d = ctx.Ships[ms].Position - t.Position;
-                    if (d.Length > s.TorpedoLineM)
-                        continue;
-                    double along = Vec3d.Dot(d, t.Forward);
-                    (lo, hi) = (Math.Min(lo, along), Math.Max(hi, along));
-                }
-            presented += hi - lo;
-        }
-        double away = s.TorpedoDodgeShare * v.Length * runM / Math.Max(speedMs, 0.1);
-        return presented / (presented + away);
+        return Matchup.TorpedoHit(Longest(own.Handling.Class), RangeAsHeld(pic, i, own.Position, ctx.NowMs, s), SpeedAsHeld(pic, i, ctx.NowMs, s),
+            ctx.Ships[slot].Handling.Class.Motion.LengthM, s, s.TorpedoFireShare, !AiNight.At(ctx, own.Position, ctx.World.Time));
     }
 
+    /// <summary>The run a torpedo at a speed needs to meet a contact going on as its navy holds it, m (infinite when it
+    /// can't).</summary>
     double Run(in AiContext ctx, Picture pic, ShipState own, int i, double speedMs)
     {
         var (q, v, _) = pic.EstimateAt(i, ctx.NowMs, ctx.Settings);
@@ -968,26 +948,27 @@ public sealed partial class CaptainLayer
     /// enough go; at a destroyer a boat fires only close in, where a torpedo can't miss her much, while a battle line is
     /// about; with none held, light ships are what there is. And never on a forecast hit under
     /// <see cref="SimSettings.TorpedoMinHit"/>, whatever she is: a long shot at the edge of the reach, a torpedo thrown
-    /// away (the forecast in place of <see cref="TorpedoChance"/>, which doesn't measure hits: TU0 finding 4).
-    /// <paramref name="keep"/> is the kept worth, worked out on the first ask (NaN) and kept for the think (negative: no
-    /// gate, an attack or a ship ordered on).</summary>
+    /// away; in an attack too (TU6).
+    /// <paramref name="keep"/> is the kept worth, worked out on the first ask (NaN) and kept for the think (negative: only
+    /// the floor, an attack or a ship ordered on).</summary>
     bool WorthKeeping(in AiContext ctx, ShipState own, Picture pic, int i, ref double keep)
     {
-        if (keep < 0)
-            return true;
         var s = ctx.Settings;
+        if (keep < 0)
+            return TorpedoForecast(ctx, pic, i, own) >= s.TorpedoMinHit;
         ref readonly var t = ref Longest(own.Handling.Class);
         bool dark = AiNight.At(ctx, own.Position, ctx.World.Time);
         if (double.IsNaN(keep))
             keep = KeepWorth(ctx, own, pic, t, dark);
-        double range = (pic.EstimateAt(i, ctx.NowMs, s).Position - own.Position).Length;
+        double range = RangeAsHeld(pic, i, own.Position, ctx.NowMs, s);
         double worth = TorpedoWorth(ctx, pic, i, t, range, s.TorpedoFireShare, !dark, SizeRank.TonnageOf(ctx.World, Judge.Matchups, own.Side, pic[i]), out double hit);
         return hit >= s.TorpedoMinHit && worth >= s.TorpedoKeepShare * keep;
     }
 
     /// <summary>What one torpedo fired at a contact from a range is likely to take from her, tonnes: the matchup's forecast of
     /// its hit (<see cref="Matchup.TorpedoHit"/>, fitted on play: docs/battle/balance.md P11) on her speed as her navy holds
-    /// it and her length, less its duds, times the tonnes a hit puts out of the fight as her navy takes her size
+    /// it (<see cref="SpeedAsHeld"/>) and her length, less its duds, times the tonnes a hit puts out of the
+    /// fight as her navy takes her size
     /// (<see cref="Matchup.OutShare(double, double)"/> of its <see cref="Matchup.TorpedoExponent"/>): the one model the
     /// matchup's judgement reads.</summary>
     double TorpedoWorth(in AiContext ctx, Picture pic, int i, in TorpedoRow t, double rangeM, double reachShare, bool slow, double tonnes, out double hit)
@@ -996,9 +977,31 @@ public sealed partial class CaptainLayer
         hit = 0;
         if (ctx.Ships.SlotOf(pic[i].Entity) is not (int slot and >= 0))
             return 0;
-        double v = pic.EstimateAt(i, ctx.NowMs, s).Velocity.Length;
+        double v = SpeedAsHeld(pic, i, ctx.NowMs, s);
         hit = Matchup.TorpedoHit(t, rangeM, v, ctx.Ships[slot].Handling.Class.Motion.LengthM, s, reachShare, slow);
         return hit * (1 - t.DudShare) * tonnes * Matchup.OutShare(Matchup.TorpedoExponent(t.ChargeKg, tonnes, s), Matchup.OutShape(tonnes, s));
+    }
+
+    /// <summary>A contact's speed as a torpedo officer has to reckon with it, m/s: the track's and its error together (their
+    /// root mean square; docs/battle/torpedo-use.md TU6). Smoke on the horizon or a light in the dark has no course or speed
+    /// yet, and her track's zero isn't a ship lying still.</summary>
+    internal static double SpeedAsHeld(Picture pic, int i, long now, SimSettings s)
+    {
+        var (_, v, cov) = pic.EstimateAt(i, now, s);
+        return Math.Sqrt(Vec3d.Dot(v, v) + cov.VeVe + cov.VnVn);
+    }
+
+    /// <summary>A contact's range from a place as he has to reckon with it, m: the track's and its error along the line
+    /// together, as <see cref="SpeedAsHeld"/>.</summary>
+    internal static double RangeAsHeld(Picture pic, int i, Vec3d from, long now, SimSettings s)
+    {
+        var (q, _, cov) = pic.EstimateAt(i, now, s);
+        var d = q - from;
+        double r = d.Length;
+        if (r < 1)
+            return r;
+        double e = Vec3d.Dot(d, Earth.East(q)) / r, n = Vec3d.Dot(d, Earth.North(q)) / r;
+        return Math.Sqrt(r * r + Math.Max(e * e * cov.Ee + 2 * e * n * cov.En + n * n * cov.Nn, 0));
     }
 
     /// <summary>What her torpedo is worth kept (<see cref="WorthKeeping"/>): fired at the heaviest enemy her side holds
@@ -1012,6 +1015,11 @@ public sealed partial class CaptainLayer
         if (i < 0)
             return 0;
         double range = s.TorpedoAttackShare * (dark ? t.FastRangeM : Math.Max(t.FastRangeM, s.TorpedoDayShare * t.SlowRangeM));
+        // as near as it's worth firing at her, as the attack closes in to (FightThink)
+        if (ctx.Ships.SlotOf(pic[i].Entity) is int hs and >= 0)
+            range = Math.Min(range, Matchup.TorpedoReachM(t, SpeedAsHeld(pic, i, ctx.NowMs, s), ctx.Ships[hs].Handling.Class.Motion.LengthM, s, s.TorpedoFireShare, !dark));
+        if (range <= 0)
+            return 0;   // never worth one: nothing to keep it for
         return TorpedoWorth(ctx, pic, i, t, range, 1, !dark, tonnes, out _);
     }
 
@@ -1533,6 +1541,14 @@ public sealed partial class CaptainLayer
             cap.Attacking = true;
             bool off = cap.TorpedoMs != 0 && ctx.NowMs - cap.TorpedoMs < s.TorpedoTurnAwayMs;
             double attack = s.TorpedoAttackShare * AttackSetting(ctx, cls, own.Position).RangeM;
+            // no further than a torpedo is worth firing from at her (TU6)
+            if (ctx.World.Sightings.Of(own.Side) is { } ap && ap.IndexOf(enemy) is int ai and >= 0 && ctx.Ships.SlotOf(enemy) is int es and >= 0)
+            {
+                double worth = Matchup.TorpedoReachM(Longest(cls), SpeedAsHeld(ap, ai, ctx.NowMs, s), ctx.Ships[es].Handling.Class.Motion.LengthM, s,
+                    s.TorpedoFireShare, !AiNight.At(ctx, own.Position, ctx.World.Time));
+                if (worth > 0)
+                    attack = Math.Min(attack, s.TorpedoFireShare * worth);
+            }
             var (course0, kn0) = off ? Behaviours.Run(own, t) : Behaviours.Fight(own, t, attack, s.FightBandShare, s.FightCloseDeg, s.FightMinCloseKn, ref cap.FightSide);
             // under fire on the run-in, and away after: evading, but steady for the last of it (the research: hold for the launch)
             if (off || Earth.Distance(own.Position, t.Position) > s.EvadeSteadyShare * attack)

@@ -21,6 +21,9 @@ static partial class ScenarioPlay
     /// <summary>The fire table's "steady": under this rate of turn, °/s (BL1m).</summary>
     const double SteadyYawDegS = 0.2;
 
+    /// <summary><c>--first-seed K</c>: the seeds start K after the scenario's own, so a panel's seeds split over processes.</summary>
+    public static int FirstSeed;
+
     public static int Run(string path, string settingsPath, string landPath, string designsPath, int threads, bool land,
         int seeds, double fast, double fine, bool? smoke = null, int workerCount = -1, ulong shuffle = 0, double spinUs = 250, bool fireTable = false,
         int[]? watch = null, int every = 10)
@@ -80,7 +83,7 @@ static partial class ScenarioPlay
         int crashed = 0;
         for (int i = 0; i < seeds; i++)
         {
-            ulong seed = s.Seed + (ulong)i;
+            ulong seed = s.Seed + (ulong)(FirstSeed + i);
             var (w, ai, start) = Begin(s, seed, settings, registry, classes, land ? shore : null, workers, fine);
             if (fireTable)
                 w.Gunnery.Reported = r =>

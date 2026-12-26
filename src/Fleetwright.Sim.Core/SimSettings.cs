@@ -526,8 +526,12 @@ public sealed record SimSettings
     /// <summary>The looks' grid in an encounter's tangent plane, m a cell.</summary>
     public double SightGridM { get; init; } = 8_000;
 
-    /// <summary>A contact's dead reckoning allows for manoeuvre: its acceleration's 1-sigma, m/s².</summary>
-    public double SightManoeuvreMs2 { get; init; } = 0.05;
+    /// <summary>A contact's track allows for manoeuvre: its acceleration's 1-sigma, m/s² (white, over a second). A ship under
+    /// helm at 20 kn turns with 0.2-0.3. Measured on the tracks' error against their own sigma (docs/battle/torpedo-use.md
+    /// TU6): at 0.3 a ranged contact is out by over 1 and 2 sigma 34% and 9% of the time (32% and 5% ideal), at 0.05 57% and
+    /// 42%: too sure of a steady course, a turning ship's bearings pulled her range as far as halfway in against the eye's
+    /// own readings of it.</summary>
+    public double SightManoeuvreMs2 { get; init; } = 0.3;
 
     /// <summary>The first report's course and speed, judged by eye: their 1-sigma errors, degrees and m/s.</summary>
     public double SightCourseSigmaDeg { get; init; } = 20;
@@ -2735,6 +2739,13 @@ public sealed record SimSettings
     /// share of its range, so many a firing, then this long before the next; a torpedo craft's attack closes to this
     /// share of the fast setting's range, and turns away for this long after firing.</summary>
     public double TorpedoFireShare { get; init; } = 0.9;
+
+    /// <summary>A torpedo goes on its fast setting only where its run to the target is within this share of that setting's
+    /// range, else on the slow one (TorpedoAim.Setting, docs/battle/torpedo-use.md TU6): what's left is for her turning away
+    /// and for the errors in her course and speed. 0.65 leaves a 41 kn torpedo enough for a target at 14 kn turning straight
+    /// away; over the shipped scenarios torpedoes that ran out with their target still ahead fell from 4.2% at 1 to 2.5% at
+    /// 0.8 and 1.6% at 0.65 (0.5: 2.6%), their hits the same within chance.</summary>
+    public double TorpedoFastShare { get; init; } = 0.65;
     public int TorpedoSpread { get; init; } = 2;
     public int TorpedoRefireMs { get; init; } = 60_000;
     public double TorpedoAttackShare { get; init; } = 0.7;
@@ -2746,24 +2757,16 @@ public sealed record SimSettings
     /// setting: 6.4 km, fired at 0.9 of it) [EST].</summary>
     public double TorpedoDayShare { get; init; } = 0.7;
 
-    /// <summary>A torpedo's chance (docs/battle/balance.md BL5; the user: no long shots at "fast dodging targets"): what
-    /// the target presents (her length, and her line's within <see cref="TorpedoLineM"/>, m) against how far she can be
-    /// from the aim when it gets there (<see cref="TorpedoDodgeShare"/> of her speed times the run's time); a captain fires,
-    /// a flotilla's admiral signals, only at <see cref="TorpedoMinChance"/> or better [EST: a slow torpedo at 5 km gives a
-    /// 30 kn destroyer 3%, a battleship alone 9%, a line of four 50%; the fast one close in a destroyer at 2 km 11%].</summary>
-    public double TorpedoDodgeShare { get; init; } = 0.5;
-    public double TorpedoLineM { get; init; } = 3000;
-    public double TorpedoMinChance { get; init; } = 0.1;
-
     /// <summary>A torpedo at will goes at a target only where what it's likely to take from her is at least this share of
     /// what it would take kept for the heaviest enemy held, fired in an attack from its range (docs/battle/torpedo-use.md
     /// TU1, CaptainLayer.WorthKeeping): its opportunity cost. Under 1 since a torpedo kept may never be fired [EST; at 1 the
     /// heavy ships' own hits on heavy ships at will fell from 40 to 16 over the shipped scenarios, at 0.5 they held].</summary>
     public double TorpedoKeepShare { get; init; } = 0.5;
 
-    /// <summary>A torpedo at will goes only on a forecast hit of this or better (Matchup.TorpedoHit: docs/battle/torpedo-use.md
-    /// TU1). Measured at 0.02 and 0.04 over the shipped scenarios: torpedoes at will on a forecast under 0.03 hit under 1%
-    /// (6 in 757), from 0.03 to 0.05 4% as forecast; 0.04 the knee, a third fewer torpedoes for more hits.</summary>
+    /// <summary>A torpedo goes only on a forecast hit of this or better, at will, in a captain's attack and on a flotilla's
+    /// signal alike (Matchup.TorpedoHit: docs/battle/torpedo-use.md TU1, TU6; how near an attack closes in: Matchup.TorpedoReachM).
+    /// Measured at 0.02 and 0.04 over the shipped scenarios: torpedoes at will on a forecast under 0.03 hit under 1% (6 in
+    /// 757), from 0.03 to 0.05 4% as forecast; 0.04 the knee, a third fewer torpedoes for more hits.</summary>
     public double TorpedoMinHit { get; init; } = 0.04;
 
     /// <summary>A cripple's escape (docs/battle/balance.md BL5; the user: "a bit more sneaky"): she runs from every enemy her

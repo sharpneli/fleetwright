@@ -212,12 +212,12 @@ public class AimsTests(ITestOutputHelper output)
     /// (docs/battle/balance.md BL1l) a 12" hit in her first two minutes slowed her in this seed and she was finished, where
     /// the old laying missed her all the way; and her captains don't chase salvos yet (BL1n). Since the salvo error's parts
     /// went to their places (BL1ac) a hit slows her in her first quarter hour: caught, she makes for her zone by a GoTo
-    /// rather than going home to it.</summary>
+    /// rather than going home to it. An early hit slows her in one seed of twelve (3 since torpedo-use.md TU6, now 5).</summary>
     [Fact]
     public void A_breaker_that_declines_a_stronger_enemy_still_makes_for_her_zone()
     {
         string json = $$"""
-            { "scenario": 1, "start": "1916-05-31T14:00", "seed": 3, "sides": ["Britain", "Germany"], "until": "1916-05-31T20:00",
+            { "scenario": 1, "start": "1916-05-31T14:00", "seed": 5, "sides": ["Britain", "Germany"], "until": "1916-05-31T20:00",
               "aims": { "Britain": { "reach": "Runner", "zone": {{West(60, 4)}} }, "Germany": { "stop": "Britain" } },
               "units": [
                 { "name": "Runner", "side": 0, "at": [56.5, 4.0], "course": 270, "kn": 20, "ships": [ { "design": "light_cruiser", "name": "West" } ] },

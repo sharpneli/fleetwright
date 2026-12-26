@@ -35,7 +35,7 @@ static partial class ScenarioPlay
             var v = tg.Forward * tg.Speed;
             var from = sh.Frame.ToWorld(cls.Launchers[e.Battery].X, cls.Launchers[e.Battery].Y, 0);
             double range = (tg.Position - sh.Position).Length, runS = double.NaN, kn = double.NaN;
-            if (TorpedoAim.Setting(row, from, tg.Position, v, out double speed, out _, out _, out double run))
+            if (TorpedoAim.Setting(row, from, tg.Position, v, w.Settings.TorpedoFastShare, out double speed, out _, out _, out double run))
                 (runS, kn) = (run / speed, speed / Handling.MsPerKnot);
             var s = w.Settings;
             double length = tg.Handling.Class.Length, tkn = tg.Speed / Handling.MsPerKnot;

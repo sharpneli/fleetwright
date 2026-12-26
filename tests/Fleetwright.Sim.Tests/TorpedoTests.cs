@@ -192,6 +192,20 @@ public class TorpedoTests(ITestOutputHelper output)
     /// inspired, not copies): a destroyer is often lost, mostly broken in two (about half; the record's three in four is open, EX5);
     /// a capital ship floods thousands of tonnes and lives.</summary>
     [Fact]
+    public void A_torpedos_reach_is_where_its_forecast_falls_to_the_least_worth_firing()
+    {
+        var t = Fleet.Scenario("v25").Torpedoes[0];
+        foreach (double kn in new[] { 0.0, 12, 18, 25 })
+        {
+            double v = kn * Handling.MsPerKnot, reach = Matchup.TorpedoReachM(t, v, 180, Settings, Settings.TorpedoFireShare, slow: true);
+            output.WriteLine($"{kn} kn: {reach:0} m");
+            Assert.True(Matchup.TorpedoHit(t, 0.99 * reach, v, 180, Settings, Settings.TorpedoFireShare, slow: true) >= Settings.TorpedoMinHit, $"worth it inside, {kn} kn");
+            Assert.True(Matchup.TorpedoHit(t, 1.01 * reach, v, 180, Settings, Settings.TorpedoFireShare, slow: true) < Settings.TorpedoMinHit, $"not beyond, {kn} kn");
+        }
+        Assert.Equal(0, Matchup.TorpedoReachM(t, 45 * Handling.MsPerKnot, 100, Settings, 1, slow: true));   // she outruns it
+    }
+
+    [Fact]
     public void One_torpedo_often_sinks_a_destroyer_and_a_capital_ship_lives_through_one()
     {
         var torpedo = Class("destroyer").Torpedoes[0];
@@ -225,12 +239,13 @@ public class TorpedoTests(ITestOutputHelper output)
         }
         output.WriteLine($"fired {fired} at {(w.Time.Ms - Start.Ms) / 1000} s, closest {closest:0} m");
         Assert.True(fired > 0, "it fired");
-        // by day from the long setting's reach (docs/battle/balance.md BL5: the record's day attacks fired from 5-8 km), not
-        // from inside the fast setting's
+        // from where a torpedo at her is worth firing (docs/battle/torpedo-use.md TU6), not from the edge of what the slow
+        // setting runs, and not from point blank (docs/battle/balance.md BL5)
         var t = Class("destroyer").Torpedoes[0];
-        double day = Settings.TorpedoDayShare * t.SlowRangeM;
-        Assert.True(closest < day, "it closed to its torpedoes' day reach");
-        Assert.True(closest > t.FastRangeM * Settings.TorpedoFireShare, $"it fired from beyond the fast setting ({closest:0} m)");
+        double worth = Matchup.TorpedoReachM(t, 12 * Handling.MsPerKnot, Class("super_dreadnought").Length, Settings, Settings.TorpedoFireShare, slow: true);
+        output.WriteLine($"worth firing from {worth:0} m");
+        Assert.True(closest < 1.05 * worth, $"it closed to where one is worth firing ({closest:0} m of {worth:0})");
+        Assert.True(closest > 0.6 * worth, $"it didn't wait for point blank ({closest:0} m of {worth:0})");
         // then away: the range opens over the next minutes
         int ts = w.Ships.Store.SlotOf(1), ss = w.Ships.Store.SlotOf(2);
         double at = Earth.Distance(w.Ships.Store[ss].Position, w.Ships.Store[ts].Position);
@@ -336,7 +351,7 @@ public class TorpedoTests(ITestOutputHelper output)
         Assert.Equal(w.ComputeHash(), r.ComputeHash());
     }
 
-    /// <summary>A destroyer steaming north by day and, coming south to pass 5 km abeam (never nearer: no close shot), either
+    /// <summary>A destroyer steaming north by day and, coming south to pass 3.3 km abeam (never nearer: no close shot), either
     /// one fast destroyer or a line of four battleships 500 m apart, holding their fire: the torpedoes she fires at will in
     /// six minutes.</summary>
     static long LongShots(bool line)
@@ -352,9 +367,9 @@ public class TorpedoTests(ITestOutputHelper output)
         {
             var p = at;
             var f = Earth.Forward(p, 90);
-            Earth.Advance(ref p, ref f, 5_000);
+            Earth.Advance(ref p, ref f, 3_300);
             f = Earth.Forward(p, 0);
-            Earth.Advance(ref p, ref f, 1_500 + 500 * i);   // the line astern of its leader, who comes south, passing 5 km abeam
+            Earth.Advance(ref p, ref f, 1_500 + 500 * i);   // the line astern of its leader, who comes south, passing 3.3 km abeam
             var (la, lo) = Earth.LatLon(p);
             w.Apply(ShipSystem.Spawn(line ? bb : dd, la, lo, 180, line ? 18 : 30, side: 1));
         }
@@ -374,8 +389,9 @@ public class TorpedoTests(ITestOutputHelper output)
     public void By_day_a_long_shot_goes_at_a_line_of_battleships_not_at_a_fast_destroyer()
     {
         // docs/battle/balance.md BL5 (the user: not "yolo the torps away against fast dodging targets"; "for a line of
-        // battleships it would make sense"): the chance of the long setting's run against what she presents and how far she
-        // can get from the aim meanwhile
+        // battleships it would make sense"): the forecast hit against her length and speed, at 18 and 30 kn. From 5 km until
+        // docs/battle/torpedo-use.md TU6, on a chance that counted the whole line: by day none of 112 torpedoes at heavy ships
+        // from 5 km out hit
         long atDestroyer = LongShots(line: false), atLine = LongShots(line: true);
         output.WriteLine($"fired at a fast destroyer {atDestroyer}, at a line {atLine}");
         Assert.Equal(0, atDestroyer);

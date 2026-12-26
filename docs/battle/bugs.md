@@ -12,6 +12,12 @@ add what's found.
   the ballistics in between. Now batteries 1 and 2 read alike (0.009 m² holes, reach under 10 km) and none of 0-3 looks like her
   30.5 cm. Not chased (explosions.md EX6b). Also: `ballistics` doesn't find the scenarios' designs (`derfflinger`).
 
+## Tests pinned to a seed
+
+- [ ] **`CommanderTests.A_side_that_loses_the_enemy_searches_across_his_way_home_while_he_can_be_caught` (catchable) holds in 2
+  seeds of 12** (found 2026-12-26, torpedo-use.md TU6; as many before it): in the rest he never searches across her way
+  home, or gives up. Whether the behaviour or the test's set-up is wrong isn't known; it's on seed 10 meanwhile.
+
 ## Flaky tests
 
 - [ ] **`ShellSystemTests.A_shell_allocates_nothing` saw 253,432 bytes** (2026-12-23, once in a full DevRelease run with two

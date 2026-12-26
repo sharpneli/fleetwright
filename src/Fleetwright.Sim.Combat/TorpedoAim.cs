@@ -43,15 +43,23 @@ public static class TorpedoAim
         return true;
     }
 
-    /// <summary>The setting that reaches a target (the fast one if it does, else the slow): its speed, m/s, and range,
-    /// m, the course, and the run to the meeting point, m. False when neither does.</summary>
-    public static bool Setting(in TorpedoRow t, Vec3d from, Vec3d target, Vec3d velocity, out double speedMs, out double rangeM, out double headingDeg,
-        out double runM)
+    /// <summary>The setting for a target: the fast one if its run to her is within <paramref name="fastShare"/> of its range
+    /// (<see cref="SimSettings.TorpedoFastShare"/>: the rest is for her turning away, which lengthens the run), else the slow
+    /// if that reaches, else the fast if it just does: its speed, m/s, and range, m, the course, and the run to the meeting
+    /// point, m. False when neither does.</summary>
+    public static bool Setting(in TorpedoRow t, Vec3d from, Vec3d target, Vec3d velocity, double fastShare, out double speedMs, out double rangeM,
+        out double headingDeg, out double runM)
     {
         (speedMs, rangeM) = (t.FastKn * Handling.MsPerKnot, t.FastRangeM);
-        if (Intercept(from, target, velocity, speedMs, out headingDeg, out runM) && runM <= rangeM)
+        bool fast = Intercept(from, target, velocity, speedMs, out headingDeg, out runM) && runM <= rangeM;
+        if (fast && runM <= fastShare * rangeM)
             return true;
-        (speedMs, rangeM) = (t.SlowKn * Handling.MsPerKnot, t.SlowRangeM);
-        return Intercept(from, target, velocity, speedMs, out headingDeg, out runM) && runM <= rangeM;
+        double slowMs = t.SlowKn * Handling.MsPerKnot;
+        if (Intercept(from, target, velocity, slowMs, out double heading, out double run) && run <= t.SlowRangeM)
+        {
+            (speedMs, rangeM, headingDeg, runM) = (slowMs, t.SlowRangeM, heading, run);
+            return true;
+        }
+        return fast;
     }
 }

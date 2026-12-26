@@ -1212,10 +1212,11 @@ Collisions and ramming were part of this step; they're moved out to a later step
   within it is lit as by a burst among its charges and the venting race decides (docs/battle/magazines.md V7). Crew in the flooded cells are lost by share. The log's
   line: the torpedo, the space, the outcome (exploded, held by the TDS, dud), the effects.
 - **The captains** (`CaptainLayer.Fire.cs`): torpedoes at will beside the guns, for a ship on the fine tick not holding
-  fire: at the engaged target, else the main battery's, else the biggest contact in sight, when its run for the fast
-  setting is within `TorpedoFireShare` of the range; `TorpedoSpread` torpedoes a firing, then `TorpedoRefireMs` before
-  the next. **A torpedo craft's Fight** (a ship of the destroyer type or smaller with torpedoes left) is the attack:
-  close to `TorpedoAttackShare` of the fast setting's range regardless of the guns it faces, fire, turn away for
+  fire: at the engaged target, else the biggest contact in sight, within reach (by day the slow setting's) and on a
+  forecast hit of `TorpedoMinHit` or better (docs/battle/torpedo-use.md TU1, TU6; fast within `TorpedoFastShare` of that
+  setting's range, else slow); `TorpedoSpread` torpedoes a firing, then `TorpedoRefireMs` before the next. **A torpedo craft's Fight** (a ship of the destroyer type or smaller with torpedoes left) is the attack:
+  close to `TorpedoAttackShare` of its setting's range, or to where a torpedo at her is worth firing if that's nearer,
+  regardless of the guns it faces, fire, turn away for
   `TorpedoTurnAwayMs`, then again while it has torpedoes; without them it fights as any other ship.
 - **On the map:** each torpedo's wake (a pale line behind it), a hit's flash, the strip's torpedo row (launchers loaded
   of n, torpedoes left, "torpedoes at (right-click a ship)"), the damage report's torpedo lines. Dev:

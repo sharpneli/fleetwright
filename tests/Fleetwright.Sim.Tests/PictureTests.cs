@@ -77,6 +77,46 @@ public class PictureTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_ship_turning_is_held_near_where_the_eyes_range_her()
+    {
+        // a torpedo boat (no rangefinder: the eye's 20%) watches a destroyer 5 km off turn every two minutes for half an
+        // hour: with the track too sure of a steady course her bearings dragged the range as far as half off the eye's own
+        // readings of it (docs/battle/torpedo-use.md TU6)
+        double Off(double manoeuvre, ulong seed)
+        {
+            var s = Settings with { SightManoeuvreMs2 = manoeuvre, RailsEnabled = false };
+            var w = new World(Day, seed, s);
+            int boat = w.Ships.AddClass(Fleet.Scenario("v25")), dd = w.Ships.AddClass(Fleet.Get("destroyer").Class!);
+            w.Apply(Command.SetWeather(25_000));
+            w.Apply(ShipSystem.Spawn(boat, 56, 4, 0, 15, 1));
+            var p = Earth.Position(56, 4);
+            var f = Earth.Forward(p, 60);
+            Earth.Advance(ref p, ref f, 5_000);
+            var (la, lo) = Earth.LatLon(p);
+            w.Apply(ShipSystem.Spawn(dd, la, lo, 0, 25, 2));
+            int off = 0, n = 0;
+            for (int k = 0; k < 1800; k++)
+            {
+                if (k % 120 == 0)
+                    w.Apply(ShipSystem.Course(2, k / 120 % 4 * 90 + 30));
+                Run(w, 1);
+                if (w.Sightings.Of(1) is not { } pic || pic.IndexOf(2) is not (int i and >= 0) || !pic[i].InSight || Apart(w) > 12_000)
+                    continue;
+                double held = Earth.Distance(pic.EstimateAt(i, w.Time.Ms, s).Position, Ship(w, 1).Position);
+                n++;
+                off += Math.Abs(held / Apart(w) - 1) > 0.2 ? 1 : 0;
+            }
+            Assert.True(n > 600, $"held {n} s");
+            return (double)off / n;
+        }
+        double now = 0, before = 0;
+        for (ulong seed = 1; seed <= 6; seed++)
+            (now, before) = (now + Off(Settings.SightManoeuvreMs2, seed) / 6, before + Off(0.05, seed) / 6);
+        output.WriteLine($"held range over 20% off {100 * now:0.0}% of the time; at 0.05 m/s² {100 * before:0.0}%");
+        Assert.True(now < 0.05 && now < before, $"{100 * now:0.0}% ({100 * before:0.0}% at 0.05)");
+    }
+
+    [Fact]
     public void A_look_now_sees_a_ship_spawned_in_sight_at_once()
     {
         // ship 1 steaming a while (on rails, if the tier puts it there), then an enemy spawned 15 km off: without the

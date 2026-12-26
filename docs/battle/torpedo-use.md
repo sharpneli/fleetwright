@@ -1,6 +1,6 @@
 # Torpedo use: torpedoes for the ships worth them
 
-Agreed with the user 2026-11-22. Steps TU0-TU5.
+Agreed with the user 2026-11-22. Steps TU0-TU5; TU6 2026-12-26.
 
 **The complaint (the user):** "destroyer flotillas tend to spam their torps quite readily against individual small targets
 such as destroyers. What I'd prefer: they should try to use their guns and be careful especially when escorting a force
@@ -11,7 +11,7 @@ against an enemy formation, and those should happen mostly against formations of
 base the decision on." So TU0 measures first, by cause, across the shipped scenarios; each later step is decided on it
 and measured again with the same tally.
 
-## The paths that fire torpedoes today (read 2026-11-22)
+## The paths that fire torpedoes (as read 2026-11-22, before TU1 and TU6)
 
 1. **Torpedoes at will** (`CaptainLayer.Torpedoes`, `CaptainLayer.Fire.cs`): with doctrine's `Torpedoes` at will (the
    default, `Content/Sim/doctrine.json`), a captain fires at the ship he's engaging, else at any foe in reach whose
@@ -60,6 +60,8 @@ and measured again with the same tally.
 - **TU4 The player's side:** the Attack cursor says when the target is one the boats' torpedoes aren't the better weapon
   against.
 - **TU5 The panel again** (balance.md's), each scenario's losses beside the baseline; a row in plan.md's status.
+- **TU6 Too long a range** (the user, 2026-12-26: "I still regularly see ships firing torpedoes from too long of a range.
+  Probably using the fast mode when slow one ought to be used"). **Built 2026-12-26**, below.
 
 ## TU0 baseline (2026-11-22)
 
@@ -114,7 +116,7 @@ order"), beside the old tests:
   of it: a heavy ship's tubes at a heavy ship within reach; a boat at a destroyer only close in while a battle line is
   held; with none held, light ships are what there is.
 - **Floor:** a forecast hit of `TorpedoMinHit` (0.04) or better, whatever she is: the long shots at the edge of the
-  reach. `TorpedoMinChance` stays for attacks and the flotilla's signal.
+  reach. `TorpedoMinChance` stays for attacks and the flotilla's signal (until TU6).
 
 Measured with the TU0 panel at each step (22 scenarios, 6 seeds, the Jutland 3). The Jutland's 3 seeds swing too far to
 read alone (71, 61, 100 and 60 hits across the runs below), so the totals are given without it too:
@@ -146,3 +148,47 @@ lost more in 26 of 44 (25); the Jutland's torpedo hits 11.5 v 8.0 (18.3 v 11.0).
 (coarse.md's parity log): 12 fails (27 at BL6), one TU1's own: Åland's Finnish torpedo hits 1.71 coarse against 0.17 fine.
 5. **Not touched yet:** the escorts (TU3): the Jutland's screens still fire at will within the gate; and the flotillas'
    own attacks (TU2).
+
+## TU6 built (2026-12-26): too long a range
+
+`--torpedo-use` now also gives each spread's setting, how much of its range the run needed, what became of its torpedoes
+(ran out with the target still ahead, or past her) and what the navy's picture held of her; `--first-seed K` splits a
+panel's seeds over processes. Before: of 1,394 torpedoes 158 were fired on the fast setting at ships truly out of its
+reach (1 hit on the target), and 230 on a true forecast under 2%, past the 4% floor. Four causes:
+
+1. **The tracks were too sure of a steady course** (`SightManoeuvreMs2` 0.05 → 0.3; every contact's, not torpedoes' alone).
+   A ship turning, watched by an eye's 20% ranges and sharp bearings: the bearings outvoted the readings and dragged her
+   range as far as halfway in (held at 2.0 km, read and truly at 4.1). At 0.3 the tracks' errors match their own sigmas.
+2. **The captain took the track as exact.** Smoke or a light starts a track at no speed, unknown, and he read a ship lying
+   still, a sure hit at 7 km. He now reckons with her speed and range and their errors (`SpeedAsHeld`, `RangeAsHeld`).
+3. **Attacks and the flotilla's signal skipped the floor.** They fired on `TorpedoChance`, which TU0 found doesn't measure
+   hits: the flotilla scenario's boats at 7 km, forecast 0. One forecast (`TorpedoForecast`) and one floor
+   (`TorpedoMinHit`) for all now, `TorpedoChance` and its settings gone, and an attack closes in to where a torpedo is
+   worth firing (`Matchup.TorpedoReachM`). An attack losing boats on the way in signals from wherever one can still get
+   to her: without it every boat died with its tubes full.
+4. **The fast setting was taken to the last metre of its range**, nothing left for her turning away. Now within
+   `TorpedoFastShare` (0.65) of it, else the slow one.
+
+| build (20 scenarios, 6 seeds) | torpedoes | hits, others' too | ran out short | fast, out of reach | forecast under 2% | from 4 km out |
+|---|---|---|---|---|---|---|
+| before | 1,394 | 148 | 9.5% | 158 | 230 | 249 |
+| 1 | 1,527 | 124 | 7.1% | 98 | 195 | 312 |
+| 1, 2 | 1,428 | 144 | 4.8% | 66 | 133 | 138 |
+| 1, 2, 3 | 1,382 | 127 | 4.2% | 66 | 74 | 72 |
+| **all, as built** | **1,259** | **125** | **1.4%** | **7** | **75** | **101** |
+| the Jutland, 3 seeds, before | 792 | 111 | 6.4% | 41 | 204 | 286 |
+| the Jutland, as built | 702 | 79 | 1.0% | 2 | 105 | 217 |
+
+The hits' differences are within chance (seeds swing them by tens); the shares that ran out short aren't. The whole in
+`torpedo-use/tu6-panel.txt`.
+
+- **Against BL5's long shots:** a Great War 21" torpedo (41 kn or 28) is now worth firing by day at a battleship making 18 kn
+  from 2.3 km, 12 kn from 3.7, lying still from 6.4 (a line counts no more than its target); BL5's test had it at 5 km at 18 kn. By day none of 112 torpedoes at heavy ships from 5 km out hit, 2 of 27 from 4-5.
+- **The battles moved with the tracks (1):** Tsushima is fought to a decision in 5 games of 6 (2), about twice the hits, Japan
+  losing 6.0 (3.2) and Russia 10.0 (8.2); the Dogger Bank sees half the hits. The balance and coarse panels are the final
+  balance pass's.
+- **The Jutland's night signals** fell from 307 torpedoes (48 hits) to 133 (10) over its three seeds, Germany losing 53.0 ships
+  a game (42.0): not told apart from its seeds' swing; look again at the final balance pass.
+- **Open:** the matchup still forecasts a day attack fired from `AttackRangeM`'s 4.5 km, where the boats now go in to 2-4.
+  Brought in line, it kept the flotillas out of night fights (the 4th flotilla's 144 torpedoes against 237, one game with no
+  fight; the Dover Strait's 26 against 100), so it's left as P11 fitted it until its forecast is refitted.

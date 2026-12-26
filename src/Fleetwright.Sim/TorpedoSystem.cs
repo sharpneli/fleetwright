@@ -106,6 +106,10 @@ public sealed class TorpedoSystem : IWorldSystem
     /// lookouts first see them (docs/battle/coarse.md J3). Not world state; whoever sets it is deterministic.</summary>
     public Action<World>? Launched { get; set; }
 
+    /// <summary>Told as a torpedo ends (its slot, its record still whole), a hit or sunk: the benches' tally of what came of
+    /// each (docs/battle/torpedo-use.md TU6). Not world state; whoever sets it changes nothing.</summary>
+    public Action<World, int>? Over { get; set; }
+
     /// <summary>Torpedoes running now; hits and ends (sunk at the end of their run, or failed) so far.</summary>
     public int Running => alive;
     public int Hits { get; private set; }
@@ -296,7 +300,7 @@ public sealed class TorpedoSystem : IWorldSystem
                 v = Judged(world, ship, q, v, pic[ci].Shape, courseZ, speedZ);
         }
         var from = ship.Frame.ToWorld(row.X, row.Y, 0);
-        return TorpedoAim.Setting(ship.Handling.Class.Torpedoes[row.Torpedo], from, q, v, out speedMs, out rangeM, out headingDeg, out runM);
+        return TorpedoAim.Setting(ship.Handling.Class.Torpedoes[row.Torpedo], from, q, v, settings.TorpedoFastShare, out speedMs, out rangeM, out headingDeg, out runM);
     }
 
     /// <summary>A target's velocity as the torpedo officer judges it: the track's, its course and speed off by the sigmas
@@ -555,6 +559,7 @@ public sealed class TorpedoSystem : IWorldSystem
     /// <summary>A torpedo's end, a hit or sunk: its mark in the ring the screens read, and its record freed.</summary>
     void End(World world, ref Torpedo t, int i)
     {
+        Over?.Invoke(world, i);
         var row = t.ShooterClass >= 0 ? ships.Class(t.ShooterClass).Torpedoes[t.Row] : new TorpedoRow { CalibreMm = 533, ChargeKg = 180 };
         var how = t.Hit >= 0 ? TorpedoEnd.Hit : t.Failed ? TorpedoEnd.Failed : TorpedoEnd.RunOut;
         ends[endNext] = new Ending(At(t, t.SpeedMs * t.EndS), world.Time.Ms, t.Hit, t.Shooter, row.CalibreMm, row.ChargeKg, t.Serial, how);

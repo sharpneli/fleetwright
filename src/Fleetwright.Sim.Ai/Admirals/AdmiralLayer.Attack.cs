@@ -191,9 +191,11 @@ public sealed partial class AdmiralLayer
             }
             case AttackPhase.Run:
             {
-                // in reach, and with a chance of a hit: a long shot at a fast ship alone isn't one, at a line it is (BL5)
-                bool inReach = run <= s.TorpedoFireShare * range && pic.IndexOf(a.AttackTarget) is int ai2 and >= 0 &&
-                               captains.TorpedoChance(ctx, pic, ai2, run, speed) >= s.TorpedoMinChance;
+                // in reach, and on a forecast worth a torpedo, as his captains fire by; once he's losing boats on the way in,
+                // from wherever one can still get to her: a torpedo in a sinking boat is worth nothing (docs/battle/
+                // torpedo-use.md TU6)
+                double forecast = pic.IndexOf(a.AttackTarget) is int ai2 and >= 0 ? CaptainLayer.TorpedoForecast(ctx, pic, ai2, guide) : 0;
+                bool inReach = run <= s.TorpedoFireShare * range && forecast > 0 && (forecast >= s.TorpedoMinHit || g.Line.Count < a.AttackShips);
                 if (!inReach && offBow > 110 && !still)
                 {
                     // he's turned away: abaft his beam, a stern chase; ahead of him again first while the gain's budget lasts,

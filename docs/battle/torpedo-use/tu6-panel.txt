@@ -1,0 +1,56 @@
+TU6's panel (docs/battle/torpedo-use.md): 20 scenarios, 6 seeds: p0 before, p1 the tracks, p2 + the picture's errors, p3 + the floor everywhere, f0.65 + the fast share, pg as built; jb and jg the Jutland before and after, 3 seeds
+run   torps hits  hit%  short% | fast out of reach | fcst<2% | 4km+ | day 2-4 km hit% | night torps hits | under 6000 t torps
+p0 1394 148 10.6 9.5 | 158 | 230 | 249 | 358 21 5.9 | 563 83 | 929
+p1 1527 124 8.1 7.1 | 98 | 195 | 312 | 498 17 3.4 | 509 73 | 1104
+p2 1428 144 10.1 4.8 | 66 | 133 | 138 | 502 20 4.0 | 494 72 | 1047
+p3 1382 127 9.2 4.2 | 66 | 74 | 72 | 477 8 1.7 | 529 69 | 1013
+f0.8 1297 140 10.8 2.5 | 23 | 72 | 89 | 408 16 3.9 | 511 74 | 955
+f0.65 1216 129 10.6 1.6 | 7 | 67 | 77 | 381 19 5.0 | 521 72 | 893
+f0.5 1053 117 11.1 2.6 | 7 | 62 | 52 | 290 9 3.1 | 497 82 | 760
+pg 1259 125 9.9 1.4 | 7 | 75 | 101 | 371 13 3.5 | 524 72 | 914
+jb 792 111 14.0 6.4 | 41 | 204 | 286 | 119 12 10.1 | 416 64 | 270
+jg 702 79 11.3 1.0 | 2 | 105 | 217 | 162 15 9.3 | 242 31 | 190
+scenario side of | lost before>after | shell+torp hits made | torpedo hits; seeds
+aland                Finland         13 |   8.0   4.7 |    314    547 |  16.7   4.0  n6,6
+aland                Sweden           8 |   1.7   2.3 |    424    209 |   7.3   2.7  n6,6
+bosporus             Ottoman Empire  16 |   7.7   8.0 |     32     94 |  13.7  14.0  n6,6
+bosporus             Russia           7 |   0.3   1.0 |    250    328 |   0.0   0.0  n6,6
+cape-sarych          Ottoman Empire   2 |   1.0   0.3 |    329    476 |   3.0   3.5  n6,6
+cape-sarych          Russia           7 |   2.5   2.5 |    836    948 |   0.2   0.3  n6,6
+coronel              Britain          3 |   1.5   1.8 |    196    176 |   0.0   0.7  n6,6
+coronel              Germany          5 |   1.5   1.0 |    306    269 |   0.7   1.3  n6,6
+dogger-bank          Britain         33 |   1.0   0.5 |    567    294 |   6.8   1.0  n6,6
+dogger-bank          Germany         26 |   3.2   1.0 |    205    108 |   3.7   0.0  n6,6
+dover-strait         Britain          2 |   0.7   0.8 |     62     61 |   9.8   6.5  n6,6
+dover-strait         Germany          6 |   1.0   1.2 |     35     40 |   9.7  10.2  n6,6
+flotilla             Britain          4 |   0.0   0.0 |     34     40 |   0.0   0.0  n6,6
+flotilla             Germany          6 |   5.0   5.5 |      1      3 |   3.3   2.0  n6,6
+heligoland-bight     Britain         44 |   0.5   0.7 |    384    592 |  69.7  82.7  n6,6
+heligoland-bight     Germany         16 |   6.7   6.0 |     50     91 |   7.2   1.8  n6,6
+manila               Spain            5 |   3.2   3.2 |    178    169 |   1.0   0.2  n6,6
+manila               United States    4 |   1.2   0.5 |    275    249 |   1.2   1.3  n6,6
+night-12th-flotilla  Britain          8 |   0.2   0.3 |      1      4 |   3.3   1.3  n6,6
+night-12th-flotilla  Germany          6 |   0.0   0.0 |     12     10 |   0.0   0.0  n6,6
+night-4th-flotilla   Britain         10 |   3.7   5.0 |    102     73 |  26.0  20.2  n6,6
+night-4th-flotilla   Germany          6 |   1.0   0.3 |    211    164 |  16.7  19.3  n6,6
+night-black-prince   Britain          1 |   0.0   0.2 |     54     43 |   0.0   0.0  n6,6
+night-black-prince   Germany          3 |   0.0   0.0 |     27     28 |   2.8   3.5  n6,6
+night-southampton    Britain          4 |   0.3   0.5 |     86    110 |  17.3  15.7  n6,6
+night-southampton    Germany          5 |   1.3   1.2 |    252    294 |   7.7   8.2  n6,6
+night-tsushima       Japan            8 |   1.0   0.7 |      0      0 |   0.0   0.8  n6,6
+night-tsushima       Russia           3 |   0.0   0.0 |     35     84 |   0.0   0.0  n6,6
+port-arthur          Japan            5 |   0.2   0.2 |    151    198 |   0.0   1.3  n6,6
+port-arthur          Russia           7 |   1.5   1.3 |     72     88 |   0.0   0.0  n6,6
+pungdo               China            5 |   2.2   1.8 |     32     39 |   0.0   0.8  n6,6
+pungdo               Japan            3 |   0.2   0.2 |    155     88 |   2.2   1.3  n6,6
+running-fight        Britain          2 |   0.0   0.0 |     72     42 |   0.0   0.0  n6,6
+running-fight        Germany          3 |   1.7   1.0 |      1      0 |   0.0   0.0  n6,6
+squadrons            Britain          4 |   0.5   0.0 |    177    199 |   0.3   0.0  n6,6
+squadrons            Germany          5 |   0.3   1.0 |    329    164 |   1.3   0.0  n6,6
+tsushima             Japan           14 |   3.2   6.0 |    989   1855 |   0.3   1.0  n6,6
+tsushima             Russia          13 |   8.2  10.0 |    665   1523 |   0.0   0.7  n6,6
+yalu                 China            7 |   3.2   3.7 |     92     86 |   0.5   0.0  n6,6
+yalu                 Japan            8 |   2.0   1.0 |    333    524 |   0.0   3.5  n6,6
+scenario side of | lost before>after | shell+torp hits made | torpedo hits; seeds
+j                    Britain        151 |  27.7  24.0 |   4300   3715 | 213.7 175.0  n3,3
+j                    Germany         99 |  42.0  53.0 |   2456   2904 |  50.3  59.0  n3,3
