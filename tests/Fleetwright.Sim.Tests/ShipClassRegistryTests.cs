@@ -158,6 +158,68 @@ public class ShipClassRegistryTests
     }
 
     [Fact]
+    public void A_held_drawing_frees_its_thread_and_is_drawn_once_its_rest_is_done()
+    {
+        // the art's pixels are with the GPU meanwhile: the one builder draws the others, then the rests as they come
+        var rests = new ConcurrentDictionary<int, Action<Action>>();
+        var done = new ConcurrentBag<int>();
+        using var r = new ShipClassRegistry(1);
+        r.Built = (id, _, _) => rests[id] = r.Hold(id);
+        int[] ids = [.. new[] { "destroyer", "light_cruiser", "pt_boat" }.Select(n => r.Request(Load(n)))];
+        Assert.True(SpinWait.SpinUntil(() => rests.Count == 3 && r.Running == 0, 20_000));   // all three through one thread, and it's gone
+        Assert.DoesNotContain(ids, r.IsDrawn);
+        rests[ids[1]](() => done.Add(ids[1]));
+        Assert.True(SpinWait.SpinUntil(() => r.IsDrawn(ids[1]), 10_000));
+        Assert.Equal([ids[1]], done);
+        Assert.False(r.IsDrawn(ids[0]));
+        rests[ids[0]](() => throw new InvalidOperationException("a rest that fails"));   // the art's failure: nothing waits for it
+        rests[ids[2]](() => done.Add(ids[2]));
+        r.WaitAll();
+        Assert.Equal(2, done.Count);
+        Assert.All(ids, id => Assert.True(r.TimingsOf(id).Hook > 0));
+    }
+
+    [Fact]
+    public void A_drawing_whose_rest_comes_at_once_or_fails_after_its_hold_still_ends()
+    {
+        int rests = 0;
+        using var r = new ShipClassRegistry(4);
+        r.Built = (id, _, _) =>
+        {
+            var rest = r.Hold(id);
+            if (id % 3 == 0)
+                throw new InvalidOperationException("a hook that fails after it held");
+            rest(() =>
+            {
+                Thread.Sleep(5);
+                Assert.False(r.IsDrawn(id));   // never drawn before its rest is done
+                Interlocked.Increment(ref rests);
+            });
+            if (id % 3 == 1)
+                Thread.Sleep(20);   // the rest is taken while the hook still runs
+        };
+        int[] ids = [.. Ten.Select(n => r.Request(Load(n)))];
+        r.WaitAll();
+        Assert.Equal(ids.Count(id => id % 3 != 0), rests);
+    }
+
+    [Fact]
+    public void A_registry_closed_with_drawings_held_lets_their_rests_go()
+    {
+        var rests = new ConcurrentBag<Action<Action>>();
+        var r = new ShipClassRegistry(2);
+        r.Built = (id, _, _) => rests.Add(r.Hold(id));
+        int[] ids = [.. new[] { "destroyer", "pt_boat" }.Select(n => r.Request(Load(n)))];
+        Assert.True(SpinWait.SpinUntil(() => rests.Count == 2, 20_000));
+        r.Dispose();
+        bool ran = false;
+        foreach (var rest in rests)
+            rest(() => ran = true);
+        Assert.False(ran);
+        Assert.All(ids, id => Assert.True(r.IsDrawn(id)));   // nobody is left waiting
+    }
+
+    [Fact]
     public void An_idle_registry_takes_more_threads()
     {
         using var r = new ShipClassRegistry(2, 5);

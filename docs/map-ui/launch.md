@@ -114,9 +114,11 @@ threads. Measured (DevRelease, this 32-thread machine; seconds after asking, two
 | Jutland, L0 | 1.03-1.09 | 2.64-3.50 | 3.83-4.00 / 4.21-4.30 | 1.93-2.28 GB |
 
 **Again on 2026-12-26** (the load had grown to 8 s since; docs/profiling.md's log has what was done): Jutland's classes compiled
-0.6-0.8 s after asking, its world running after 1.36 s in a `dotnet build` and 0.84 s in a release, its art in after 1.58 and 1.25 s.
+0.6-0.8 s after asking, its world running after some 1.45 s in a `dotnet build` and 0.9 s in a release, its art in after some 1.5 and 1.1 s.
 Tsushima runs after 0.63 and 0.31 s. What a class needs in any world (its guns' tables, girder, gas) is made as soon as it's
-compiled, while the others still build (`ScenarioLoader.Prepare`), and the bakers have a GPU device of their own, so they don't queue behind the game's frames, so placing is 0.2-0.5 s; the notes below are the older ones.
+compiled, while the others still build (`ScenarioLoader.Prepare`), so placing is 0.2-0.5 s. The art is baked by one baker with a GPU device and
+threads of its own (`GpuBaker`): a builder hands it a ship's sprites and goes on, and their mips are made when they're back
+(`ShipClassRegistry.Hold`), so nobody waits on the GPU. The notes below are the older ones.
 
 - **The held ships cost nothing to speak of:** Jutland's 53 built `Ship`s retain 14 MB together (0.3 MB each,
   measured alone). The higher peak is the drawings in flight, 8 at a time instead of 4, and the GC collecting later.

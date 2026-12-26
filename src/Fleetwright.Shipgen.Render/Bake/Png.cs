@@ -7,10 +7,20 @@ using System.Runtime.Intrinsics;
 namespace Fleetwright.Shipgen.Render.Bake;
 
 /// <summary>An 8-bit image: RGBA (straight alpha) or grey, rows top to bottom.</summary>
-public sealed class Image8(int width, int height, int channels)
+public sealed class Image8
 {
-    public readonly int Width = width, Height = height, Channels = channels;
-    public readonly byte[] Data = new byte[width * height * channels];
+    public readonly int Width, Height, Channels;
+    public readonly byte[] Data;
+
+    public Image8(int width, int height, int channels) : this(width, height, channels, new byte[width * height * channels])
+    {
+    }
+
+    Image8(int width, int height, int channels, byte[] data) => (Width, Height, Channels, Data) = (width, height, channels, data);
+
+    /// <summary>One whose every byte is about to be written: whatever was in its memory until then.</summary>
+    internal static Image8 Unwritten(int width, int height, int channels) =>
+        new(width, height, channels, GC.AllocateUninitializedArray<byte>(width * height * channels));
 }
 
 /// <summary>Just enough PNG: writes 8-bit RGBA or grey, reads the same (non-interlaced, any filter), which is what

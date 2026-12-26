@@ -77,7 +77,7 @@ public sealed unsafe partial class DesignerScene : IScene
     /// screenshots of edited states.</param>
     public DesignerScene(SDL_GPUDevice* device, Design start, string? sourcePath = null, Action<Design?>? onClose = null,
         UnitSystem units = UnitSystem.Metric, int section = 0, IEnumerable<string>? steps = null)
-        : this(device, null, new DesignWorker(SpriteScale, MipLevels, limits: true, (nint)device), new DesignDoc(start, sourcePath),
+        : this(device, null, new DesignWorker(SpriteScale, MipLevels, limits: true), new DesignDoc(start, sourcePath),
             onClose, units, section, steps)
     {
     }

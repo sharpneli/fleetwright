@@ -121,8 +121,8 @@ public sealed class DesignWorker : IDisposable
     int nextId;
     volatile DesignResult? latest;
     volatile bool stopping;
-    readonly nint device;
-    GpuBaker? baker;   // made on the worker thread, used only there
+    readonly Task<GpuBaker>? shared;
+    GpuBaker? own;   // with none shared, made on the worker thread and used only there
 
     // recent results by design and look (undo, redo and reset come back instantly), and built ships by design (a look
     // change only draws again)
@@ -133,12 +133,10 @@ public sealed class DesignWorker : IDisposable
     /// <param name="mipLevels">Mip levels below level 0.</param>
     /// <param name="limits">Hold designs to the styles' input limits (the designer), or only to what the physics needs
     /// (the viewers, which also show fuzz designs).</param>
-    /// <param name="device">The GPU device to bake on (an <c>SDL_GPUDevice*</c>): the game's own, shared across threads
-    /// (SDL GPU allows it; only a command buffer must stay on its thread, and the baker's do). Zero: a device of the
-    /// worker's own (tests and tools).</param>
-    public DesignWorker(double scale, int mipLevels, bool limits, nint device = 0)
+    /// <param name="baker">The app's baker, which outlives the worker; none: one of the worker's own (tests and tools).</param>
+    public DesignWorker(double scale, int mipLevels, bool limits, Task<GpuBaker>? baker = null)
     {
-        this.device = device;
+        shared = baker;
         this.scale = scale;
         this.mipLevels = mipLevels;
         this.limits = limits;
@@ -191,7 +189,7 @@ public sealed class DesignWorker : IDisposable
             {
                 if (stopping)
                 {
-                    baker?.Dispose();
+                    own?.Dispose();
                     return;
                 }
                 (int Id, Design Design, LookInput? Look, bool Limits) job;
@@ -239,8 +237,7 @@ public sealed class DesignWorker : IDisposable
             double t0 = sw.Elapsed.TotalSeconds;
             var sprites = ShipSprites.Build(ship, scale, mipLevels, look);
             double tDraw = sw.Elapsed.TotalSeconds - t0;
-            baker ??= MakeBaker();
-            var baked = ShipBake.Bake(sprites, baker);
+            var baked = ShipBake.Bake(sprites, shared?.Result ?? (own ??= new GpuBaker()));
             var images = SpriteImages.Of(baked, mipLevels);
             double tBake = sw.Elapsed.TotalSeconds - t0 - tDraw;
             return Remember(key, new DesignResult
@@ -255,8 +252,6 @@ public sealed class DesignWorker : IDisposable
             return Remember(key, new DesignResult { Id = id, Design = design, Look = look, Errors = [$"{e.GetType().Name}: {e.Message}"] });
         }
     }
-
-    unsafe GpuBaker MakeBaker() => device != 0 ? new GpuBaker((SDL.SDL_GPUDevice*)device) : new GpuBaker();
 
     static DesignResult Copy(DesignResult r, int id, Design design, LookInput? look) => new()
     {

@@ -492,7 +492,9 @@ public static unsafe class Program
                 return 1;
             }
             nint device = (nint)engine.Device;   // lambdas may not capture a pointer
-            using var session = new DesignSession(shipPath, ShipViewer.Scale, ShipViewer.MipLevels, device) { Units = units };
+            // every sprite and profile is baked by one baker, in the background, off the frames' own queue
+            using var bakes = new Shipgen.Render.Bake.GpuBaker.Shared();
+            using var session = new DesignSession(shipPath, ShipViewer.Scale, ShipViewer.MipLevels, bakes.Baker) { Units = units };
             // the designer edits the session's design, so every scene shows the same ship; with -steps it is made at
             // once, so its edits are in place for the first frame of any scene
             Designer.DesignerScene MakeDesigner()
@@ -523,7 +525,7 @@ public static unsafe class Program
             // the world: the app's, not a tab's, so it keeps running whatever tab is open (docs/world/architecture.md)
             // the classes in play and their art, the app's: the world and the map share them
             using var classes = new Sim.Ships.ShipClassRegistry(builders, idleBuilders);
-            using var shipArt = new Map.ShipArtLibrary((SDL.SDL_GPUDevice*)device, classes);
+            using var shipArt = new Map.ShipArtLibrary((SDL.SDL_GPUDevice*)device, classes, bakes.Baker);
             using var world = new Map.WorldSession(start, 1, classes, shore.Result, devShips.Count > 0 ? w =>
             {
                 devShips.ForEach(d => SpawnDevShips(w, d));
@@ -725,7 +727,7 @@ public static unsafe class Program
                 ("Designer", () => early ?? MakeDesigner()),
                 ("Hitboxes", () => new HitView.HitboxScene((SDL.SDL_GPUDevice*)device, session, camera, show, hitRay)),
                 ("Ship", () => new ShipViewer((SDL.SDL_GPUDevice*)device, session, navy, era)),
-                ("Profile", () => new ProfileScene((SDL.SDL_GPUDevice*)device, session))) { LaunchLeft = launch.Left, LaunchEntered = launch.Entered };
+                ("Profile", () => new ProfileScene((SDL.SDL_GPUDevice*)device, session, bakes.Baker))) { LaunchLeft = launch.Left, LaunchEntered = launch.Entered };
 
             // Run the engine
             engine.Run();

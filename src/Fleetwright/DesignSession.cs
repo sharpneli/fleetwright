@@ -66,7 +66,7 @@ public sealed class DesignSession : IDisposable
 
     /// <summary>The designs next to <paramref name="designPath"/>, with it picked and built (this one waits for the
     /// build, so the first frame has the ship).</summary>
-    public DesignSession(string designPath, double spriteScale, int mipLevels, nint device = 0)
+    public DesignSession(string designPath, double spriteScale, int mipLevels, Task<Shipgen.Render.Bake.GpuBaker>? baker = null)
     {
         var full = System.IO.Path.GetFullPath(designPath);
         designs = Directory.GetFiles(System.IO.Path.GetDirectoryName(full)!, "*.json").Order(StringComparer.Ordinal).ToList();
@@ -74,7 +74,7 @@ public sealed class DesignSession : IDisposable
             designs.Add(designPath);
         Names = designs.Select(p => System.IO.Path.GetFileNameWithoutExtension(p)).ToArray();
         Index = Math.Max(0, designs.FindIndex(p => System.IO.Path.GetFullPath(p) == full));
-        Worker = new DesignWorker(spriteScale, mipLevels, limits: false, device);
+        Worker = new DesignWorker(spriteScale, mipLevels, limits: false, baker);
         Rebuild();
         WaitIdle();
     }

@@ -634,7 +634,8 @@ Seen in the AI's baseline after the detail passes (2026-10-20, docs/battle/comma
   compact its memory on any thread's submit, which can race the bakers' and the uploads' command buffers. A stress run (12 threads
   baking on one device) got one ship wrong in every layer in about 21,500 bakes; no upload read back wrong in about 13,300. SDL
   fixed races there after our build: a9469ec0 (2026-11-20), 6a6c69d7 (2026-12-09), 2b31ddc7 (2026-12-18). To do: a newer
-  ppy.SDL3-CS (2026.1217.0 is dated after the first two), then the stress run again.
+  ppy.SDL3-CS (2026.1217.0 is dated after the first two), then the stress run again. Since 2026-12-26 one thread records every
+  bake, on a device of its own (`GpuBaker`), not eight on the game's: the suspected race has less to meet with, not proved gone.
 
 - [ ] Dev ships placed with `-ships=...@lat,lon` didn't show in `-screenshot` captures at `-speed=1` or `2` (frames 120-900),
   at any zoom, while the same command at `-speed=10` showed them from frame ~130 (2026-10-15, torpedoes R4). Not chased:

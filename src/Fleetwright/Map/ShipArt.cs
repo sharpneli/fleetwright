@@ -110,8 +110,8 @@ public sealed unsafe class ShipArt
 }
 
 /// <summary>The art of every class in play, by class registry id (the look is the design's own; navies' looks come
-/// later). It hangs on the registry's <see cref="ShipClassRegistry.Built"/>: each design's sprites are drawn and baked
-/// on the building thread, from the very <see cref="Ship"/> the class was compiled from, then wait for the render
+/// later). It hangs on the registry's <see cref="ShipClassRegistry.Built"/>: each design's sprites are drawn
+/// on the building thread, from the very <see cref="Ship"/> the class was compiled from, baked, and wait for the render
 /// thread, which uploads them (<see cref="UploadPending"/>) and lets the CPU images go. Until a class's art is up, its
 /// ships draw as icons.</summary>
 public sealed unsafe class ShipArtLibrary : IDisposable
@@ -123,22 +123,18 @@ public sealed unsafe class ShipArtLibrary : IDisposable
     public const int MipLevels = 7;
 
     readonly SDL_GPUDevice* device;
-    // the bakers' own (what's baked comes back through the CPU, so it needn't be the game's), made meanwhile: a tenth of a second
-    readonly Task<nint> bakeDevice = Task.Run(() => (nint)GpuBaker.DeviceForBakes());
+    readonly Task<GpuBaker> baker;
     readonly ConcurrentQueue<(int Id, ShipSprites Sprites, SpriteImages Images, int[] ClassMount)> pending = new();
     readonly Dictionary<int, ShipArt> art = [];
-    readonly ThreadLocal<GpuBaker> bakers;
     readonly ShipClassRegistry registry;
+    volatile bool disposed;
 
-    // draws hold it shared; Dispose takes it alone, so the bakers go only once no draw is using them
-    readonly ReaderWriterLockSlim drawing = new();
-    bool disposed;
-
-    public ShipArtLibrary(SDL_GPUDevice* device, ShipClassRegistry registry)
+    /// <param name="baker">The app's, which outlives this.</param>
+    public ShipArtLibrary(SDL_GPUDevice* device, ShipClassRegistry registry, Task<GpuBaker> baker)
     {
         this.device = device;
         this.registry = registry;
-        bakers = new ThreadLocal<GpuBaker>(() => new GpuBaker((SDL_GPUDevice*)bakeDevice.Result), trackAllValues: true);
+        this.baker = baker;
         registry.Built += Draw;
     }
 
@@ -155,25 +151,21 @@ public sealed unsafe class ShipArtLibrary : IDisposable
     public double MaxUploadMs { get; private set; }
     public int Uploaded { get; private set; }
 
-    /// <summary>On a building thread: draws and bakes a design's sprites, mipmapped.</summary>
+    /// <summary>On a building thread: draws a design's sprites and hands them to the baker; back from it, a building thread makes their
+    /// mips (<see cref="ShipClassRegistry.Hold"/>), so none of them waits on the GPU.</summary>
     void Draw(int id, Ship ship, ShipClass? cls)
     {
-        if (cls == null)
-            return;
-        drawing.EnterReadLock();
-        try
+        if (cls == null || disposed)
+            return;   // the app is closing: a build still running finds no art to draw for
+        var sprites = ShipSprites.Build(ship, SpriteScale, MipLevels);
+        int[] classMount = ShipArt.ClassMounts(sprites.Meta, cls);
+        var bake = ShipBake.Start(sprites, baker.Result);
+        var rest = registry.Hold(id);
+        bake.ContinueWith(b => rest(() =>
         {
-            if (disposed)
-                return;   // the app is closing: a build still running finds no art to draw for
-            var sprites = ShipSprites.Build(ship, SpriteScale, MipLevels);
-            var baked = ShipBake.Bake(sprites, bakers.Value!);
-            int[] classMount = ShipArt.ClassMounts(sprites.Meta, cls);
-            pending.Enqueue((id, sprites, SpriteImages.Of(baked, MipLevels), classMount));
-        }
-        finally
-        {
-            drawing.ExitReadLock();
-        }
+            if (!disposed && !b.IsCanceled)
+                pending.Enqueue((id, sprites, SpriteImages.Of(b.GetAwaiter().GetResult(), MipLevels), classMount));
+        }), TaskContinuationOptions.ExecuteSynchronously);
     }
 
     /// <summary>On the render thread, between frames: uploads up to <paramref name="max"/> classes' art.</summary>
@@ -228,17 +220,11 @@ public sealed unsafe class ShipArtLibrary : IDisposable
     public void Dispose()
     {
         registry.Built -= Draw;
-        drawing.EnterWriteLock();   // waits for the bakes in flight on the registry's threads
         disposed = true;
-        drawing.ExitWriteLock();
         SDL_WaitForGPUIdle(device);
         foreach (var a in art.Values)
             a.Release(device);
         art.Clear();
-        foreach (var b in bakers.Values)
-            b.Dispose();
-        bakers.Dispose();
-        SDL_DestroyGPUDevice((SDL_GPUDevice*)bakeDevice.Result);
     }
 }
 

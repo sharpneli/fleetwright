@@ -13,7 +13,7 @@ namespace Fleetwright;
 /// profile at one scale with a scale bar, then the recognition silhouette small beside the headline figures in big type and the
 /// particulars (ShipCard). The photograph is the lit sprite (ShipSpriteRenderer, turrets at rest) drawn into
 /// a target of its own at the poster's scale and printed by AerialPhoto; the profile and silhouette (ShipProfile) are made only while the tab is open, off
-/// the render thread with a baker of its own, at the scale nearest above the poster's, so the designer's builds don't
+/// the render thread, at the scale nearest above the poster's, so the designer's builds don't
 /// wait for them. The design and look are the session's (picked in the designer or the ship viewer).</summary>
 public sealed unsafe class ProfileScene : IScene
 {
@@ -27,7 +27,7 @@ public sealed unsafe class ProfileScene : IScene
 
     readonly SDL_GPUDevice* device;
     readonly DesignSession session;
-    GpuBaker? baker;   // used by one job at a time, never on the render thread
+    readonly Task<GpuBaker> baker;
 
     // the profile and silhouette shown, and what they were made from
     SDL_GPUTexture* fullTex, silTex;
@@ -59,9 +59,10 @@ public sealed unsafe class ProfileScene : IScene
 
     sealed record Made(Image8? Full, Image8? Silhouette, float SilWaterline, string Status);
 
-    public ProfileScene(SDL_GPUDevice* device, DesignSession session)
+    public ProfileScene(SDL_GPUDevice* device, DesignSession session, Task<GpuBaker> baker)
     {
         this.device = device;
+        this.baker = baker;
         this.session = session;
         plan = new ShipSpriteRenderer(device);
         photo = new AerialPhoto(device);
@@ -84,8 +85,7 @@ public sealed unsafe class ProfileScene : IScene
             try
             {
                 var p = ShipProfile.Build(ship, scale, look);
-                baker ??= new GpuBaker(device);
-                var (full, sil) = ProfileBake.Bake(p, baker);
+                var (full, sil) = ProfileBake.Bake(p, baker.Result);
                 return new Made(full, sil, (float)p.SilhouetteWaterlinePx, "");
             }
             catch (Exception e)
@@ -418,7 +418,6 @@ public sealed unsafe class ProfileScene : IScene
         catch (AggregateException)
         {
         }
-        baker?.Dispose();
         Release();
         plan.Dispose();
         photo.Dispose();

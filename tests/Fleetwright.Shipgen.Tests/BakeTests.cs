@@ -205,4 +205,41 @@ public class BakeTests
         Assert.Equal(200, half.Data[0]);
         Assert.Equal(0, half.Data[3]);
     }
+
+    /// <summary>Scenes handed over by several threads at once, more than its ring holds, come back each as it does alone.</summary>
+    [Fact]
+    public void Bakes_in_flight_together_are_the_bakes_alone()
+    {
+        Scene Of(int i)
+        {
+            var sc = new Scene(0, 0, 20 + 17 * i, 8 + i, Px);   // the longer ones several tiles
+            sc.Root.Items.Add(new RectNode(0, 0, 15 + 17 * i, 6 + i).Fill(i % 2 == 0 ? "#8a7a5a" : "#5f666d").Finish(i % 2 == 0 ? Finish.Planks : Finish.Plates).Plateau(3 + i));
+            sc.Root.Items.Add(new RectNode(3 + i, 2, 4, 3).Fill("#97a5b5").Plateau(6));
+            return sc;
+        }
+        using var gpu = new GpuBaker();
+        BakedLayers[] alone = [.. Enumerable.Range(0, 12).Select(i => gpu.Bake(Of(i), Materials.None))];
+        var together = new BakedLayers[48];
+        Parallel.For(0, together.Length, i => together[i] = gpu.Bake(Of(i % 12), Materials.None));
+        for (int i = 0; i < together.Length; i++)
+        {
+            Assert.Equal(alone[i % 12].Colour.Data, together[i].Colour.Data);
+            Assert.Equal(alone[i % 12].Normal.Data, together[i].Normal.Data);
+            Assert.Equal(alone[i % 12].Material.Data, together[i].Material.Data);
+            Assert.Equal(alone[i % 12].Height.Data, together[i].Height.Data);
+        }
+    }
+
+    /// <summary>A baker closed with work queued ends every bake, done or cancelled, and takes no more.</summary>
+    [Fact]
+    public void A_closed_baker_leaves_no_bake_waiting()
+    {
+        var sc = new Scene(0, 0, 200, 30, Px);
+        sc.Root.Items.Add(new RectNode(0, 0, 200, 30).Fill("#8a7a5a").Finish(Finish.Planks).Plateau(3));
+        var gpu = new GpuBaker();
+        var bakes = Enumerable.Range(0, 30).Select(_ => gpu.Start(sc, Materials.None)).ToArray();
+        gpu.Dispose();
+        Assert.All(bakes, b => Assert.True(b.IsCompletedSuccessfully || SpinWait.SpinUntil(() => b.IsCompleted, 1000) && !b.IsFaulted));
+        Assert.True(gpu.Start(sc, Materials.None).IsCanceled);
+    }
 }

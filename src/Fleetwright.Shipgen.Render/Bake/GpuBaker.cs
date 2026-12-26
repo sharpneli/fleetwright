@@ -21,7 +21,11 @@ public sealed record BakedLayers(Image8 Colour, Image8 Normal, Image8 Material, 
 /// of the fill being drawn (or 1 for a union), 4 an opacity group's "already drawn" flag, 5-7 the clip depth. A fill
 /// counts its winding where the clip depth is the current one (and the group flag is clear), then covers its triangles
 /// where the count is non-zero, clearing it (setting the flag in a group). A clip counts its winding the same way, then
-/// raises the depth there; popping lowers it again over the same triangles. Ops arrive in order from Lower.</summary>
+/// raises the depth there; popping lowers it again over the same triangles. Ops arrive in order from Lower.
+///
+/// Pipelined, a thread a stage: any thread hands a scene over (<see cref="Start"/>) and goes on; one of the baker's own records its
+/// tiles and submits each by itself, the next while the GPU has the last ones, up to <see cref="Ring"/> of them; another waits for
+/// what comes back and copies it out. Waiting on every tile, the round trips were most of a bake (docs/profiling.md, 2026-12-26).</summary>
 public sealed unsafe class GpuBaker : IDisposable
 {
     /// <summary>Samples a pixel each way: a plank's seam is 0.4 px at 10 px/m.</summary>
@@ -36,7 +40,7 @@ public sealed unsafe class GpuBaker : IDisposable
     public const double MaxSlope = 2.0, AoStrength = 0.9;
 
     readonly SDL_GPUDevice* dev;
-    readonly bool ownsSdl;   // the device and SDL are ours to close
+    readonly bool ownsDevice, ownsSdl;   // ours to close
     readonly SDL_GPUTextureFormat dsFormat;
     readonly SDL_GPUShader* vs, fs, resolveVs, resolveFs;
     readonly SDL_GPUGraphicsPipeline* wind, union, clipPush, clipPop, groupClear, resolve;
@@ -57,31 +61,65 @@ public sealed unsafe class GpuBaker : IDisposable
         SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8_UNORM,
     ];
 
+    /// <summary>Tiles submitted and not copied out yet, at most: enough that neither side waits for the other, few enough that a game's
+    /// frame never has much ahead of it on the GPU.</summary>
+    public const int Ring = 6;
+
+    /// <summary>A scene on its way through, lowered: its tiles, and its layers once the first is recorded.</summary>
+    sealed class Job
+    {
+        public required Scene Scene;
+        public required Materials Materials;
+        public required DrawList List;
+        public required Vector4[] Boxes;
+        public required Strips[] Strips;
+        public required (int X, int Y, int W, int H)[] Tiles;
+        public required int Border;
+        public readonly TaskCompletionSource<BakedLayers> Done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public BakedLayers? To;
+        public int Landed;
+    }
+
+    readonly Queue<Job> jobs = new();   // its own lock
+    volatile bool closing;   // set under the jobs' lock
+    readonly Thread recorder, lander;
+    readonly nint[] down = new nint[Ring];   // where the tiles come back, a slot each in turn
+    readonly SemaphoreSlim free = new(Ring);   // slots the recorder may fill
+    int slot;   // the recorder's: the next
+    readonly Queue<(Job Job, int Tile, int Slot, nint Fence)> flying = new();   // its own lock
+    bool recorded;   // under it: no more to come
+
     SDL_GPUBuffer* ebuf;
     uint ecap;
     SDL_GPUBuffer* vbuf;
     SDL_GPUTransferBuffer* up;
     uint vcap, upcap;
-    readonly SDL_GPUTransferBuffer* down;
 
     public string Driver => SDL_GetGPUDeviceDriver(dev) ?? "?";
 
     /// <summary>A device of its own (SDL video initialised here, the offscreen driver if there is no display).</summary>
-    public GpuBaker() : this(OwnDevice(), owns: true)
+    public GpuBaker() : this(OwnDevice(), device: true, sdl: true)
     {
     }
 
-    /// <summary>Bake on a device someone else owns (the game's or the viewer's); Dispose leaves it alone.</summary>
-    public GpuBaker(SDL_GPUDevice* device) : this(device, owns: false)
-    {
-    }
-
-    /// <summary>A device for bakers alone, theirs to share and the caller's to destroy, SDL's video already up: beside a window's,
-    /// whose queue its frames hold up (each submission waited for one, vsync and all: docs/profiling.md, 2026-12-26).</summary>
-    public static SDL_GPUDevice* DeviceForBakes()
+    /// <summary>One for an app whose SDL is up, on a device of its own beside the window's, whose queue the window's frames hold up
+    /// (each submission waited for one, vsync and all): what's baked comes back through the CPU, so it needn't be the game's.</summary>
+    public static GpuBaker Beside()
     {
         var d = SDL_CreateGPUDevice(SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_SPIRV, Environment.GetEnvironmentVariable("FLEETWRIGHT_GPU_DEBUG") == "1", (byte*)null);
-        return d != null ? d : throw new InvalidOperationException($"SDL_CreateGPUDevice: {SDL_GetError()}");
+        return new GpuBaker(d != null ? d : throw new InvalidOperationException($"SDL_CreateGPUDevice: {SDL_GetError()}"), device: true, sdl: false);
+    }
+
+    /// <summary><see cref="Beside"/> made in the background (a tenth of a second or two), for all of an app's bakes.</summary>
+    public sealed class Shared : IDisposable
+    {
+        public Task<GpuBaker> Baker { get; } = Task.Run(Beside);
+
+        public void Dispose()
+        {
+            if (((IAsyncResult)Baker).AsyncWaitHandle.WaitOne() && Baker.IsCompletedSuccessfully)
+                Baker.Result.Dispose();
+        }
     }
 
     static SDL_GPUDevice* OwnDevice()
@@ -98,10 +136,10 @@ public sealed unsafe class GpuBaker : IDisposable
         return d;
     }
 
-    GpuBaker(SDL_GPUDevice* device, bool owns)
+    GpuBaker(SDL_GPUDevice* dev, bool device, bool sdl)
     {
-        dev = device;
-        ownsSdl = owns;
+        this.dev = dev;
+        (ownsDevice, ownsSdl) = (device, sdl);
         dsFormat = SDL_GPUTextureSupportsFormat(dev, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT,
             SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D, SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET)
             ? SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT : SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT;
@@ -143,7 +181,12 @@ public sealed unsafe class GpuBaker : IDisposable
             usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD,
             size = OutTile * OutTile * 14,
         };
-        down = SDL_CreateGPUTransferBuffer(dev, &di);
+        for (int i = 0; i < Ring; i++)
+            down[i] = (nint)SDL_CreateGPUTransferBuffer(dev, &di);
+        recorder = new Thread(Record) { Name = "Baker", IsBackground = true };
+        lander = new Thread(Land) { Name = "Baker, landing", IsBackground = true };
+        recorder.Start();
+        lander.Start();
     }
 
     /// <summary>The most a tile gives, pixels each way (with no border at all).</summary>
@@ -284,8 +327,9 @@ public sealed unsafe class GpuBaker : IDisposable
     static SDL_GPUGraphicsPipeline* Made(SDL_GPUGraphicsPipeline* p) =>
         p != null ? p : throw new InvalidOperationException($"pipeline: {SDL_GetError()}");
 
-    /// <summary>The scene's triangles, and its chamfered outlines, on the GPU.</summary>
-    void Upload(DrawList dl)
+    /// <summary>The scene's triangles, and its chamfered outlines, on the GPU, ahead of its first tile (into buffers fresh or no longer
+    /// read: the last scene's tiles may still be drawing from theirs).</summary>
+    void Upload(SDL_GPUCommandBuffer* cmd, DrawList dl)
     {
         uint vsize = (uint)(dl.Verts.Count * 8), esize = (uint)(dl.Edges.Count * 16);
         void Grow(ref SDL_GPUBuffer* b, ref uint cap, uint size, SDL_GPUBufferUsageFlags usage)
@@ -314,7 +358,6 @@ public sealed unsafe class GpuBaker : IDisposable
         CollectionsMarshal.AsSpan(dl.Verts).CopyTo(new Span<Vector2>(p, dl.Verts.Count));
         CollectionsMarshal.AsSpan(dl.Edges).CopyTo(new Span<Vector4>(p + vsize, dl.Edges.Count));
         SDL_UnmapGPUTransferBuffer(dev, up);
-        var cmd = SDL_AcquireGPUCommandBuffer(dev);
         var cp = SDL_BeginGPUCopyPass(cmd);
         void Copy(SDL_GPUBuffer* b, uint off, uint size)
         {
@@ -322,32 +365,150 @@ public sealed unsafe class GpuBaker : IDisposable
                 return;
             var src = new SDL_GPUTransferBufferLocation { transfer_buffer = up, offset = off };
             var dst = new SDL_GPUBufferRegion { buffer = b, offset = 0, size = size };
-            SDL_UploadToGPUBuffer(cp, &src, &dst, false);
+            SDL_UploadToGPUBuffer(cp, &src, &dst, true);
         }
         Copy(vbuf, 0, vsize);
         Copy(ebuf, vsize, esize);
         SDL_EndGPUCopyPass(cp);
-        SDL_SubmitGPUCommandBuffer(cmd);
     }
 
-    /// <summary>A scene's layers, in these materials.</summary>
-    public BakedLayers Bake(Scene sc, Materials materials)
+    /// <summary>A scene's layers, in these materials, waited for.</summary>
+    public BakedLayers Bake(Scene sc, Materials materials) => Start(sc, materials).GetAwaiter().GetResult();
+
+    /// <summary>A scene's layers, in these materials, to come: lowered here, on the caller's thread, and queued. Any thread.
+    /// Cancelled if the baker is closed first.</summary>
+    public Task<BakedLayers> Start(Scene sc, Materials materials)
     {
         var dl = Lower.Run(sc, Samples);
-        int w = sc.WidthPx, h = sc.HeightPx;
-        double pxPerM = sc.Scale;
         var strips = File(dl);
-        Upload(dl);
-        var boxes = Boxes(dl);
-        var o = new BakedLayers(new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 4), new Image8(w, h, 2));
-        Image8[] layers = [o.Colour, o.Normal, o.Material, o.Height];
-        int border = (int)Math.Ceiling(ReachM * pxPerM) + 2, step = Tile / Samples - 2 * border;
-        if (w <= Tile / Samples && h <= Tile / Samples)   // one tile holds it all: nothing past its edges to miss
-            (border, step) = (0, Tile / Samples);
+        int w = sc.WidthPx, h = sc.HeightPx;
+        int border = (int)Math.Ceiling(ReachM * sc.Scale) + 2, step = OutTile - 2 * border;
+        if (w <= OutTile && h <= OutTile)   // one tile holds it all: nothing past its edges to miss
+            (border, step) = (0, OutTile);
+        var tiles = new List<(int, int, int, int)>();
         for (int ty = 0; ty < h; ty += step)
             for (int tx = 0; tx < w; tx += step)
-                BakeTile(dl, boxes, strips, materials, sc, layers, tx, ty, Math.Min(step, w - tx), Math.Min(step, h - ty), border);
-        return o;
+                tiles.Add((tx, ty, Math.Min(step, w - tx), Math.Min(step, h - ty)));
+        var job = new Job { Scene = sc, Materials = materials, List = dl, Boxes = Boxes(dl), Strips = strips, Tiles = [.. tiles], Border = border };
+        if (tiles.Count == 0)
+            return Task.FromResult(Layers(sc));
+        lock (jobs)
+        {
+            if (closing)
+                job.Done.SetCanceled();
+            else
+            {
+                jobs.Enqueue(job);
+                Monitor.Pulse(jobs);
+            }
+        }
+        return job.Done.Task;
+    }
+
+    static BakedLayers Layers(Scene sc)
+    {
+        Image8 Of(int channels) => Image8.Unwritten(sc.WidthPx, sc.HeightPx, channels);   // the tiles cover it
+        return new BakedLayers(Of(4), Of(4), Of(4), Of(2));
+    }
+
+    /// <summary>The recorder: each scene's tiles in turn, waiting only for a slot (or for something to do).</summary>
+    void Record()
+    {
+        while (true)
+        {
+            Job? job;
+            lock (jobs)
+            {
+                while (jobs.Count == 0 && !closing)
+                    Monitor.Wait(jobs);
+                if (closing)
+                    break;
+                job = jobs.Dequeue();
+            }
+            for (int tile = 0; tile < job.Tiles.Length && !job.Done.Task.IsCompleted; tile++)
+            {
+                free.Wait();
+                try
+                {
+                    if (closing)
+                        job.Done.TrySetCanceled();
+                    else
+                    {
+                        nint fence = Submit(job, tile);
+                        lock (flying)
+                        {
+                            flying.Enqueue((job, tile, slot, fence));
+                            Monitor.Pulse(flying);
+                        }
+                        slot = (slot + 1) % Ring;
+                        continue;
+                    }
+                }
+                catch (Exception x)
+                {
+                    job.Done.TrySetException(x);
+                }
+                free.Release();   // nothing went into it
+            }
+        }
+        lock (jobs)
+            while (jobs.TryDequeue(out var j))
+                j.Done.TrySetCanceled();
+        lock (flying)
+        {
+            recorded = true;
+            Monitor.Pulse(flying);
+        }
+    }
+
+    /// <summary>The lander: each tile as the GPU has done with it, in the order they went, copied into its scene's layers.</summary>
+    void Land()
+    {
+        while (true)
+        {
+            (Job Job, int Tile, int Slot, nint Fence) f;
+            lock (flying)
+            {
+                while (flying.Count == 0 && !recorded)
+                    Monitor.Wait(flying);
+                if (!flying.TryDequeue(out f))
+                    return;
+            }
+            try
+            {
+                Land(f.Job, f.Tile, (SDL_GPUTransferBuffer*)down[f.Slot], (SDL_GPUFence*)f.Fence);
+            }
+            catch (Exception x)
+            {
+                f.Job.Done.TrySetException(x);
+            }
+            free.Release();
+        }
+    }
+
+    /// <summary>A tile waited for and copied into its job's layers; the job done with its last.</summary>
+    void Land(Job job, int tile, SDL_GPUTransferBuffer* from, SDL_GPUFence* fence)
+    {
+        SDL_WaitForGPUFences(dev, true, &fence, 1);
+        SDL_ReleaseGPUFence(dev, fence);
+        if (job.Done.Task.IsCompleted)
+            return;   // it failed on another tile, or the baker is closing
+        var (tx, ty, tw, th) = job.Tiles[tile];
+        var px = (byte*)SDL_MapGPUTransferBuffer(dev, from, false);
+        if (px == null)
+            throw new InvalidOperationException($"a bake's tile: {SDL_GetError()}");
+        var o = job.To!;
+        long off = 0;
+        foreach (var im in (ReadOnlySpan<Image8>)[o.Colour, o.Normal, o.Material, o.Height])
+        {
+            int c = im.Channels;
+            for (int y = 0; y < th; y++)
+                new Span<byte>(px + off + y * tw * c, tw * c).CopyTo(im.Data.AsSpan(((ty + y) * im.Width + tx) * c, tw * c));
+            off += (long)tw * th * c;
+        }
+        SDL_UnmapGPUTransferBuffer(dev, from);
+        if (++job.Landed == job.Tiles.Length)
+            job.Done.TrySetResult(o);
     }
 
     /// <summary>An outline's edges filed by strips along the canvas (N of them, 0: it isn't; the first's entry at First).</summary>
@@ -405,9 +566,17 @@ public sealed unsafe class GpuBaker : IDisposable
         return boxes;
     }
 
-    void BakeTile(DrawList dl, Vector4[] boxes, Strips[] strips, Materials materials, Scene sc, Image8[] layers, int tx, int ty, int tw, int th, int border)
+    /// <summary>Records a tile, to come back in the next slot, and submits it by itself: its fence.</summary>
+    nint Submit(Job job, int tile)
     {
+        var (dl, sc, border) = (job.List, job.Scene, job.Border);
+        var (tx, ty, tw, th) = job.Tiles[tile];
+        job.To ??= Layers(sc);
         var cmd = SDL_AcquireGPUCommandBuffer(dev);
+        if (cmd == null)
+            throw new InvalidOperationException($"a bake's commands: {SDL_GetError()}");
+        if (tile == 0)
+            Upload(cmd, dl);
         var targets = stackalloc SDL_GPUColorTargetInfo[4];
         for (int i = 0; i < 4; i++)
             targets[i] = new SDL_GPUColorTargetInfo
@@ -435,7 +604,7 @@ public sealed unsafe class GpuBaker : IDisposable
             SDL_BindGPUFragmentStorageBuffers(pass, 0, &e, 1);
             var xf = new Vector4(2f / Tile, -2f / Tile, -1f - 2f * ox / Tile, 1f + 2f * oy / Tile);
             SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&xf), 16);
-            Draw(cmd, pass, dl, boxes, strips, new Vector4(ox - 1, oy - 1, ox + dw + 1, oy + dh + 1), materials, sc);
+            Draw(cmd, pass, dl, job.Boxes, job.Strips, new Vector4(ox - 1, oy - 1, ox + dw + 1, oy + dh + 1), job.Materials, sc);
         }
         SDL_EndGPURenderPass(pass);
 
@@ -459,28 +628,18 @@ public sealed unsafe class GpuBaker : IDisposable
 
         var cp = SDL_BeginGPUCopyPass(cmd);
         uint off = 0;
-        var at = stackalloc uint[4];
         for (int i = 0; i < 4; i++)
         {
             var region = new SDL_GPUTextureRegion { texture = (SDL_GPUTexture*)results[i], w = (uint)tw, h = (uint)th, d = 1 };
-            var tinfo = new SDL_GPUTextureTransferInfo { transfer_buffer = down, offset = off, pixels_per_row = (uint)tw, rows_per_layer = (uint)th };
+            var tinfo = new SDL_GPUTextureTransferInfo { transfer_buffer = (SDL_GPUTransferBuffer*)down[slot], offset = off, pixels_per_row = (uint)tw, rows_per_layer = (uint)th };
             SDL_DownloadFromGPUTexture(cp, &region, &tinfo);
-            at[i] = off;
-            off += (uint)(tw * th * layers[i].Channels);
+            off += (uint)(tw * th * (i < 3 ? 4 : 2));
         }
         SDL_EndGPUCopyPass(cp);
         var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
-        SDL_WaitForGPUFences(dev, true, &fence, 1);
-        SDL_ReleaseGPUFence(dev, fence);
-        var px = (byte*)SDL_MapGPUTransferBuffer(dev, down, false);
-        for (int i = 0; i < 4; i++)
-        {
-            var im = layers[i];
-            int c = im.Channels;
-            for (int y = 0; y < th; y++)
-                new Span<byte>(px + at[i] + y * tw * c, tw * c).CopyTo(im.Data.AsSpan(((ty + y) * im.Width + tx) * c, tw * c));
-        }
-        SDL_UnmapGPUTransferBuffer(dev, down);
+        if (fence == null)
+            throw new InvalidOperationException($"a bake's submission: {SDL_GetError()}");
+        return (nint)fence;
     }
 
     /// <summary>shipbake.frag's Paint block.</summary>
@@ -565,8 +724,16 @@ public sealed unsafe class GpuBaker : IDisposable
 
     public void Dispose()
     {
-        if (dev == null)
-            return;
+        lock (jobs)
+        {
+            if (closing)
+                return;
+            closing = true;
+            Monitor.Pulse(jobs);
+        }
+        recorder.Join();
+        lander.Join();
+        free.Dispose();
         SDL_WaitForGPUIdle(dev);
         foreach (var p in new[] { (nint)wind, (nint)union, (nint)clipPush, (nint)clipPop, (nint)groupClear, (nint)resolve }.Concat(cover))
             SDL_ReleaseGPUGraphicsPipeline(dev, (SDL_GPUGraphicsPipeline*)p);
@@ -579,14 +746,16 @@ public sealed unsafe class GpuBaker : IDisposable
             SDL_ReleaseGPUBuffer(dev, vbuf);
         if (up != null)
             SDL_ReleaseGPUTransferBuffer(dev, up);
-        SDL_ReleaseGPUTransferBuffer(dev, down);
+        foreach (nint d in down)
+            SDL_ReleaseGPUTransferBuffer(dev, (SDL_GPUTransferBuffer*)d);
         SDL_ReleaseGPUShader(dev, vs);
         SDL_ReleaseGPUShader(dev, fs);
         SDL_ReleaseGPUShader(dev, resolveVs);
         SDL_ReleaseGPUShader(dev, resolveFs);
+        if (ownsDevice)
+            SDL_DestroyGPUDevice(dev);
         if (ownsSdl)
         {
-            SDL_DestroyGPUDevice(dev);
             SDL_QuitSubSystem(SDL_InitFlags.SDL_INIT_VIDEO);   // reference-counted: another baker may still use it
         }
     }

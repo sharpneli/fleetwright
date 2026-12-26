@@ -10,7 +10,8 @@ namespace Fleetwright.Sim.Ships;
 /// building thread, before the ship is let go: a design is built once for the class and the art both. Two queues
 /// (docs/map-ui/launch.md L0): every class's build and compile goes before any drawing, since a world needs only the
 /// classes, so a class is ready (<see cref="Get"/>) before its art; its ship is held until it's drawn
-/// (<see cref="IsDrawn"/>), the preferred classes' first (<see cref="Prefer"/>). A registry holds no Ship
+/// (<see cref="IsDrawn"/>), the preferred classes' first (<see cref="Prefer"/>); a drawing that waits on something else lets its
+/// thread go meanwhile (<see cref="Hold"/>). A registry holds no Ship
 /// afterwards. A class may be asked for without its art (the launch screen's design picker: its candidates' figures,
 /// docs/map-ui/launch.md L3); asked for again with it, it's built again for the drawing.</para>
 /// <para>The threads: a few beside a running world, more while none runs (<see cref="Idle"/>); started for work and
@@ -34,6 +35,8 @@ public sealed class ShipClassRegistry : IDisposable
         public ClassTimings Timings;
         public Ship? Ship;   // built, waiting for the built hook (under the gate)
         public bool First;   // its drawing goes before the others' (under the gate)
+        public object? Held;   // its drawing isn't over when the hook returns: the rest of it is to come (Hold; under the gate)
+        public bool Holds;   // it was held in the hook that ran last, whether or not the rest has come (under the gate)
     }
 
     /// <summary>What a class's build took, seconds on its building thread (docs/battle/plan.md step 2.7b, the load's
@@ -51,6 +54,7 @@ public sealed class ShipClassRegistry : IDisposable
     // the work, under the gate: every build before any drawing, the preferred drawings first (one preferred while
     // already queued later is queued again first, and skipped at its later place)
     readonly Queue<int> builds = [], drawFirst = [], drawLater = [];
+    readonly Queue<(int Id, Action Work)> finishes = [];   // held drawings' last parts, before any new drawing
     readonly int narrow, wide;
     volatile int active;   // the most threads that take work now
     readonly List<Thread> running = [];   // the builders alive (under the gate): started for work, gone when there's none
@@ -62,6 +66,34 @@ public sealed class ShipClassRegistry : IDisposable
     /// <summary>Called on a building thread with each design's id, its built ship and its class (null if the compile
     /// failed), before the ship is let go, after every build queued before it. Set it before the first request.</summary>
     public Action<int, Ship, ShipClass?>? Built { get; set; }
+
+    /// <summary>Called within the <see cref="Built"/> hook: the class's drawing goes on after the hook returns (its pixels are with the
+    /// GPU, and the thread has better to do than wait). What it gives is called once, from any thread, with the rest of the
+    /// drawing, which a building thread does ahead of any new one; the class is drawn (<see cref="IsDrawn"/>) after that. A
+    /// closing registry lets the rest go undone.</summary>
+    public Action<Action> Hold(int id)
+    {
+        var e = EntryOf(id);
+        var token = new object();
+        lock (gate)
+            (e.Held, e.Holds) = (token, true);
+        return rest =>
+        {
+            lock (gate)
+            {
+                if (e.Held != token)
+                    return;   // the hook failed after it held
+                e.Held = null;
+                if (closing)
+                    e.Drawn.Set();
+                else
+                {
+                    finishes.Enqueue((id, rest));
+                    Spawn();
+                }
+            }
+        };
+    }
 
     /// <param name="threads">Building threads beside a running world; 0 picks half the cores, at most 4.</param>
     /// <param name="idleThreads">Building threads while no world runs (<see cref="Idle"/>); 0 picks all the cores but
@@ -251,7 +283,7 @@ public sealed class ShipClassRegistry : IDisposable
     {
         if (closing)
             return;
-        for (int n = Math.Min(active - running.Count, builds.Count + drawFirst.Count + drawLater.Count); n > 0; n--)
+        for (int n = Math.Min(active - running.Count, builds.Count + finishes.Count + drawFirst.Count + drawLater.Count); n > 0; n--)
         {
             var t = new Thread(Work) { Name = $"Class builder {named++}", IsBackground = true, Priority = priority };
             running.Add(t);
@@ -319,16 +351,21 @@ public sealed class ShipClassRegistry : IDisposable
         return id >= 0 && id < all.Length ? all[id] : throw new ArgumentOutOfRangeException(nameof(id), $"no class {id}");
     }
 
-    /// <summary>A builder's next job, under the gate: a build if one waits, else a drawing (its ship handed over); false
+    /// <summary>A builder's next job, under the gate: a build if one waits, else the rest of a drawing held, else a drawing (its ship handed over); false
     /// when there's none, or when more threads run than may take work (one let go after its job), unless closing.</summary>
-    bool Next(out int id, out Ship? draw)
+    bool Next(out int id, out Ship? draw, out Action? rest)
     {
-        draw = null;
+        (draw, rest) = (null, null);
         id = -1;
         if (running.Count > active && !closing)
             return false;
         if (builds.TryDequeue(out id))
             return true;
+        if (finishes.TryDequeue(out var f))
+        {
+            (id, rest) = f;
+            return true;
+        }
         while (drawFirst.TryDequeue(out id) || drawLater.TryDequeue(out id))
             if (EntryOf(id).Ship is { } ship)   // else drawn from its other place in the queues
             {
@@ -344,13 +381,16 @@ public sealed class ShipClassRegistry : IDisposable
         {
             int id;
             Ship? draw;
+            Action? rest;
             lock (gate)
-                if (!Next(out id, out draw))
+                if (!Next(out id, out draw, out rest))
                 {
                     running.Remove(Thread.CurrentThread);   // under the gate: a job queued after this starts another
                     return;
                 }
-            if (draw != null)
+            if (rest != null)
+                Finish(id, EntryOf(id), rest);
+            else if (draw != null)
                 Draw(id, EntryOf(id), draw);
             else
                 Build(id, EntryOf(id));
@@ -446,20 +486,42 @@ public sealed class ShipClassRegistry : IDisposable
 
     void Draw(int id, Entry e, Ship ship)
     {
-        if (!closing)   // closing: let go undrawn
+        lock (gate)
+            e.Holds = false;
+        bool done = closing || Timed(id, e, () => Built?.Invoke(id, ship, e.Class));   // closing: let go undrawn
+        lock (gate)
         {
-            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            try
-            {
-                Built?.Invoke(id, ship, e.Class);
-            }
-            catch (Exception x)
-            {
-                Console.Error.WriteLine($"class registry: the built hook failed on {id}: {x}");   // the art's failure, not the class's
-            }
-            e.Timings = e.Timings with { Hook = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / (double)System.Diagnostics.Stopwatch.Frequency };
+            if (e.Holds && (done || e.Held == null))
+                return;   // the rest of it to come, or come already: drawn after that
+            e.Held = null;   // failed: nothing more to come of it
         }
         e.Drawn.Set();
+    }
+
+    void Finish(int id, Entry e, Action rest)
+    {
+        if (!closing)
+            Timed(id, e, rest);
+        e.Drawn.Set();
+    }
+
+    /// <summary>A drawing or its rest, its time added to the class's; false if it failed (the art's failure, not the class's).</summary>
+    bool Timed(int id, Entry e, Action work)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool done = true;
+        try
+        {
+            work();
+        }
+        catch (Exception x)
+        {
+            Console.Error.WriteLine($"class registry: the built hook failed on {id}: {x}");
+            done = false;
+        }
+        lock (gate)
+            e.Timings = e.Timings with { Hook = e.Timings.Hook + (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / (double)System.Diagnostics.Stopwatch.Frequency };
+        return done;
     }
 
     /// <summary>Waits for the jobs in flight; the builds still queued are let go unbuilt (failed, so no waiter hangs),

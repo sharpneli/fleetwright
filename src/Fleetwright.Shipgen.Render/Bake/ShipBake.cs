@@ -8,8 +8,19 @@ public sealed record Baked(BakedLayers Hull, Dictionary<string, BakedLayers> Tur
 /// height.png, turrets/&lt;type&gt;.png and each layer's _mips.png atlas.</summary>
 public static class ShipBake
 {
-    public static Baked Bake(ShipSprites sp, GpuBaker g) => new(g.Bake(sp.Hull, sp.Materials),
-        sp.Turrets.ToDictionary(t => t.Key, t => g.Bake(t.Value, sp.Materials), StringComparer.Ordinal));
+    public static Baked Bake(ShipSprites sp, GpuBaker g) => Start(sp, g).GetAwaiter().GetResult();
+
+    /// <summary>The bake to come (<see cref="GpuBaker.Start"/>): the caller goes on once the scenes are lowered.</summary>
+    public static async Task<Baked> Start(ShipSprites sp, GpuBaker g)
+    {
+        var hull = g.Start(sp.Hull, sp.Materials);
+        var turrets = sp.Turrets.Select(t => (t.Key, Layers: g.Start(t.Value, sp.Materials))).ToArray();
+        var of = new Dictionary<string, BakedLayers>(StringComparer.Ordinal);
+        var layers = await hull.ConfigureAwait(false);
+        foreach (var (type, t) in turrets)
+            of[type] = await t.ConfigureAwait(false);
+        return new Baked(layers, of);
+    }
 
     public static void Save(ShipSprites sp, Baked b, string dir)
     {
