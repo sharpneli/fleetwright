@@ -118,7 +118,7 @@ what the JIT compiled. What keeps a load off the JIT's slow first code:
 
 - **A release is compiled ahead** (ReadyToRun, composite with the runtime: `Fleetwright.csproj`, when published for a
   `RuntimeIdentifier`); what runs hot is compiled again in play, so a long battle is as fast as before.
-- **Everything else** (`dotnet build`) has `System.Runtime.TieredCompilation.CallCountingDelayMs` 0: by default a method called
+- **Everything else** (`dotnet build`, and `release.bat ... fast`, 11 s after a code change where the compiled-ahead takes 27) has `System.Runtime.TieredCompilation.CallCountingDelayMs` 0: by default a method called
   often waits for 100 ms with nothing new called before it's optimized, which a load never gives.
 - **Hot loops over `Vector256`** aren't compiled ahead and start in the slow code: `AggressiveOptimization` on the loop's method.
 - Not `TieredCompilation` or `QuickJit` off: as fast a load, but a Jutland took 14% longer to play (2026-12-26).

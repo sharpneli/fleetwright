@@ -215,12 +215,14 @@ Three configurations:
 ```bash
 release.bat              # release/Fleetwright/            (gitignored)
 release.bat DevRelease   # release/Fleetwright-DevRelease/
+release.bat DevRelease fast   # the same folder, not compiled ahead: 11 s after a code change, not 27; for iterating
 ```
 
 Each holds Fleetwright.exe, the .NET runtime, the native DLLs and the game assets: a self-contained win-x64 publish
 that runs on a stock Windows 11 with nothing installed, except the VC++ runtime (`vcruntime140`, `msvcp140`;
 SDL3_image and TracyClient import them), which is assumed present. It's compiled ahead (ReadyToRun, for processors with
-AVX2; `Fleetwright.csproj`), so a scenario loads without waiting for the JIT.
+AVX2; `Fleetwright.csproj`), so a scenario loads without waiting for the JIT; `fast` leaves that out, as `dotnet build` does.
+The user tests from `release/`: it's theirs, build elsewhere (`src/*/bin`, a scratch folder).
 
 Game assets are the data the game ships with, listed as `GameAsset` items in `src/Fleetwright/Fleetwright.csproj`:
 each lands in the build and publish output under its `Link` path and is read through `AppContext.BaseDirectory`, so a
