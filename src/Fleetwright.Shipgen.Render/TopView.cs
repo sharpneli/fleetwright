@@ -189,27 +189,11 @@ public sealed record TopView
     /// there, what the gear on deck stands on. Out over the side, the hull's widest point.</summary>
     public double FloorAt(double x, double y)
     {
-        double top = Math.Abs(y) <= Deck.HalfWidth(x) ? DeckM : KnuckleM;
-        void On(double t, List<Pt> outline)
-        {
-            if (DeckM + t > top && Geometry.PointInPolygon(x, y, outline))
-                top = DeckM + t;
-        }
-        foreach (var r in RaisedDecks)
-            On(r.Top, r.Outline);
-        if (FlightDeck is { } fd)
-            On(fd.Top, fd.Outline);
-        foreach (var s in Sponsons)
-            On(s.Top, s.Outline);
-        foreach (var c in Casings)
-            On(c.Top, c.Outline);
-        foreach (var b in Blocks)
-            On(b.Top, b.Outline);
-        foreach (var b in Barbettes)
-            if (double.Hypot(x - b.X, y - b.Y) <= b.R)
-                top = Math.Max(top, DeckM + b.Top);
-        if (ConningTower is { } ct && double.Hypot(x - ct.X, y - ct.Y) <= ct.R)
-            top = Math.Max(top, DeckM + ct.Top);
-        return top;
+        var f = floors;
+        if (f?.View != this)   // none yet, or the view this one was copied from (with)
+            floors = f = new FloorMap(this);
+        return f.At(x, y);
     }
+
+    FloorMap? floors;
 }

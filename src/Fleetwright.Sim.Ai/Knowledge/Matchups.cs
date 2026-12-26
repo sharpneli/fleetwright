@@ -73,29 +73,59 @@ public sealed class Matchups
             return;   // warmed by Prepare
         var reg = world.Ships.Registry;
         int n = reg.Count, loadouts = reg.LoadoutCount;
-        if (n == warmed && loadouts == warmedLoadouts)
-            return;
+        if (n != warmed || loadouts != warmedLoadouts)
+            WarmTo(world, n, loadouts);   // apart: its threads' lambdas would allocate every time this is asked
+    }
+
+    void WarmTo(World world, int n, int loadouts)
+    {
+        var reg = world.Ships.Registry;
         for (; warmedLoadouts < loadouts; warmedLoadouts++)
             Profile(world, reg.LoadoutOf(warmedLoadouts)!);   // the loadouts given, as their ships' own
+        var fresh = new List<ShipClass>();
         for (int id = warmed; id < n; id++)
             if (reg.IsReady(id) && reg.Get(id) is { } c)
-                Profile(world, c);
+            {
+                if (!profiles.ContainsKey(c))
+                    fresh.Add(c);
+            }
             else
                 n = Math.Min(n, id);   // one still building: from it again next time
         warmed = n;
+        // each on a thread of its own, from the tables every world shares; this world's own list of them after, in the classes' order
+        var made = new (MatchupProfile Profile, List<BallisticKey> Asked)[fresh.Count];
+        Parallel.For(0, made.Length, i =>
+        {
+            var asked = new List<BallisticKey>();
+            made[i] = (new MatchupProfile(fresh[i], k =>
+            {
+                asked.Add(k);
+                return BallisticTable.Shared(k);
+            }, world.Settings), asked);
+        });
+        foreach (var (p, asked) in made)
+        {
+            foreach (var k in asked)
+                world.Shells.Ballistics.Ensure(k);
+            profiles[p.Class] = p;
+        }
         // and every gun's table against every class and given loadout (a few hundred bytes a pair), so none is made in a
         // fight, nor while the AI thinks on the workers (an own ship with a loadout given is judged by it)
-        foreach (var a in profiles.Values.Concat(given.Values))
+        // a profile's guns on a thread of their own: each table is its gun's alone, and a pure function of the two
+        MatchupProfile[] all = [.. profiles.Values, .. given.Values];
+        Parallel.ForEach(all, a =>
+        {
             foreach (var g in a.Guns)
             {
-                g.Reserve(profiles.Count + given.Count);
-                foreach (var t in profiles.Values.Concat(given.Values))
+                g.Reserve(all.Length);
+                foreach (var t in all)
                 {
                     foreach (var k in g.Kinds)
                         k.Against(t, 0, world.Settings);
                     g.Chosen(t, 0, world.Settings);
                 }
             }
+        });
     }
 
     /// <summary>The classes a side has at sea, and how many ships they are in all; made once a moment.</summary>

@@ -20,4 +20,31 @@ public class ReliefTests
         Assert.Equal((30, 128, 200, 90), (half.Data[0], half.Data[1], half.Data[2], half.Data[3]));      // the tilt survives beside empty pixels
         Assert.Equal((128, 128, 255, 255), (half.Data[4], half.Data[5], half.Data[6], half.Data[7]));
     }
+
+    /// <summary>The halvings' short ways (a solid or an empty four) answer as the sum over the four does.</summary>
+    [Fact]
+    public void Halved_images_are_the_four_pixels_mean_by_coverage()
+    {
+        var rng = new Random(5);
+        Image8 im = new(64, 48, 4), normal = new(64, 48, 4);
+        rng.NextBytes(im.Data);
+        rng.NextBytes(normal.Data);
+        for (int i = 0; i < im.Data.Length / 4; i++)   // solid, empty and edges, in patches
+            im.Data[i * 4 + 3] = ((i / 64 / 6 + i % 64 / 6) % 3) switch { 0 => 255, 1 => 0, _ => (byte)rng.Next(256) };
+        var half = Mips.Half(im, max: false);
+        var tilted = ReliefMaps.Chain(normal, [im, half])[1];
+        for (int y = 0; y < 24; y++)
+            for (int x = 0; x < 32; x++)
+            {
+                int[] four = [.. new[] { 0, 1, 64, 65 }.Select(d => (2 * y * 64 + 2 * x + d) * 4)];
+                double a = four.Sum(i => im.Data[i + 3] / 255.0), w = four.Sum(i => (double)im.Data[i + 3]);
+                int o = (y * 32 + x) * 4;
+                Assert.Equal((byte)Math.Round(a / 4 * 255), half.Data[o + 3]);
+                for (int k = 0; k < 3; k++)
+                    Assert.Equal(a > 0 ? (byte)Math.Round(four.Sum(i => im.Data[i + k] * (im.Data[i + 3] / 255.0)) / a) : 0, half.Data[o + k]);
+                byte[] up = [128, 128, 255, 255];
+                for (int k = 0; k < 4; k++)
+                    Assert.Equal(w > 0 ? (byte)Math.Round(four.Sum(i => (double)im.Data[i + 3] * normal.Data[i + k]) / w) : up[k], tilted.Data[o + k]);
+            }
+    }
 }

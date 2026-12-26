@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 
 namespace Fleetwright.Shipgen.Render.Bake;
 
@@ -141,47 +142,61 @@ public static class Png
 /// enough).</summary>
 public static class Mips
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]   // every pixel of a sprite, a few times a ship
     public static Image8 Half(Image8 im, bool max)
     {
         if (im.Width % 2 != 0 || im.Height % 2 != 0)
             throw new ArgumentException($"odd size {im.Width}x{im.Height}");
         var o = new Image8(im.Width / 2, im.Height / 2, im.Channels);
-        int c = im.Channels;
+        int c = im.Channels, wide = im.Width * c;
         for (int y = 0; y < o.Height; y++)
-            for (int x = 0; x < o.Width; x++)
+        {
+            ReadOnlySpan<byte> p = im.Data.AsSpan(2 * y * wide, wide), q = im.Data.AsSpan((2 * y + 1) * wide, wide);
+            var to = o.Data.AsSpan(y * o.Width * c, o.Width * c);
+            if (max)
             {
-                int i00 = ((2 * y) * im.Width + 2 * x) * c, i01 = i00 + c, i10 = i00 + im.Width * c, i11 = i10 + c;
-                int oi = (y * o.Width + x) * c;
-                if (max)
-                {
+                for (int oi = 0; oi < to.Length; oi += c)
                     for (int k = 0; k < c; k++)
-                        o.Data[oi + k] = Math.Max(Math.Max(im.Data[i00 + k], im.Data[i01 + k]), Math.Max(im.Data[i10 + k], im.Data[i11 + k]));
+                    {
+                        int i = 2 * oi + k;
+                        to[oi + k] = Math.Max(Math.Max(p[i], p[i + c]), Math.Max(q[i], q[i + c]));
+                    }
+                continue;
+            }
+            // premultiply, average, unpremultiply
+            for (int oi = 0; oi + 4 <= to.Length; oi += 4)
+            {
+                int i = 2 * oi, a0 = p[i + 3], a1 = p[i + 7], a2 = q[i + 3], a3 = q[i + 7];
+                if ((a0 | a1 | a2 | a3) == 0)
+                    continue;   // nothing there: left clear
+                if ((a0 & a1 & a2 & a3) == 255)
+                {
+                    // solid: the plain mean, a half to the even as Math.Round has it
+                    for (int k = 0; k < 3; k++)
+                        to[oi + k] = Quarter(p[i + k] + p[i + 4 + k] + q[i + k] + q[i + 4 + k]);
+                    to[oi + 3] = 255;
                     continue;
                 }
-                // premultiply, average, unpremultiply
-                double a = 0, r = 0, g = 0, b = 0;
-                foreach (int i in new[] { i00, i01, i10, i11 })
-                {
-                    double al = im.Data[i + 3] / 255.0;
-                    a += al;
-                    r += im.Data[i] * al;
-                    g += im.Data[i + 1] * al;
-                    b += im.Data[i + 2] * al;
-                }
-                if (a > 0)
-                {
-                    o.Data[oi] = (byte)Math.Clamp(Math.Round(r / a), 0, 255);
-                    o.Data[oi + 1] = (byte)Math.Clamp(Math.Round(g / a), 0, 255);
-                    o.Data[oi + 2] = (byte)Math.Clamp(Math.Round(b / a), 0, 255);
-                }
-                o.Data[oi + 3] = (byte)Math.Clamp(Math.Round(a / 4 * 255), 0, 255);
+                double l0 = a0 / 255.0, l1 = a1 / 255.0, l2 = a2 / 255.0, l3 = a3 / 255.0, a = l0 + l1 + l2 + l3;
+                for (int k = 0; k < 3; k++)
+                    to[oi + k] = (byte)Math.Clamp(Math.Round((p[i + k] * l0 + p[i + 4 + k] * l1 + q[i + k] * l2 + q[i + 4 + k] * l3) / a), 0, 255);
+                to[oi + 3] = (byte)Math.Clamp(Math.Round(a / 4 * 255), 0, 255);
             }
+        }
         return o;
+    }
+
+    /// <summary>A quarter of a sum of bytes to the nearest, a half to the even.</summary>
+    internal static byte Quarter(int sum)
+    {
+        int q = sum >> 2, left = sum & 3;
+        return (byte)(q + (left > 2 || left == 2 && (q & 1) != 0 ? 1 : 0));
     }
 
     /// <summary>A height map at half the size: the tallest solid of the four, so a coarser level never lowers a column; and what
     /// hangs clear over it where at least two of them have it, so a yard goes with its colour rather than growing to a
     /// pixel's width.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static Image8 Heights(Image8 im)
     {
         if (im.Channels != 2)
@@ -206,6 +221,7 @@ public static class Mips
     /// <summary>A height map's ceilings: the most anything stands or hangs in cells of 8, 16, 32 and 64 of its pixels a side,
     /// so a shadow's ray passes over a whole cell it clears (docs/visuals/ship-lighting.md "The march"). A coarser level of the
     /// map never stands over its own cell's ceiling. Padded with nothing to whole cells of the coarsest.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static Image8[] Ceilings(Image8 height)
     {
         if (height.Channels != 2)
@@ -237,6 +253,7 @@ public static class Mips
     }
 
     /// <summary>Half the size, every channel the mean of its four pixels.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static Image8 Mean(Image8 im)
     {
         int c = im.Channels, row = im.Width * c;

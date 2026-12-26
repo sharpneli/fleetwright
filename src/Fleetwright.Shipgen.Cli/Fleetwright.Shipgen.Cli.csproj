@@ -9,6 +9,12 @@
     <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
+  <!-- A method called 30 times is compiled again, optimized, at once and not after 100 ms with nothing new called: a load calls
+       something new all the while, so it ran on the JIT's first, slow code to its end (docs/profiling.md, 2026-12-26). -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- newer than the SDK's own, which has an advisory against it (Directory.Packages.props) -->
     <PackageReference Include="Microsoft.DotNet.ILCompiler" />

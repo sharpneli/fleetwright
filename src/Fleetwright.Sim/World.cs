@@ -153,6 +153,13 @@ public sealed class World
         Ships.LoadoutTaken = Shells.Prepare;
     }
 
+    /// <summary>What a class needs in any world, made before one asks (a scenario's load): any thread, once a class.</summary>
+    public static void PrepareClass(ShipClass c)
+    {
+        ShellSystem.MakeTables(c);
+        DamageSystem.MakeShared(c);
+    }
+
     /// <summary>How far the ships at sea can see each other, and so the encounters' and the looks' reach
     /// (docs/battle/fire-control.md F4d).</summary>
     public SightReach Reach { get; }

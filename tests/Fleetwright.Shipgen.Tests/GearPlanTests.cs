@@ -131,4 +131,34 @@ public class GearPlanTests(ITestOutputHelper log)
             log.WriteLine($"{g.Count(),5} {g.Key}, as {g.First()}");
         Assert.Empty(probs);
     }
+
+    /// <summary>The floor under a point, found highest surface first by the edges beside it, is the tallest of all that hold it.</summary>
+    [Theory]
+    [InlineData("bismarck")]
+    [InlineData("destroyer")]
+    [InlineData("yamato")]
+    public void The_floor_is_the_tallest_surface_there(string name)
+    {
+        var v = HullShape.Of(TopView.Of(ShipDesign.Build(Design.Load(Path.Combine(Paths.Shipgen("designs"), name + ".json")))), null);
+        var outlines = v.RaisedDecks.Select(r => (r.Top, r.Outline)).Concat(v.Sponsons.Select(s => (s.Top, s.Outline))).Concat(v.Casings.Select(c => (c.Top, c.Outline)))
+            .Concat(v.Blocks.Select(b => (b.Top, b.Outline))).ToList();
+        var rounds = v.Barbettes.Select(b => (b.X, b.Y, b.R, b.Top)).ToList();
+        if (v.ConningTower is { } ct)
+            rounds.Add((ct.X, ct.Y, ct.R, ct.Top));
+        var rng = new Random(3);
+        for (int i = 0; i < 20_000; i++)
+        {
+            double x = (rng.NextDouble() - 0.5) * 1.05 * v.Hull.L, y = (rng.NextDouble() - 0.5) * 1.1 * v.Hull.B;
+            if (i % 4 == 0 && outlines.Count > 0)   // on a corner's own row, where an edge ends and the next begins
+                y = outlines[i % outlines.Count].Outline[i % outlines[i % outlines.Count].Outline.Count].Y;
+            double top = Math.Abs(y) <= v.Deck.HalfWidth(x) ? v.DeckM : v.KnuckleM;
+            foreach (var (t, o) in outlines)
+                if (Geometry.PointInPolygon(x, y, o))
+                    top = Math.Max(top, v.DeckM + t);
+            foreach (var r in rounds)
+                if (double.Hypot(x - r.X, y - r.Y) <= r.R)
+                    top = Math.Max(top, v.DeckM + r.Top);
+            Assert.Equal(top, v.FloorAt(x, y));
+        }
+    }
 }

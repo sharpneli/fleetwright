@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using Fleetwright.Sim.Core;
 using Fleetwright.Sim.Ships;
@@ -34,21 +35,44 @@ public static class Ballistics
     static readonly double[] CdM = [0.0, 0.70, 0.80, 0.90, 0.95, 1.00, 1.05, 1.10, 1.20, 1.50, 2.00, 2.50, 3.00, 4.00];
     static readonly double[] CdV = [0.120, 0.120, 0.125, 0.160, 0.220, 0.330, 0.380, 0.385, 0.375, 0.340, 0.295, 0.265, 0.245, 0.225];
 
-    public static double Cd(double mach)
+    // each stretch's start and rise, one past the last flat (its end's), and the stretch a twentieth of a Mach starts in
+    static readonly double[] CdRise = [.. CdM.Select((_, i) => i + 1 < CdM.Length ? CdV[i + 1] - CdV[i] : 0)], CdRun = [.. CdM.Select((_, i) => i + 1 < CdM.Length ? CdM[i + 1] - CdM[i] : 1)];
+    static readonly byte[] CdFrom = [.. Enumerable.Range(0, 82).Select(i => (byte)Math.Max(0, Array.FindLastIndex(CdM, m => m < i / 20.0 - 1e-9)))];
+
+    public static double Cd(double mach) => Cd(Vector256.Create(mach)).GetElement(0);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static int CdStretch(double mach)
     {
-        if (mach <= CdM[0])
-            return CdV[0];
-        for (int i = 1; i < CdM.Length; i++)
-            if (mach <= CdM[i])
-                return CdV[i - 1] + (CdV[i] - CdV[i - 1]) * (mach - CdM[i - 1]) / (CdM[i] - CdM[i - 1]);
-        return CdV[^1];
+        int i = CdFrom[(int)Math.Min(mach * 20, 81)];
+        while (i + 1 < CdM.Length && mach > CdM[i + 1])
+            i++;
+        return i;
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static Vector256<double> Cd(Vector256<double> mach)
+    {
+        mach = Vector256.Max(mach, Vector256<double>.Zero);
+        int a = CdStretch(mach.GetElement(0)), b = CdStretch(mach.GetElement(1)), c = CdStretch(mach.GetElement(2)), d = CdStretch(mach.GetElement(3));
+        return Of(CdV, a, b, c, d) + Of(CdRise, a, b, c, d) * (mach - Of(CdM, a, b, c, d)) / Of(CdRun, a, b, c, d);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static Vector256<double> Of(double[] v, int a, int b, int c, int d) => Vector256.Create(v[a], v[b], v[c], v[d]);
 
     /// <summary>The air at a height: density, kg/m³, and the speed of sound, m/s (fire_control_ref.py _atm).</summary>
     public static (double Rho, double A) Air(double z)
     {
-        z = Math.Max(z, 0.0);
-        return (1.225 * Maths.Exp(-z / 9000.0), 340.3 - 0.0041 * Math.Min(z, 11000.0));
+        var (rho, a) = Air(Vector256.Create(z));
+        return (rho.GetElement(0), a.GetElement(0));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static (Vector256<double> Rho, Vector256<double> A) Air(Vector256<double> z)
+    {
+        z = Vector256.Max(z, Vector256<double>.Zero);
+        return (Vector256.Create(1.225) * Maths.Exp(-z / Vector256.Create(9000.0)), Vector256.Create(340.3) - Vector256.Create(0.0041) * Vector256.Min(z, Vector256.Create(11000.0)));
     }
 
     /// <summary>A flight's state in its plane: position and velocity, and the Coriolis term's integrals (C, W, K).</summary>
@@ -60,37 +84,80 @@ public static class Ballistics
     /// <summary>The drag constant k (a = -k ρ Cd v v⃗): ½ A i / m.</summary>
     public static double DragK(in BallisticKey key) => 0.5 * Math.PI * Maths.Pow(key.CalibreMm / 1000, 2) / 4 * key.FormFactor / key.MassKg;
 
-    /// <summary>The state's rate of change.</summary>
-    static State Rate(in State s, double k)
+    /// <summary>Four flights' states, a lane each, or their rates of change.</summary>
+    internal struct State4
     {
-        double R = Earth.Radius;
-        double cx = s.X, cy = s.Y + R, r = Math.Sqrt(cx * cx + cy * cy);
-        double v = Math.Sqrt(s.Vx * s.Vx + s.Vy * s.Vy);
-        var (rho, a) = Air(r - R);
-        double d = k * rho * Cd(v / a) * v, g = G * R * R / (r * r * r), e = Maths.Exp(s.C), ie = 1 / e;
-        return new State
+        public Vector256<double> X, Y, Vx, Vy, C, Wx, Wy, Kx, Ky;
+
+        /// <summary>Lane i's.</summary>
+        public State this[int i]
         {
-            X = s.Vx, Y = s.Vy, Vx = -d * s.Vx - g * cx, Vy = -d * s.Vy - g * cy,
-            C = d, Wx = e * s.Vx, Wy = e * s.Vy, Kx = ie * s.Wx, Ky = ie * s.Wy,
-        };
+            readonly get => new()
+            {
+                X = X.GetElement(i), Y = Y.GetElement(i), Vx = Vx.GetElement(i), Vy = Vy.GetElement(i),
+                C = C.GetElement(i), Wx = Wx.GetElement(i), Wy = Wy.GetElement(i), Kx = Kx.GetElement(i), Ky = Ky.GetElement(i),
+            };
+            set
+            {
+                (X, Y, Vx, Vy) = (X.WithElement(i, value.X), Y.WithElement(i, value.Y), Vx.WithElement(i, value.Vx), Vy.WithElement(i, value.Vy));
+                (C, Wx, Wy, Kx, Ky) = (C.WithElement(i, value.C), Wx.WithElement(i, value.Wx), Wy.WithElement(i, value.Wy), Kx.WithElement(i, value.Kx), Ky.WithElement(i, value.Ky));
+            }
+        }
+    }
+
+    /// <summary>The states' rates of change.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static void Rate(in State4 s, Vector256<double> k, out State4 o)
+    {
+        Vector256<double> R = Vector256.Create(Earth.Radius), vx = s.Vx, vy = s.Vy;
+        Vector256<double> cx = s.X, cy = s.Y + R, r = Vector256.Sqrt(cx * cx + cy * cy);
+        var v = Vector256.Sqrt(vx * vx + vy * vy);
+        var (rho, a) = Air(r - R);
+        Vector256<double> d = k * rho * Cd(v / a) * v, g = Vector256.Create(G * Earth.Radius * Earth.Radius) / (r * r * r), e = Maths.Exp(s.C), ie = Vector256<double>.One / e;
+        (o.X, o.Y, o.Vx, o.Vy) = (vx, vy, -d * vx - g * cx, -d * vy - g * cy);
+        (o.C, o.Wx, o.Wy, o.Kx, o.Ky) = (d, e * vx, e * vy, ie * s.Wx, ie * s.Wy);
     }
 
     /// <summary>One RK4 step.</summary>
     public static State Step(in State s, double k, double dt)
     {
-        var k1 = Rate(s, k);
-        var k2 = Rate(Add(s, k1, dt / 2), k);
-        var k3 = Rate(Add(s, k2, dt / 2), k);
-        var k4 = Rate(Add(s, k3, dt), k);
-        var sum = Add(Add(k1, k4, 1), Add(k2, k3, 1), 2);
-        return Add(s, sum, dt / 6);
+        State4 four = default;
+        four[0] = s;
+        Step(ref four, Vector256.Create(k), dt);
+        return four[0];
     }
 
-    static State Add(in State s, in State d, double h) => new()
+    /// <summary>One RK4 step of four flights at once, k their drag constants: each the very bits it has alone.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]   // vectors aren't compiled ahead (docs/profiling.md)
+    internal static void Step(ref State4 s, Vector256<double> k, double dt)
     {
-        X = s.X + d.X * h, Y = s.Y + d.Y * h, Vx = s.Vx + d.Vx * h, Vy = s.Vy + d.Vy * h,
-        C = s.C + d.C * h, Wx = s.Wx + d.Wx * h, Wy = s.Wy + d.Wy * h, Kx = s.Kx + d.Kx * h, Ky = s.Ky + d.Ky * h,
-    };
+        Rate(s, k, out var k1);
+        Add(s, k1, dt / 2, out var at);
+        Rate(at, k, out var k2);
+        Add(s, k2, dt / 2, out at);
+        Rate(at, k, out var k3);
+        Add(s, k3, dt, out at);
+        Rate(at, k, out var k4);
+        Add(k1, k4, 1, out var ends);
+        Add(k2, k3, 1, out var middle);
+        Add(ends, middle, 2, out var sum);
+        Add(s, sum, dt / 6, out s);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static void Add(in State4 s, in State4 d, double by, out State4 o)
+    {
+        var h = Vector256.Create(by);
+        o.X = s.X + d.X * h;
+        o.Y = s.Y + d.Y * h;
+        o.Vx = s.Vx + d.Vx * h;
+        o.Vy = s.Vy + d.Vy * h;
+        o.C = s.C + d.C * h;
+        o.Wx = s.Wx + d.Wx * h;
+        o.Wy = s.Wy + d.Wy * h;
+        o.Kx = s.Kx + d.Kx * h;
+        o.Ky = s.Ky + d.Ky * h;
+    }
 
     /// <summary>The first state of a flight from sea level at an elevation and speed.</summary>
     public static State Start(double elevationDeg, double speedMs)
@@ -153,6 +220,15 @@ public sealed class BallisticTable
         }
     }
 
+    /// <summary>A hash of every bit it holds, carried on from h (`shipgen load`: the same after a change of speed alone).</summary>
+    public ulong Hash(ulong h)
+    {
+        foreach (var d in data.Append(falls))
+            foreach (double v in d)
+                h = (h ^ BitConverter.DoubleToUInt64Bits(v)) * 1099511628211;
+        return h;
+    }
+
     static readonly System.Collections.Concurrent.ConcurrentDictionary<BallisticKey, Lazy<BallisticTable>> shared = new();
 
     /// <summary>The table for a key, built the first time any world in the process asks for it and shared after: a table
@@ -167,29 +243,50 @@ public sealed class BallisticTable
         data = new double[rows * Flights][];
         length = new int[rows * Flights];
         double k0 = Ballistics.DragK(key);
-        Parallel.For(0, rows * Flights, f =>
+        Parallel.For(0, Flights, fl => Fly(fl, k0));
+        falls = BuildFalls();
+    }
+
+    /// <summary>Every row's flight at one speed and density, four rows at a time: one's fall ends near its neighbours'.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    void Fly(int fl, double k0)
+    {
+        int per = (int)Math.Round(TimeStep / IntegrationStep);
+        var samples = new List<double>[] { new(1024), new(1024), new(1024), new(1024) };
+        var k = Vector256.Create(k0 * Densities[fl % 3]);
+        for (int row0 = 0; row0 < rows; row0 += 4)
         {
-            int row = f / Flights, sp = f % Flights / 3;
-            double k = k0 * Densities[f % 3];
-            var samples = new List<double>(4096);
-            var st = Ballistics.Start(MinElevation + row * ElevationStep, key.MuzzleVelocityMs * Speeds[sp]);
-            int per = (int)Math.Round(TimeStep / IntegrationStep);
+            int lanes = Math.Min(4, rows - row0), flying = lanes;
+            var st = new Ballistics.State4();
+            for (int i = 0; i < 4; i++)   // short of rows: the last again
+                st[i] = Ballistics.Start(MinElevation + (row0 + Math.Min(i, lanes - 1)) * ElevationStep, Key.MuzzleVelocityMs * Speeds[fl / 3]);
             for (int n = 0; ; n++)
             {
                 if (n % per == 0)
                 {
-                    var (s, h, sd, hd) = Ballistics.Polar(st);
-                    double ie = Maths.Exp(-st.C);
-                    samples.AddRange([s, h, sd, hd, st.Kx, st.Ky, ie * st.Wx, ie * st.Wy]);
-                    if (h < -Below || samples.Count / Fields > 4000)
+                    for (int i = 0; i < lanes; i++)
+                    {
+                        int f = (row0 + i) * Flights + fl;
+                        if (data[f] != null)
+                            continue;   // down already
+                        var one = st[i];
+                        var (s, h, sd, hd) = Ballistics.Polar(one);
+                        double ie = Maths.Exp(-one.C);
+                        var to = samples[i];
+                        to.AddRange([s, h, sd, hd, one.Kx, one.Ky, ie * one.Wx, ie * one.Wy]);
+                        if (h < -Below || to.Count / Fields > 4000)
+                        {
+                            (data[f], length[f]) = (to.ToArray(), to.Count / Fields);
+                            to.Clear();
+                            flying--;
+                        }
+                    }
+                    if (flying == 0)
                         break;
                 }
-                st = Ballistics.Step(st, k, IntegrationStep);
+                Ballistics.Step(ref st, k, IntegrationStep);
             }
-            data[f] = samples.ToArray();
-            length[f] = samples.Count / Fields;
-        });
-        falls = BuildFalls();
+        }
     }
 
     /// <summary>The air's density, as a fraction of the standard, for a muzzle h0 over the sea.</summary>

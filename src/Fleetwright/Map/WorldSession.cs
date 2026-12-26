@@ -417,9 +417,7 @@ public sealed class WorldSession : IDisposable
             // function of the scenario: the matchups warmed, every gun's tables, ~1.5 s at Jutland)
             p.Task = Task.Run(() =>
             {
-                foreach (int id in p.Classes.Values)
-                    Classes.Get(id);   // waits for each compile
-                p.ClassesSeconds = p.Clock.Elapsed.TotalSeconds;
+                ScenarioLoader.Prepare(Classes, p.Classes.Values, () => p.ClassesSeconds = p.Clock.Elapsed.TotalSeconds);
                 var w = new World(s.Start, s.Seed, Settings, Classes, Shore);
                 var ai = new AiSystem(w);
                 var start = ScenarioLoader.Apply(s, w, ai, p.Classes);
@@ -515,7 +513,7 @@ public sealed class WorldSession : IDisposable
                 Console.WriteLine($"  classes: build {times.Sum(x => x.T.Build):F2} s, compile {times.Sum(x => x.T.Compile):F2} s of thread time; slowest: " +
                                   string.Join(", ", times.Take(3).Select(x => $"{x.Key} {x.T.Build + x.T.Compile:F2} s")) +
                                   $"; art {Drawn(p.Classes)} of {p.Classes.Count} in");
-                Console.WriteLine($"  memory: {Memory()}");
+                Console.WriteLine($"  memory: {Memory()}; compiled by the JIT since the start: {System.Runtime.JitInfo.GetCompiledMethodCount()} methods, {System.Runtime.JitInfo.GetCompilationTime().TotalSeconds:F2} s of thread time");
                 BeginReplay(p, w);
                 drawing = p;
             }

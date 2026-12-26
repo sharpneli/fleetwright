@@ -224,15 +224,24 @@ public static class Geometry
 
     public static bool PointInPolygon(double x, double y, IReadOnlyList<Pt> pts)
     {
+        if (pts is List<Pt> list)
+            return PointInPolygon(x, y, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(list));
+        return PointInPolygon(x, y, pts as Pt[] ?? [.. pts]);
+    }
+
+    public static bool PointInPolygon(double x, double y, ReadOnlySpan<Pt> pts)
+    {
         bool inside = false;
-        int n = pts.Count;
-        for (int i = 0; i < n; i++)
+        if (pts.IsEmpty)
+            return false;
+        // an edge at a time, the last point to the first first of all (the order doesn't matter: each crossing turns the answer over)
+        double x1 = pts[^1].X, y1 = pts[^1].Y;
+        foreach (ref readonly var p in pts)
         {
-            var (x1, y1) = pts[i];
-            var (x2, y2) = pts[(i + 1) % n];
-            if ((y1 > y) != (y2 > y))
-                if (x < x1 + (y - y1) * (x2 - x1) / (y2 - y1))
-                    inside = !inside;
+            double x2 = p.X, y2 = p.Y;
+            if (y1 > y != y2 > y && x < x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+                inside = !inside;
+            (x1, y1) = (x2, y2);
         }
         return inside;
     }

@@ -718,15 +718,21 @@ public sealed partial class DamageSystem : IWorldSystem
         return f;
     }
 
+    /// <summary>What of a class's damage is the class's alone, whatever world it's for: any thread.</summary>
+    internal static void MakeShared(ShipClass cls)
+    {
+        HullGirder.Of(cls);
+        GasNetwork.Warm(cls, 2);   // her gas, and a second of her class's at once, made now (docs/battle/workers.md ET3)
+        _ = cls.Electric;   // built on its first read: now, not in her first hit (an allocation in play)
+    }
+
     /// <summary>A class's flooding model and the tracer's room for it, made the first time it's
     /// in the world (not at its first hit).</summary>
     internal void Prepare(ShipClass cls)
     {
         Flood(cls);
-        HullGirder.Of(cls);
         GasNetwork.For(cls);   // grown to her now, on this thread, not at her first burst in a part
-        GasNetwork.Warm(cls, 2);   // her gas, and a second of her class's at once, made now (docs/battle/workers.md ET3)
-        _ = cls.Electric;   // built on its first read: now, not in her first hit (an allocation in play)
+        MakeShared(cls);
         scratch.Reserve(cls);
     }
 

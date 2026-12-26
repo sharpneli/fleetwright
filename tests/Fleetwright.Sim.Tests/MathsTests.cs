@@ -49,6 +49,42 @@ public class MathsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Four_at_a_time_are_the_bits_of_one()
+    {
+        double[] odd = [0, -0.0, 1, -1, 2, -2, 0.5, 1e-310, 1e300, 1e-300, 709, -709, 720, -746, 1 - 1e-16, 1 + 3e-16, double.NaN, double.PositiveInfinity, double.NegativeInfinity];
+        double[] xs = [.. Arguments(-720, 720, false, 4000), .. Arguments(1e-300, 1e300, true, 4000), .. Arguments(0.5, 1.5, false, 4000), .. odd, 3];
+        double[] ys = [.. Arguments(-40, 40, false, 3000), .. Arguments(1e-3, 3, false, 3000), .. odd, 0.7];
+        static void Same(string what, double x, double y, double wide, double one) =>
+            Assert.True(BitConverter.DoubleToInt64Bits(wide) == BitConverter.DoubleToInt64Bits(one) || double.IsNaN(wide) && double.IsNaN(one), $"{what}({x:R}, {y:R}): {wide:R}, alone {one:R}");
+        for (int i = 0; i + 4 <= xs.Length; i += 4)
+        {
+            var x = Vector256.Create(xs, i);
+            var e = Maths.Exp(x);
+            for (int l = 0; l < 4; l++)
+                Same("exp", xs[i + l], 0, e.GetElement(l), Maths.Exp(xs[i + l]));
+            for (int k = 0; k < 6; k++)
+            {
+                int j = (i * 7 + k * 1009) % (ys.Length - 3);
+                var p = Maths.Pow(x, Vector256.Create(ys, j));
+                for (int l = 0; l < 4; l++)
+                    Same("pow", xs[i + l], ys[j + l], p.GetElement(l), Maths.Pow(xs[i + l], ys[j + l]));
+            }
+        }
+        // a logarithm kept, and raised to one power after another
+        double[] shares = [.. Arguments(1e-9, 0.999999, false, 4000)];
+        for (int i = 0; i + 4 <= shares.Length; i += 4)
+        {
+            var (hi, lo) = Maths.LogPair(Vector256.Create(shares, i));
+            foreach (double y in (double[])[0.05, 0.3331, 0.9, 3.7, 60, 2000])
+            {
+                var p = Maths.PowOfLog(hi, lo, Vector256.Create(y));
+                for (int l = 0; l < 4; l++)
+                    Same("pow of a log", shares[i + l], y, p.GetElement(l), Maths.Pow(shares[i + l], y));
+            }
+        }
+    }
+
+    [Fact]
     public void Odd_arguments_answer_as_the_librarys()
     {
         double[] odd = [0, -0.0, 1, -1, 2, -2, 3, -3, 0.5, -0.5, 1e-310, 1e300, -1e300, 720, -746, double.NaN, double.PositiveInfinity, double.NegativeInfinity];

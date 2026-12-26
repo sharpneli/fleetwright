@@ -22,6 +22,8 @@ and the ship generator ask `Maths` (`src/Fleetwright.Numerics`) instead.
 - `Exp`: a 32nd of a doubling looked up. `Log`: the nearest 128th looked up; `Pow`, `Log10` and `Log2` carry the logarithm in two
   doubles, so whole powers come out whole. `Atan2`: the nearest sixteenth looked up; `Asin`, `Acos` and `Atan` through it.
   `Cbrt`: FreeBSD's. `Sin` and `Cos`: fdlibm's polynomials, bit for bit what `Wide.SinCos` gets four at a time.
+- `Exp` and `Pow` go four at a time too (`Maths.Wide.cs`), and `LogPair` with `PowOfLog` raises numbers to one power after another:
+  the bits of one alone, which `MathsTests.Four_at_a_time_are_the_bits_of_one` holds them to.
 - Within one unit in the last place of the library's, `Tan` three, the arcs of a sine, `Cbrt` and the hyperbolics two. `ExpM1` is
   far better than .NET's near 0 (that one is e^x less 1).
 - Past a billion radians a sine is exact for a double's 2π only: the same everywhere, but not the true one.

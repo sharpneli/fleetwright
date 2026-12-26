@@ -39,6 +39,9 @@ public static class Program
         shipgen bench [--root DIR] [--repeat N] [CASE|PREFIX*...]
             single-threaded build time per case (best of N), next to Python's from the golden capture, and the
             time to compile the build into a ShipClass
+        shipgen load [SCENARIO.json] [--repeat N] [--slowest N]
+            what a scenario's load costs, part by part on one thread: its designs built, compiled and drawn, then its
+            world placed, with a hash of the guns' ballistic tables
         shipgen draw DESIGN.json... [--out DIR] [--scale S] [--mips N]
             draw each design (default 10 px/m, 5 mips): DIR/<id>/sprite.json and the display lists as SVG (hull.svg,
             turrets/<type>.svg)
@@ -313,6 +316,8 @@ public static class Program
                 "sim" => SimCmd(a),
                 "replay" => ReplayRun.Run(a.Positional.FirstOrDefault() ?? throw new ArgumentException("replay: give a .replay file"),
                     a.Get("land") ?? Path.Combine(Root(a), "..", "Content", "World", "land-10m.bin"), a.Get("to"), !a.Has("no-land")),
+                "load" => LoadBench.Run(a.Positional.FirstOrDefault() ?? Path.Combine(Root(a), "..", "Content", "Scenarios", "jutland.json"), Settings(a),
+                    Path.Combine(Root(a), "designs"), a.Int("repeat", 3), a.Int("slowest", 5)),
                 "workers" => WorkersBench.Run(a.Int("items", 250), D(a, "item-ns", 160), D(a, "gap-us", 100), a.Int("dispatches", 20_000)),
                 "shore" => ShoreBench.Run(a.Get("land") ?? Path.Combine(Root(a), "..", "Content", "World", "land-10m.bin"), a.Int("points", 100_000)),
                 "scenario" when a.Has("play") && (ScenarioPlay.Hashes = a.Has("hashes")) is var _ && (ScenarioPlay.SalvoLog = a.Get("salvo-log")) is var _ && (ScenarioPlay.Ammo = a.Has("ammo")) is var _ && (ScenarioPlay.TorpedoUse = a.Has("torpedo-use")) is var _ => ScenarioPlay.Run(a.Positional.FirstOrDefault() ?? Path.Combine(Root(a), "..", "Content", "Scenarios", "jutland.json"),

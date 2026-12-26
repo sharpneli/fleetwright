@@ -109,6 +109,20 @@ effects' books, `SmokeOnScreen`, `FoamTrails` (every quad), `MapLines` and `MapS
   `PollGCWorker` under the probes' `Stopwatch.GetTimestamp` calls (`World.Advance`, `SmokeSystem.Tau`): the sampler's
   cost, not the sim's. `--callers` shows where; count it as unattributed.
 
+## A load: cold code
+
+A scenario's load runs everything once, so what it costs is mostly not in a warm bench. `shipgen load [SCENARIO] [--repeat N]
+[--slowest N]` times its parts one design after another, the best of the repeats with the first (cold) one beside it, and hashes
+the ballistic tables' bits; the game's own lines (`-scenario=jutland -paused -screenshot=800`) give the real thing, with
+what the JIT compiled. What keeps a load off the JIT's slow first code:
+
+- **A release is compiled ahead** (ReadyToRun, composite with the runtime: `Fleetwright.csproj`, when published for a
+  `RuntimeIdentifier`); what runs hot is compiled again in play, so a long battle is as fast as before.
+- **Everything else** (`dotnet build`) has `System.Runtime.TieredCompilation.CallCountingDelayMs` 0: by default a method called
+  often waits for 100 ms with nothing new called before it's optimized, which a load never gives.
+- **Hot loops over `Vector256`** aren't compiled ahead and start in the slow code: `AggressiveOptimization` on the loop's method.
+- Not `TieredCompilation` or `QuickJit` off: as fast a load, but a Jutland took 14% longer to play (2026-12-26).
+
 ## Allocations
 
 The game is soft real time, so garbage matters as much as CPU time. `bench` prints MB allocated per build; to see
@@ -198,3 +212,4 @@ Speed changes must not change output. Check, all `-c Release`:
 | 2026-12-23 | coarse: a burning ship's fires every 5 s, not every second (`FireCoarseMs`; coarse.md) | the row above's next; the fire's model already went by its step's length | the coarse Jutland 58.0 -> 50.9 s, each alone (990x; another battle), side by side 69.9 and 62.6 s; damage steps 14.4 -> 6.4 a game second, 26% -> 16% of the run. The smoke is now the most of it, 25% |
 | 2026-12-23 | coarse: the smoke laid in longer pieces, filed every 6 s, merged sooner (coarse.md "The smoke in coarse, cheaper"); copies of the field beside the one played, fed and asked the same | the lines' light as far from the fresh smoke's as fine's is | the smoke system 13.6 -> 4.8 s of a coarse Jutland (27% -> 8%); in the same battle, its questions with it, 16.9 -> 7.3 s. **The whole hardly shows it yet:** four seeds side by side 274 and 268 s, 50.6 and 60.3 s for the first alone, the new battles being bigger fights (more shells, hits and damage steps); one battle's size swings the time more than this. Next in coarse: the damage, the AI and gunnery, by the size of the fight |
 | 2026-12-25 | the GPU at 4K, 120 Hz, in watts, parts knocked out | the hull's shadow marched up to 256 steps a pixel through empty air (238 W for one ship lying still); the smoke's noise worked out ~21 times a pixel for each puff over it | ceilings over the height map (`Mips.Ceilings`, the same picture), the noise baked once a frame (`FlowTile`), the smoke field lit at half resolution: a deck fire close in 271 -> 135 W, the Jutland 212 -> 130, a ship lying still 238 -> 101. Left: the puffs' overdraw at 8 samples; bare sea is ~78 W |
+| 2026-12-26 | **a scenario's load** (the Jutland in the game, paused): the game's own lines, a trace, `shipgen load`, stopwatches in a scratch copy | since 2026-10-25 a load had gone from 2.6-3.5 to 7.4-8.8 s. **Most of it was the JIT's first code**: the 53 designs build in 1.6 s of one thread warm, 4.7 cold, and the guns' tables were made one by one while placing. In the work itself: `TopView.FloorAt` held each gear spot against every edge of every deck; `HullForm`'s end stations took two powers each, one at a time; a flight's integration one at a time; the matchups' profiles and tables on one thread. **Traps:** the sampler put 40% on `PollGCWorker`: GC settings changed nothing; more builder threads than 8 still don't help | the JIT kept off a load ("A load: cold code" above); four flights and four stations at a time (`Maths.Exp`, `Maths.Pow` on vectors, the same bits); floors by height and edges by row (`FloorMap`); section exponents shared between hulls; each class's tables, girder and gas made as soon as it's compiled (`ScenarioLoader.Prepare`); matchups on all cores. The Jutland asked for to running 8.3 -> 1.36 s (`dotnet build`) and 0.84 s (release), its art in 8.4 -> 1.95 and 1.6; Tsushima 1.8 -> 0.63 and 0.31. Designs, SVGs, bakes and the tables byte for byte the same; a whole Jutland the same battle at the same speed (state 2b30542810352c49). A release is 154 MB, 51 more. Left: the bakes wait on the GPU; `HullForm`'s nested search is the most of a warm design |

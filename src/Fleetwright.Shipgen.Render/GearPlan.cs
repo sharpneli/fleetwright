@@ -334,10 +334,8 @@ public sealed class GearPlan
                 if (surf[c] != s || shut[c] || head[c] < h)
                     return false;
         double z = floor[j0 * nx + i0], u = Math.Max(l / 2 - 0.2, 0), t = Math.Max(w / 2 - 0.2, 0);   // the cells round an edge: her own outlines settle it
-        foreach (var (a, b) in new[] { (0.0, 0.0), (-u, -t), (u, -t), (u, t), (-u, t) })
-            if (Math.Abs(v.FloorAt(x + a, y + b) - z) > 0.05)
-                return false;
-        return true;
+        bool Level(double a, double b) => !(Math.Abs(v.FloorAt(x + a, y + b) - z) > 0.05);
+        return Level(0, 0) && Level(-u, -t) && Level(u, -t) && Level(u, t) && Level(-u, t);
     }
 
     void Take(double x, double y, double l, double w, double gap = Walk) => Box(x - l / 2 - gap, x + l / 2 + gap, y - w / 2 - gap, y + w / 2 + gap, Shut);

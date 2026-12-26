@@ -16,6 +16,21 @@
     <DefineConstants>$(DefineConstants);TRACY</DefineConstants>
   </PropertyGroup>
 
+  <!-- A published game (release.bat) is compiled ahead, the runtime with it when it goes along, so nothing waits for the JIT at
+       the start or in a load; what runs hot is still compiled again in play. For processors with AVX2 (2013 on): on an older one the
+       runtime leaves this code be and compiles its own. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' And '$(Configuration)' != 'Debug'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite Condition="'$(SelfContained)' == 'true'">true</PublishReadyToRunComposite>
+    <PublishReadyToRunCrossgen2ExtraArgs>--instruction-set:x86-64-v3</PublishReadyToRunCrossgen2ExtraArgs>
+  </PropertyGroup>
+
+  <!-- A method called 30 times is compiled again, optimized, at once and not after 100 ms with nothing new called: a load calls
+       something new all the while, so it ran on the JIT's first, slow code to its end (docs/profiling.md, 2026-12-26). -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="ppy.SDL3-CS" />
     <PackageReference Include="ppy.SDL3_image-CS" />

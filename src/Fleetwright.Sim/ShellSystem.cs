@@ -179,6 +179,15 @@ public sealed class ShellSystem : IWorldSystem
         Prepare(cls.Loadout);
     }
 
+    /// <summary>The tables of a class's own shells made, whatever world they're for (<see cref="BallisticTable.Shared"/> keeps
+    /// them): any thread.</summary>
+    internal static void MakeTables(ShipClass c)
+    {
+        for (int b = 0; b < c.Batteries.Length; b++)
+            foreach (var l in c.Loadout.Loads(b))
+                BallisticTable.Shared(KeyOf(c.Loadout, b, l.ShellType));
+    }
+
     /// <summary>The tables for every load of a loadout's batteries (a class's own, or one a ship is given), made when it
     /// comes into the world.</summary>
     internal void Prepare(Loadout lo)

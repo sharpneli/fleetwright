@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
+
 namespace Fleetwright.Shipgen.Render;
 
 /// <summary>The deck's edge in a navy's shape (docs/visuals/sprite-rework.md, "Hulls"): the design's own planform, its
@@ -170,21 +173,13 @@ public static class HullShape
             var own = new double[N + 1];
             var give = new double[N + 1];
             var pin = new double[N + 1];
-            var room = foot.Select(f => (Aft: Math.Max(Base(f.X0) - f.Y, 0), Fore: Math.Max(Base(f.X1) - f.Y, 0))).ToArray();
+            Rows free = new([.. foot.Where(f => !f.Pinned)], Base), pinned = new([.. foot.Where(f => f.Pinned)], Base);
             for (int i = 0; i <= N; i++)
             {
                 xs[i] = x0 + (x1 - x0) * (1 - Math.Cos(Math.PI * i / N)) / 2;
                 own[i] = Base(xs[i]);
-                give[i] = pin[i] = double.PositiveInfinity;
-                for (int j = 0; j < room.Length; j++)
-                {
-                    var f = foot[j];
-                    double d = Math.Max(0, Math.Max(f.X0 - xs[i], xs[i] - f.X1));
-                    if (f.Pinned)
-                        pin[i] = Math.Min(pin[i], PinM + Fair * d * d);
-                    else
-                        give[i] = Math.Min(give[i], (xs[i] < f.X0 ? room[j].Aft : xs[i] > f.X1 ? room[j].Fore : Math.Max(own[i] - f.Y, 0)) + Fair * d * d);
-                }
+                give[i] = free.Least(xs[i], own[i]);
+                pin[i] = pinned.Least(xs[i], null);
             }
             double outM = OutM(B), inM = InM(B);
             for (int i = 0; i <= N; i++)
@@ -212,6 +207,42 @@ public static class HullShape
                 double p = pin[i] + Loose(away);
                 double soft = Math.Min(2 * p, 1.6 * k);
                 ws[i] = -SoftMin(-SoftMin(ws[i], own[i] + p, soft), p - own[i], soft);
+            }
+        }
+
+        /// <summary>Footings four at a time: their ends, how far out they stand, and the room off the hull's edge at each end.</summary>
+        sealed class Rows
+        {
+            readonly double[] x0, x1, y, aft, fore;
+
+            public Rows(Footing[] foot, Func<double, double> edge)
+            {
+                int n = (foot.Length + 3) / 4 * 4;
+                (x0, x1, y, aft, fore) = (new double[n], new double[n], new double[n], new double[n], new double[n]);
+                for (int j = 0; j < n; j++)
+                {
+                    var f = foot[Math.Min(j, foot.Length - 1)];   // short of four: the last again
+                    (x0[j], x1[j], y[j], aft[j], fore[j]) = (f.X0, f.X1, f.Y, Math.Max(edge(f.X0) - f.Y, 0), Math.Max(edge(f.X1) - f.Y, 0));
+                }
+            }
+
+            /// <summary>The least any of them leaves the edge at x to come in by: its room there (PinM for the pinned, own null),
+            /// and Fair of the distance to it squared.</summary>
+            [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+            public double Least(double x, double? own)
+            {
+                Vector256<double> at = Vector256.Create(x), zero = Vector256<double>.Zero, fair = Vector256.Create(Fair), o = Vector256.Create(own ?? 0), pin = Vector256.Create(PinM);
+                var least = Vector256.Create(double.PositiveInfinity);
+                for (int j = 0; j < x0.Length; j += 4)
+                {
+                    Vector256<double> a = Vector256.LoadUnsafe(ref x0[j]), b = Vector256.LoadUnsafe(ref x1[j]);
+                    var d = Vector256.Max(zero, Vector256.Max(a - at, at - b));
+                    var room = own == null ? pin
+                        : Vector256.ConditionalSelect(Vector256.LessThan(at, a), Vector256.LoadUnsafe(ref aft[j]),
+                            Vector256.ConditionalSelect(Vector256.GreaterThan(at, b), Vector256.LoadUnsafe(ref fore[j]), Vector256.Max(o - Vector256.LoadUnsafe(ref y[j]), zero)));
+                    least = Vector256.Min(least, room + fair * d * d);
+                }
+                return Math.Min(Math.Min(least.GetElement(0), least.GetElement(1)), Math.Min(least.GetElement(2), least.GetElement(3)));
             }
         }
 

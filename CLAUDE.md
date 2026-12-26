@@ -219,7 +219,8 @@ release.bat DevRelease   # release/Fleetwright-DevRelease/
 
 Each holds Fleetwright.exe, the .NET runtime, the native DLLs and the game assets: a self-contained win-x64 publish
 that runs on a stock Windows 11 with nothing installed, except the VC++ runtime (`vcruntime140`, `msvcp140`;
-SDL3_image and TracyClient import them), which is assumed present.
+SDL3_image and TracyClient import them), which is assumed present. It's compiled ahead (ReadyToRun, for processors with
+AVX2; `Fleetwright.csproj`), so a scenario loads without waiting for the JIT.
 
 Game assets are the data the game ships with, listed as `GameAsset` items in `src/Fleetwright/Fleetwright.csproj`:
 each lands in the build and publish output under its `Link` path and is read through `AppContext.BaseDirectory`, so a
@@ -238,6 +239,7 @@ dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- snapshot --out DI
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- design shipgen/designs/bismarck.json --out out --previews
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- validate shipgen/designs/*.json
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- bench bismarck yamato
+dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- load Content/Scenarios/jutland.json [--repeat 3]   # what a scenario's load costs, part by part (docs/profiling.md "A load: cold code"): designs built, compiled, drawn, the world placed; best and first (cold), a hash of the ballistic tables
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- draw shipgen/designs/bismarck.json --out out   # sprite.json + SVGs
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- bake shipgen/designs/bismarck.json --out out   # PNGs on the GPU
 dotnet run --project src/Fleetwright.Shipgen.Cli -c Release -- profile shipgen/designs/bismarck.json --out out [--scale 10]   # the side: profile.png, silhouette.png + SVGs

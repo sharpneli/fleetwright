@@ -113,6 +113,11 @@ threads. Measured (DevRelease, this 32-thread machine; seconds after asking, two
 | Jutland, before | 5.37-6.33 (with art) | 6.68-7.61 | with the classes | 1.45-1.47 GB |
 | Jutland, L0 | 1.03-1.09 | 2.64-3.50 | 3.83-4.00 / 4.21-4.30 | 1.93-2.28 GB |
 
+**Again on 2026-12-26** (the load had grown to 8 s since; docs/profiling.md's log has what was done): Jutland's classes compiled
+0.6-0.8 s after asking, its world running after 1.36 s in a `dotnet build` and 0.84 s in a release, its art in after 1.95 and 1.6 s.
+Tsushima runs after 0.63 and 0.31 s. What a class needs in any world (its guns' tables, girder, gas) is made as soon as it's
+compiled, while the others still build (`ScenarioLoader.Prepare`), so placing is 0.2-0.5 s; the notes below are the older ones.
+
 - **The held ships cost nothing to speak of:** Jutland's 53 built `Ship`s retain 14 MB together (0.3 MB each,
   measured alone). The higher peak is the drawings in flight, 8 at a time instead of 4, and the GC collecting later.
 - **Placing is now most of Begin:** `ScenarioLoader.Apply` takes ~1.5 s at Jutland after the classes (~0.9 s at

@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
+
 namespace Fleetwright.Shipgen;
 
 /// <summary>An outline of the hull seen from above, symmetric about the centreline: its half-width along the length.</summary>
@@ -141,12 +144,21 @@ public sealed class HullForm
     double[] cHi = [];
     (double, double, double, double)? staticKey;
     StaticVal? staticVal;
-    readonly Dictionary<(double, double), (double P, double Q)> sectionCache = [];
+    // every hull's: they're asked for to three places, so the ships of a fleet share nearly all of them
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<(double, double), (double P, double Q)> sectionCache = new();
 
-    sealed record StaticVal(List<(int I, int End, double R2, double E, double Dk, double W, double Pw)> Ends,
-        List<int> Fore, List<int> Aft, double[] Us, double[] Cs, double[] Area)
+    /// <summary>What of the stations holds for a key. The end stations are the first Aft (their exponent the aft one) and the
+    /// rest, from Fore to the bow; an array has a place for each station and up to three more, so four go at a time.</summary>
+    sealed class StaticVal
     {
-        public readonly List<int>[] ForeAft = [Fore, Aft];
+        public required double[] Us, Cs, Area;
+        public required int Aft, Fore;
+        /// <summary>1 - r² and its logarithm in two pieces, the end's fullness, the depth's share, the planform's, the waterline's power.</summary>
+        public readonly double[] In = new double[Room], LogHi = new double[Room], LogLo = new double[Room], E = new double[Room], Dk = new double[Room],
+            W = new double[Room], Pw = new double[Room];
+        /// <summary>The wet end stations from the bow aft, and from the stern forward.</summary>
+        public required int[][] ForeAft;
+        public const int Room = N + 4;
     }
 
     /// <summary>x in lo..hi where the increasing f(x) meets target (an end when it doesn't): Illinois regula falsi.</summary>
@@ -293,10 +305,11 @@ public sealed class HullForm
     // stations come from the _static arrays and never change for a static key; each call rewrites the same end
     // stations, so the buffers are refilled from _static only when its key changes.
     readonly double[] bufUs = new double[N], bufCs = new double[N], bufArea = new double[N];
-    readonly double[] bufS = new double[N], bufU = new double[N], bufRaw = new double[N], bufSel = new double[N];
+    readonly double[] bufS = new double[StaticVal.Room], bufU = new double[StaticVal.Room], bufRaw = new double[N], bufSel = new double[N];
     StaticVal? bufFrom;
 
     /// <summary>The stations' waterlines, fullness and areas (shared scratch arrays, see above).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     (double[] Us, double[] Cs, double[] Area) Stations(double n, double d, double lam0, double? cmArg = null,
         double? xaArg = null, double? xfArg = null)
     {
@@ -317,37 +330,49 @@ public sealed class HullForm
         double inv0 = 1 / (n * Maths.Exp(d)), inv1 = 1 / (n * Maths.Exp(-d));
         var rawS = bufS;
         var uOf = bufU;
-        foreach (var (i, end, rr, e, dk, w, pw) in st.Ends)
-        {
-            double s = e + (1 - e) * Maths.Pow(1 - rr, end == 0 ? inv0 : inv1);
-            double rho = dk > 0 ? s / dk : 0.0;
-            rawS[i] = s;
-            uOf[i] = rho > 0 ? Math.Min(w, Maths.Pow(rho, pw)) : 0.0;
-        }
+        Ends(st, 0, st.Aft, inv1, rawS, uOf);
+        Ends(st, st.Fore, N, inv0, rawS, uOf);
         int h = Smooth;
         var raw = bufRaw;
         foreach (var endList in st.ForeAft)
         {
             double uMax = 0.0;
-            for (int j = 0; j < endList.Count; j++)
+            for (int j = 0; j < endList.Length; j++)
             {
                 int i = endList[j];
                 uMax = Math.Min(ws[i], Math.Max(uMax, uOf[i]));
                 raw[j] = uMax;
             }
-            for (int j = 0; j < endList.Count; j++)
+            int count = endList.Length;
+            for (int j = 0; j < count;)
             {
-                int i = endList[j];
-                int a = Math.Max(0, j - h), b = Math.Min(endList.Count, j + h + 1);
-                uOf[i] = Math.Min(ws[i], Sum(raw.AsSpan(a, b - a)) / (b - a));
+                if (j >= h && j + 4 + h <= count)
+                {
+                    // four whole windows, each summed in its own order
+                    var sum = Vector256<double>.Zero;
+                    for (int m = -h; m <= h; m++)
+                        sum += Vector256.LoadUnsafe(ref raw[j + m]);
+                    sum /= Vector256.Create((double)(2 * h + 1));
+                    for (int l = 0; l < 4; l++, j++)
+                        uOf[endList[j]] = Math.Min(ws[endList[j]], sum.GetElement(l));
+                    continue;
+                }
+                int a = Math.Max(0, j - h), b = Math.Min(count, j + h + 1);
+                uOf[endList[j]] = Math.Min(ws[endList[j]], Sum(raw.AsSpan(a, b - a)) / (b - a));
+                j++;
             }
         }
         var usOut = bufUs;
         var csOut = bufCs;
         var areaOut = bufArea;
-        foreach (var (i, end, rr, e, dk, w, pw) in st.Ends)
+        for (int i = 0; i < N; i++)
         {
-            if (dk <= 0 || w <= 0)
+            if (i == st.Aft)
+                i = st.Fore;
+            if (i >= N)
+                break;
+            double dk = ds[i];
+            if (dk <= 0 || ws[i] <= 0)
                 continue;
             double s = rawS[i], u = uOf[i];
             double chi = cHi[i];
@@ -363,17 +388,48 @@ public sealed class HullForm
         return (usOut, csOut, areaOut);
     }
 
+    /// <summary>The end stations from i to before to: each section's share of the midship's, e + (1 - e)(1 - r²)^inv, and the
+    /// waterline that share gives by its power, within the planform. Four at a time, what runs over is never read.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    static void Ends(StaticVal st, int i, int to, double inv, double[] rawS, double[] uOf)
+    {
+        bool plain = inv != 1 && inv != 2;   // the powers Maths.Pow answers without a logarithm
+        Vector256<double> y = Vector256.Create(inv), one = Vector256<double>.One, zero = Vector256<double>.Zero;
+        for (; i < to; i += 4)
+        {
+            var p = plain ? Maths.PowOfLog(Vector256.LoadUnsafe(ref st.LogHi[i]), Vector256.LoadUnsafe(ref st.LogLo[i]), y) : Maths.Pow(Vector256.LoadUnsafe(ref st.In[i]), y);
+            Vector256<double> e = Vector256.LoadUnsafe(ref st.E[i]), dk = Vector256.LoadUnsafe(ref st.Dk[i]);
+            var s = e + (one - e) * p;
+            s.StoreUnsafe(ref rawS[i]);
+            var rho = s / dk;
+            var none = ~(Vector256.GreaterThan(dk, zero) & Vector256.GreaterThan(rho, zero));
+            var u = Vector256.Min(Vector256.LoadUnsafe(ref st.W[i]), Maths.Pow(Vector256.ConditionalSelect(none, Vector256.Create(0.5), rho), Vector256.LoadUnsafe(ref st.Pw[i])));
+            Vector256.ConditionalSelect(none, zero, u).StoreUnsafe(ref uOf[i]);
+        }
+    }
+
     StaticVal Static(double lam0, double cm, double xa, double xf)
     {
         var key = (lam0, cm, xa, xf);
         if (staticKey is { } k && k.Equals(key))
             return staticVal!;
         double L = Hull.L;
-        var ends = new List<(int, int, double, double, double, double, double)>();
+        int aftN = 0, foreAt = N;
+        while (aftN < N && !(xs[aftN] > xf) && xs[aftN] < xa)
+            aftN++;
+        while (foreAt > 0 && xs[foreAt - 1] > xf)
+            foreAt--;
         var usA = new double[N];
         var csA = new double[N];
         var areaA = new double[N];
         var chis = new double[N];
+        // the wet ones, from the bow aft and from the stern forward
+        var fore = Enumerable.Range(foreAt, N - foreAt).Reverse().Where(i => ds[i] > 0).ToArray();
+        var aft = Enumerable.Range(0, aftN).Where(i => ds[i] > 0).ToArray();
+        var st = new StaticVal { Us = usA, Cs = csA, Area = areaA, Aft = aftN, Fore = foreAt, ForeAft = [fore, aft] };
+        Array.Fill(st.In, 0.5);   // past the last station: anything that asks for nothing odd
+        Array.Fill(st.Pw, 0.5);
+        Array.Fill(st.Dk, 1.0);
         for (int i = 0; i < N; i++)
         {
             double x = xs[i], w = ws[i], dk = ds[i];
@@ -405,23 +461,20 @@ public sealed class HullForm
                 a = u * dk * c;
             }
             if (end != -1)
-                ends.Add((i, end, r * r, e, dk, w, pw));
+                (st.In[i], st.E[i], st.Dk[i], st.W[i], st.Pw[i]) = (1 - r * r, e, dk, w, pw);
             usA[i] = u;
             csA[i] = c;
             areaA[i] = a;
         }
-        var fore = new List<int>();
-        for (int i = N - 1; i >= 0; i--)
-            if (xs[i] > xf && ds[i] > 0)
-                fore.Add(i);
-        var aft = new List<int>();
-        for (int i = 0; i < N; i++)
-            if (xs[i] < xa && ds[i] > 0)
-                aft.Add(i);
+        for (int i = 0; i < StaticVal.Room; i += 4)
+        {
+            var (hi, lo) = Maths.LogPair(Vector256.LoadUnsafe(ref st.In[i]));
+            hi.StoreUnsafe(ref st.LogHi[i]);
+            lo.StoreUnsafe(ref st.LogLo[i]);
+        }
         cHi = chis;
         staticKey = key;
-        staticVal = new StaticVal(ends, fore, aft, usA, csA, areaA);
-        return staticVal;
+        return staticVal = st;
     }
 
     /// <summary>A station table's value at x, linear between the stations' centres.</summary>

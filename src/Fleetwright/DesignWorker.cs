@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using Fleetwright.HitView;
 using Fleetwright.Shipgen;
@@ -79,6 +80,7 @@ public sealed class SpriteImages
 
     /// <summary>A layer's materials premultiplied by its colour's coverage, and their halvings (the four channels are all
     /// numbers: coverage is the colour's alpha).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     static Image8[] MaterialChain(BakedLayers b, int levels)
     {
         var o = new Image8(b.Material.Width, b.Material.Height, 4);
@@ -91,6 +93,7 @@ public sealed class SpriteImages
     }
 
     /// <summary>Level 0 and up to <paramref name="levels"/> halvings, while the size stays even.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static Image8[] Chain(Image8 level0, bool height, int levels)
     {
         var chain = new List<Image8> { level0 };

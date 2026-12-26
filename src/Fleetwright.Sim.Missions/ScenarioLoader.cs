@@ -36,6 +36,19 @@ public static class ScenarioLoader
         return ids;
     }
 
+    /// <summary>Waits for the classes, and makes what each needs in any world as soon as it's in, the others still building: its
+    /// guns' ballistic tables, its girder, its gas (docs/map-ui/launch.md L0). Made again it costs nothing.
+    /// <paramref name="compiled"/> is told when the last class is in.</summary>
+    public static void Prepare(ShipClassRegistry registry, IEnumerable<int> classes, Action? compiled = null)
+    {
+        var jobs = new List<System.Threading.Tasks.Task>();
+        foreach (int id in classes.Distinct())
+            if (registry.Get(id) is { } c)
+                jobs.Add(System.Threading.Tasks.Task.Run(() => World.PrepareClass(c)));
+        compiled?.Invoke();
+        System.Threading.Tasks.Task.WaitAll(jobs);
+    }
+
     /// <summary>Every design the scenario names and the file it's read from, as <see cref="RequestClasses"/> finds them
     /// (a replay carries them, <see cref="ReplayWriter"/>).</summary>
     public static Dictionary<string, string> DesignPaths(Scenario s, IReadOnlyList<string> designFolders)
@@ -65,6 +78,7 @@ public static class ScenarioLoader
     {
         var start = new ScenarioStart();
         presets ??= PresetsFor(s);
+        Prepare(w.Ships.Registry, classes.Values);
         for (int side = 0; side < s.Sides.Length; side++)
         {
             // every side's doctrine: its preset (the default unless named), then its own values over it
