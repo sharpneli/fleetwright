@@ -14,15 +14,25 @@ namespace Fleetwright.Sim.Ai;
 /// its attack worth making for the force (the heavy units engaging that enemy beside it: its matchup has them attacking,
 /// at doctrine's bar; docs/battle/explosions.md EX7, PM); by night (doctrine's NightAttack) on any
 /// heavy enemy in reach worth it; declining a stronger enemy, by night only; broken off, once, to cover the others
-/// breaking off; given up and going home, never. One whose attack was beaten off isn't sent in again. AI state:
+/// breaking off; retiring by day with the enemy's heavy ships pressing his own, once, for long shots at them
+/// (<see cref="Pressing"/>); given up and going home, never. One whose attack was beaten off isn't sent in again. AI state:
 /// hashed; nothing allocated once grown.</summary>
 public sealed class FlotillaAttacks(MatchupJudge judge, HeldGroups held, Doctrine doctrine, Roles roles)
 {
     readonly List<int> beatenOff = new(8), covered = new(8);   // units, sorted
     readonly MatchupSide one = new(), enemy = new();
-    readonly List<Vec3d>[] heavy = new List<Vec3d>[256];
-    readonly List<Unit>[] heavyUnits = new List<Unit>[256];
+    // by side; the first few made at once (a side's first ask may come mid-fight, where nothing should allocate)
+    readonly List<Vec3d>[] heavy = Lists<Vec3d>();
+    readonly List<Unit>[] heavyUnits = Lists<Unit>();
     readonly long[] heavyMs = new long[256];
+
+    static List<T>[] Lists<T>()
+    {
+        var by = new List<T>[256];
+        for (int i = 0; i < 4; i++)
+            by[i] = new List<T>(16);
+        return by;
+    }
 
     internal TaskLayer Tasks { get; set; } = null!;
 
@@ -109,10 +119,61 @@ public sealed class FlotillaAttacks(MatchupJudge judge, HeldGroups held, Doctrin
         return list;
     }
 
-    /// <summary>A flotilla sent in (its why from <see cref="SendIn"/>): one sent to cover a break off isn't sent again.</summary>
+    /// <summary>The ship a flotilla is to turn away by long shots (docs/battle/torpedo-use.md TU7; the user, 2026-12-26: "to
+    /// support retreat etc. But they should not be shot willy nilly"), or 0: only while its side retires by day, once a
+    /// flotilla, and at a heavy ship (one its boats would attack rather than fight, made out to her type) that's after one
+    /// of its side's heavy units: coming on at her, within the range the enemy would fight them at by the matchup and the
+    /// torpedoes' own of her (sent on a pursuit still 14 km off they did nothing for the retreat; at 6 km they more than
+    /// halved its battleships' losses). The nearest to the ships she's after.</summary>
+    public int Pressing(in AiContext ctx, byte side, CommanderPhase phase, Unit u, int slot, ReadOnlySpan<HeldGroup> enemyGroups)
+    {
+        var own = ctx.Ships[slot];
+        if (phase != CommanderPhase.Retiring || covered.BinarySearch(u.Id) >= 0 || AiNight.At(ctx, own.Position, ctx.World.Time) ||
+            ctx.World.Sightings.Of(side) is not { } pic)
+            return 0;
+        var s = ctx.Settings;
+        var mine = Heavy(ctx, side);
+        var boat = judge.Matchups.Profile(ctx.World, own.Handling.Class);
+        int target = 0;
+        double nearest = double.PositiveInfinity;
+        foreach (ref readonly var g in enemyGroups)
+        {
+            if (mine.Count == 0 || (g.Centre - own.Position).Length > s.CommanderAttackM)
+                continue;
+            one.Clear();
+            for (int k = 0; k < mine.Count; k++)
+                if (heavyUnits[side][k] is { IsGroup: true } hu && ctx.World.Groups.Get(hu.GroupId) is { } line)
+                    judge.AddGroup(ctx.World, line, one);
+                else if (ctx.Ships.SlotOf(heavyUnits[side][k].Entity) is int hs and >= 0)
+                    one.AddOwn(ctx.World, judge.Matchups, hs);
+            enemy.Clear();
+            foreach (int i in held.Members(side, g))
+                if (pic[i].Level >= ContactLevel.Type)
+                    enemy.AddContact(ctx.World, judge.Matchups, side, pic[i]);
+            if (one.Count == 0 || enemy.Count == 0)
+                continue;
+            double band = Math.Min(judge.Judge(ctx, 0, side, own.Position, one, enemy).BandB, CaptainLayer.LongSetting(own.Handling.Class).RangeM);
+            foreach (int i in held.Members(side, g))
+            {
+                if (pic[i].Level < ContactLevel.Type || pic[i].Out || judge.AttackerShare(ctx.World, pic[i], boat, side, theyAttack: false) < 0.5)
+                    continue;
+                var (q, v, _) = pic.EstimateAt(i, ctx.NowMs, s);
+                foreach (var p in mine)
+                {
+                    var d = p - q;
+                    if (d.Length <= band && d.Length < nearest && Vec3d.Dot(v, d) > 0)
+                        (target, nearest) = (pic[i].Entity, d.Length);
+                }
+            }
+        }
+        return target;
+    }
+
+    /// <summary>A flotilla sent in (its why from <see cref="SendIn"/>, or for long shots): one sent to cover the others' going
+    /// isn't sent again.</summary>
     public void Sent(Unit u, CommanderWhy why)
     {
-        if (why == CommanderWhy.Cover)
+        if (why is CommanderWhy.Cover or CommanderWhy.LongShots)
             Add(covered, u.Id);
     }
 

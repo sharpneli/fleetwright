@@ -708,14 +708,23 @@ public sealed partial class CaptainLayer
         bool onOrder = (TorpedoUse)doctrine.Of(own.Entity, own.Side, DoctrineField.Torpedoes) == TorpedoUse.OnOrder;
         if (onOrder && cap.Fire != FireOrder.Engage)
             return;   // only at a ship he's ordered to engage
-        var (reach, speed) = AttackSetting(ctx, cls, own.Position);
+        bool far = LongShots(cap);
+        var (reach, speed) = far ? LongSetting(cls) : AttackSetting(ctx, cls, own.Position);
         reach *= s.TorpedoFireShare;
         int target = 0;
+        // long shots (TU7): at the ship he was told, or the one he fights, whatever the forecast; no other meanwhile
+        if (far)
+        {
+            int at = new Unit(cap.Target).ShipOf(groups) is int told and not 0 ? told : cap.FightEnemy;
+            if (pic.IndexOf(at) is not (int fi and >= 0) || !pic.Aimable(fi, now, s) || !(Run(ctx, pic, own, fi, speed) <= reach))
+                return;
+            target = at;
+        }
         // at will, a torpedo goes only where it's worth what it would take kept for the heaviest enemy held (TU1); in an
         // attack, or on doctrine's "on order" at the ship he's told to engage, where he's sent
         double keep = cap.Attacking || onOrder ? -1 : double.NaN;   // worked out when first asked
         // in sight, or seen by her lights lately: the record's boats fired on searchlights and flashes (docs/battle/night.md Q14)
-        if (cap.Fire == FireOrder.Engage && pic.IndexOf(cap.FireTarget) is int ei and >= 0 && pic.Aimable(ei, now, s) && Run(ctx, pic, own, ei, speed) is var er &&
+        if (target == 0 && cap.Fire == FireOrder.Engage && pic.IndexOf(cap.FireTarget) is int ei and >= 0 && pic.Aimable(ei, now, s) && Run(ctx, pic, own, ei, speed) is var er &&
             er <= reach && WorthKeeping(ctx, own, pic, ei, ref keep))
             target = cap.FireTarget;
         if (target == 0 && !onOrder)
@@ -814,12 +823,13 @@ public sealed partial class CaptainLayer
 
     /// <summary>His flotilla's signal (docs/battle/command.md 5.1b): fire at a target as his tubes bear, until it's taken
     /// down (target 0); his think fires on it (<see cref="FireOnSignal"/>).</summary>
-    internal void Signal(int entity, int target, long madeMs, double tubesDeg)
+    internal void Signal(int entity, int target, long madeMs, double tubesDeg, bool anyhow)
     {
         if (target == 0 && (Find(entity) is not (int i and >= 0) || captains[i].SignalTarget == 0))
             return;
         ref var cap = ref Get(entity);
         (cap.SignalTarget, Rest(cap).SignalMs, Rest(cap).SignalTubes) = target == 0 ? (0, 0L, 0.0) : (target, madeMs, tubesDeg);
+        Rest(cap).SignalAnyhow = target != 0 && anyhow;
     }
 
     /// <summary>Whether any captain holds a flotilla's signal standing.</summary>
@@ -845,7 +855,9 @@ public sealed partial class CaptainLayer
     /// holds: once torpedoes have gone since it was made, or while a launch waits for its tubes to train (one
     /// that no longer bears by then holds its fire, and he tries again). With his tubes trained out on a beam
     /// (the signal's, from ahead; 0 none) he waits for the turn to bring the aim on that side of him,
-    /// rather than swing them round. Whether he fired.</summary>
+    /// rather than swing them round. A boat far down a long line may be miles further off than the guide who made it: he fires
+    /// only on a shot worth a torpedo from where he is (<see cref="TorpedoForecast"/>), unless it's to fire anyhow (docs/battle/
+    /// torpedo-use.md TU7: rear boats of two dozen had fired at 7-9 km). Whether he fired.</summary>
     bool FireOnSignal(in AiContext ctx, ref Captain cap, int entity, int slot)
     {
         var s = ctx.Settings;
@@ -855,6 +867,8 @@ public sealed partial class CaptainLayer
             ctx.World.Torpedoes.Ready(ctx.World, entity, target) == 0)
             return false;
         var own = ctx.Ships[slot];
+        if (!Rest(cap).SignalAnyhow && TorpedoForecast(ctx, pic, ti, own) < s.TorpedoMinHit)
+            return false;
         var (tq, tv, _) = pic.EstimateAt(ti, ctx.NowMs, s);
         // the setting the torpedo system will give it: its track and its time
         if (!TorpedoAim.Setting(Longest(own.Handling.Class), own.Position, tq, tv, s.TorpedoFastShare, out double speed, out double range, out double toward, out double runM))
@@ -875,7 +889,7 @@ public sealed partial class CaptainLayer
     static double Wrap180(double d) => d - 360 * Math.Round(d / 360);
 
     /// <summary>Whether a ship's launchers have fired since a moment.</summary>
-    static bool FiredSince(in AiContext ctx, int slot, long ms)
+    internal static bool FiredSince(in AiContext ctx, int slot, long ms)
     {
         var cls = ctx.Ships[slot].Handling.Class;
         for (int l = 0; l < cls.Launchers.Length; l++)
@@ -922,6 +936,26 @@ public sealed partial class CaptainLayer
         }
         return range > fast.RangeM ? (range, speed) : fast;
     }
+
+    /// <summary>A class's torpedoes' slow setting, all of it (docs/battle/torpedo-use.md TU7's long shots): the longest range
+    /// of its launchers' (m), and its speed (m/s).</summary>
+    internal static (double RangeM, double SpeedMs) LongSetting(ShipClass cls)
+    {
+        double range = 0, speed = 0;
+        foreach (ref readonly var l in cls.Launchers)
+        {
+            ref readonly var t = ref cls.Torpedoes[l.Torpedo];
+            if (t.SlowRangeM > range)
+                (range, speed) = (t.SlowRangeM, t.SlowKn * Handling.MsPerKnot);
+        }
+        return (range, speed);
+    }
+
+    /// <summary>Whether a captain is on an order of long shots, its spread still to go.</summary>
+    static bool LongShots(in Captain cap) => cap.AttackFar && cap.Order == CaptainOrder.Fight;
+
+    /// <summary><inheritdoc cref="LongShots(in Captain)"/></summary>
+    internal bool LongShots(int entity) => Find(entity) is int i and >= 0 && LongShots(captains[i]);
 
     /// <summary>A class's torpedoes' fast setting: the longest range of its launchers' (m), and its speed (m/s).</summary>
     internal static (double RangeM, double SpeedMs) FastSetting(ShipClass cls)
@@ -1539,10 +1573,20 @@ public sealed partial class CaptainLayer
         {
             // the attack: in to the torpedoes' range, fire, away, and in again
             cap.Attacking = true;
-            bool off = cap.TorpedoMs != 0 && ctx.NowMs - cap.TorpedoMs < s.TorpedoTurnAwayMs;
-            double attack = s.TorpedoAttackShare * AttackSetting(ctx, cls, own.Position).RangeM;
-            // no further than a torpedo is worth firing from at her (TU6)
-            if (ctx.World.Sightings.Of(own.Side) is { } ap && ap.IndexOf(enemy) is int ai and >= 0 && ctx.Ships.SlotOf(enemy) is int es and >= 0)
+            bool far = LongShots(cap);
+            if (far && cap.TorpedoMs != 0 && FiredSince(ctx, slot, cap.TorpedoMs))
+            {
+                // long shots (TU7): his spread's gone, the order's done: away from her
+                (cap.AttackFar, cap.AttackOrdered, cap.Attacking, cap.Order, cap.Target) = (false, false, false, CaptainOrder.Run, Unit.Ship(enemy).Id);
+                Recount(ref cap);
+                var (awayDeg, awayKn) = Behaviours.Run(own, t);
+                Give(ctx, own, awayDeg, cap.LimitKn > 0 ? Math.Min(awayKn, cap.LimitKn) : awayKn);
+                return;
+            }
+            bool off = !far && cap.TorpedoMs != 0 && ctx.NowMs - cap.TorpedoMs < s.TorpedoTurnAwayMs;
+            double attack = s.TorpedoAttackShare * (far ? LongSetting(cls) : AttackSetting(ctx, cls, own.Position)).RangeM;
+            // no further than a torpedo is worth firing from at her (TU6), unless told to
+            if (!far && ctx.World.Sightings.Of(own.Side) is { } ap && ap.IndexOf(enemy) is int ai and >= 0 && ctx.Ships.SlotOf(enemy) is int es and >= 0)
             {
                 double worth = Matchup.TorpedoReachM(Longest(cls), SpeedAsHeld(ap, ai, ctx.NowMs, s), ctx.Ships[es].Handling.Class.Motion.LengthM, s,
                     s.TorpedoFireShare, !AiNight.At(ctx, own.Position, ctx.World.Time));

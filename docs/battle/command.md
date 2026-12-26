@@ -835,7 +835,7 @@ doesn't hold the T.
    by `CommanderMarginShare` (25%), accepted again once it's under by as much; a side of light forces declines nothing
    (its flotillas attack by doctrine). *Broken off,* for good: losses past doctrine's new `BreakOffShare` (the default
    preset a third of the tonnage he came with; neutral never). Either way every unit goes home (Withdraw), a flotilla near
-   the enemy sent in once to cover a break-off. *Lost:* the enemy met and no contact fresh: his main body searches about
+   the enemy sent in once to cover a break-off, or by long shots when he's pressed (torpedo-use.md TU7). *Lost:* the enemy met and no contact fresh: his main body searches about
    where he was last held (the picture's estimate) on `LostSearchLegM` (20 km) legs; with nothing found it searches
    across the enemy's way home while it could be on it before him (since 2026-11-21, allocation.md "A longer memory"),
    and only then he gives up: every unit home. The search about where he was last held ends sooner once it isn't worth it on what he knows (balance.md BL5, 2026-10-31):

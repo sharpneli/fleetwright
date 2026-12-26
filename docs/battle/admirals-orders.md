@@ -233,7 +233,8 @@ himself, then called them back into their force's line. Now each level decides f
   is sent in, as its side's commander sees the battle: in **battle** by day on an enemy line its commander's own heavy
   units engage, its attack worth making (the matchup has it attacking, at doctrine's bar); by **night** (doctrine's
   NightAttack) on any heavy enemy in reach worth it; **declining** a stronger enemy, by night only; **broken off**, once,
-  to cover the others breaking off; **gone home**, never. With no commander, its own commander judges by night as by day.
+  to cover the others breaking off; **retiring** by day with the enemy's heavy ships pressing his own, once, for long shots
+  at them (`Pressing`, torpedo-use.md TU7); **gone home**, never. With no commander, its own commander judges by night as by day.
 - **The side's commander** applies it to his top units only. A top force of flotillas (a flotilla divided by its own
   admiral) is sent in as one.
 - **A force's admiral** applies it to the flotillas of his force, as part of his disposition (doctrine's Dispose), his
@@ -390,7 +391,7 @@ guns, torpedoes, task, formation), armed picks completed by a click on the map, 
 
 1. **One task menu, by what the order is about.** The strip's task column keeps its most used segments (Fight, Follow…,
    Hold) and gains **Task ▾**: a popup of three columns, *one of ours* (Screen, Scout, Cover, Join, Follow, Station),
-   *the enemy* (Fight, Intercept, Shadow, Attack, Run from) and *a place* (Go to, Patrol, Search, Withdraw). Each arms a
+   *the enemy* (Fight, Intercept, Shadow, Attack, Long shots since torpedo-use.md TU7, Run from) and *a place* (Go to, Patrol, Search, Withdraw). Each arms a
    pick completed by a click on what it's about, as Follow… does now. Orders that don't apply are greyed with the reason
    ("no torpedoes", "a ship alone can't screen in halves"), never removed, so their places are learnt. Each has a hotkey
    shown in its tooltip.

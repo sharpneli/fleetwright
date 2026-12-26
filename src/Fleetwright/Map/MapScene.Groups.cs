@@ -386,7 +386,7 @@ public sealed unsafe partial class MapScene
 
     static string MakeTaskText(byte task, byte status)
     {
-        string what = ((Sim.Ai.Tasks.TaskKind)task).ToString().ToLowerInvariant();
+        string what = task == Sim.Ai.Tasks.TaskLayer.LongShotsShown ? "long shots" : ((Sim.Ai.Tasks.TaskKind)task).ToString().ToLowerInvariant();
         return (Sim.Ai.Tasks.TaskState)status switch
         {
             Sim.Ai.Tasks.TaskState.Engaged => what + ": fighting",

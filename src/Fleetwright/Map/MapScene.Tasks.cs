@@ -23,7 +23,7 @@ public sealed partial class MapScene
     enum TaskItem : byte
     {
         Screen, Scout, Cover, Join, Follow, Station,
-        Fight, Intercept, Shadow, Attack, Run,
+        Fight, Intercept, Shadow, Attack, LongShots, Run,
         GoTo, Patrol, Search, Withdraw,
         Divide, DivideFrom, Merge, NewSquadron, FormForce, Leave, Detach, AddPicked, Disband,
     }
@@ -44,6 +44,7 @@ public sealed partial class MapScene
         new("Intercept…##t", 1, SDLK_I, "I", ClickPick.Intercept, "steer to meet it on what we hold of it, re-solved as the picture moves; done once in reach of a fight"),
         new("Shadow…##t", 1, SDLK_H, "H", ClickPick.Shadow, "keep it in sight and report, out of its reach"),
         new("Attack…##t", 1, SDLK_A, "A", ClickPick.Attack, "the flotilla's attack: gain a position ahead of its beam, run in, fire together on a signal, turn away"),
+        new("Long shots…##t", 1, SDLK_Y, "Y", ClickPick.LongShots, "torpedoes from as far as they run, one spread a boat, then away: they seldom hit, but they make a line turn away and comb; to cover a retreat"),
         new("Run from…##t", 1, SDLK_R, "R", ClickPick.Run, "away from it at all it makes"),
         new("Go to…##t", 2, SDLK_G, "G", ClickPick.GoTo, "steam there; done on arrival"),
         new("Patrol…##t", 2, SDLK_P, "P", ClickPick.Patrol, "up and down from here to there"),
@@ -164,6 +165,14 @@ public sealed partial class MapScene
         int g = unit.IsGroup ? gv.IndexOfGroup(unit.GroupId) : -1;
         switch (item)
         {
+            case TaskItem.LongShots:
+                // any unit with a torpedo left: they needn't be her better weapon to turn a line away
+                for (int k = 0; k < s.Ships.Count; k++)
+                    if (s.Ships.TorpedoesLeft[k] > 0)
+                        foreach (var u in orderUnits)
+                            if (ShipIn(s, s.Ships.Entity[k], u))
+                                return null;
+                return "no torpedoes left";
             case TaskItem.Attack:
                 foreach (var u in orderUnits)
                     if (RoleOf(s, u).Role != UnitRole.Flotilla && !(u.IsShip && gv.IndexOfShip(u.Entity) >= 0))
@@ -486,7 +495,7 @@ public sealed partial class MapScene
                     if (StationOn(s, u, own) is { } st)
                         world.Send(o.Station(u, Unit.Ship(own), st.Astern, st.Abeam));
                 return true;
-            case ClickPick.Fight or ClickPick.Intercept or ClickPick.Shadow or ClickPick.Attack:
+            case ClickPick.Fight or ClickPick.Intercept or ClickPick.Shadow or ClickPick.Attack or ClickPick.LongShots:
                 if (enemy <= 0)
                     return false;
                 foreach (var u in units)
@@ -495,6 +504,7 @@ public sealed partial class MapScene
                         ClickPick.Fight => o.Fight(u, Unit.Ship(enemy)),
                         ClickPick.Intercept => o.Intercept(u, enemy),
                         ClickPick.Shadow => o.Shadow(u, Unit.Ship(enemy)),
+                        ClickPick.LongShots => o.LongShots(u, enemy),
                         _ => o.Attack(u, enemy),
                     });
                 return true;
@@ -579,6 +589,7 @@ public sealed partial class MapScene
         ClickPick.Intercept => "INTERCEPT",
         ClickPick.Shadow => "SHADOW",
         ClickPick.Attack => "ATTACK",
+        ClickPick.LongShots => "LONG SHOTS AT",
         ClickPick.GoTo => "GO TO",
         ClickPick.Patrol => "PATROL",
         ClickPick.Search => "SEARCH",
@@ -589,7 +600,7 @@ public sealed partial class MapScene
 
     static string PickClick(ClickPick pick) => pick switch
     {
-        ClickPick.Engage or ClickPick.Torpedoes or ClickPick.Fight or ClickPick.Attack => "click an enemy",
+        ClickPick.Engage or ClickPick.Torpedoes or ClickPick.Fight or ClickPick.Attack or ClickPick.LongShots => "click an enemy",
         ClickPick.Intercept or ClickPick.Shadow => "click a contact, seen or reported",
         ClickPick.StarShell => "click a contact or the sea",
         ClickPick.Run => "click a ship",
@@ -638,13 +649,13 @@ public sealed partial class MapScene
                 return string.Format(CultureInfo.InvariantCulture, "STATION on {0} · {1:0.0} km, {2:000}° off her bow", TargetLabel(s, own),
                     Math.Sqrt(st.Astern * st.Astern + st.Abeam * st.Abeam) / 1000, off);
             }
-            case ClickPick.Fight or ClickPick.Intercept or ClickPick.Shadow or ClickPick.Attack or ClickPick.Run or ClickPick.Engage or ClickPick.Torpedoes:
+            case ClickPick.Fight or ClickPick.Intercept or ClickPick.Shadow or ClickPick.Attack or ClickPick.LongShots or ClickPick.Run or ClickPick.Engage or ClickPick.Torpedoes:
             {
                 int target = pick == ClickPick.Run && enemy <= 0 && own != selected ? own : enemy;
                 if (target <= 0)
                     return null;
                 string what = string.Format(CultureInfo.InvariantCulture, "{0} {1} · {2:0.0} km", verb, TargetLabel(s, target), tenths / 10.0);
-                return pick == ClickPick.Attack ? $"{what} · {BoatsOf(s, units)} boats" : what;
+                return pick is ClickPick.Attack or ClickPick.LongShots ? $"{what} · {BoatsOf(s, units)} boats" : what;
             }
             case ClickPick.GoTo or ClickPick.Patrol or ClickPick.Search:
             {

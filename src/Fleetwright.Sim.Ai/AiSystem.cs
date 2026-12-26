@@ -212,7 +212,7 @@ public sealed class AiSystem : IWorldSystem
                 Captains.HoldTorpedoes(c.Entity, c.X != 0);
                 return;
             case AiCommand.TorpedoSignal:
-                Captains.Signal(c.Entity, (int)c.A, (long)c.Y, c.X);
+                Captains.Signal(c.Entity, (int)Math.Abs(c.A), (long)c.Y, c.X, anyhow: c.A < 0);
                 WakeAll(world);
                 return;
             case AiCommand.Ask:

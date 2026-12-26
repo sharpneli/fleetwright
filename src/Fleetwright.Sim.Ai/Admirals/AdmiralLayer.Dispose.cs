@@ -160,9 +160,12 @@ public sealed partial class AdmiralLayer
             return false;
         var (phase, reason) = Commanders?.PhaseOf(side) ?? default;
         var why = Attacks.SendIn(ctx, side, phase, reason, u, ctx.Ships[slot].Position, Attacks.Held(ctx, side));
+        int far = why == Sim.Ai.Commanders.CommanderWhy.None ? Attacks.Pressing(ctx, side, phase, u, slot, Attacks.Held(ctx, side)) : 0;
+        if (far != 0)
+            why = Sim.Ai.Commanders.CommanderWhy.LongShots;   // retiring, a pursuit pressing: long shots to turn it away (TU7)
         if (why == Sim.Ai.Commanders.CommanderWhy.None)
             return false;
-        Give(ctx, a, member, ctx.Orders.Attack(u, 0, OrderSource.Commander));
+        Give(ctx, a, member, far != 0 ? ctx.Orders.LongShots(u, far, OrderSource.Commander) : ctx.Orders.Attack(u, 0, OrderSource.Commander));
         Attacks.Sent(u, why);
         return true;
     }

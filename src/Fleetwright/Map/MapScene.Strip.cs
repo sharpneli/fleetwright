@@ -29,7 +29,7 @@ public sealed partial class MapScene
     enum ClickPick : byte
     {
         None, Engage, Torpedoes, Follow, Run, StarShell,
-        Screen, Scout, Cover, Join, Station, Fight, Intercept, Shadow, Attack, GoTo, Patrol, Search, Deploy, DivideFrom,
+        Screen, Scout, Cover, Join, Station, Fight, Intercept, Shadow, Attack, LongShots, GoTo, Patrol, Search, Deploy, DivideFrom,
     }
 
     ClickPick armedPick;
@@ -1481,7 +1481,7 @@ public sealed partial class MapScene
     /// a manoeuvre's brass.</summary>
     static Vector4 PickColour(ClickPick pick) => pick switch
     {
-        ClickPick.Engage or ClickPick.Torpedoes or ClickPick.Fight or ClickPick.Intercept or ClickPick.Shadow or ClickPick.Attack or ClickPick.Run => Bad,
+        ClickPick.Engage or ClickPick.Torpedoes or ClickPick.Fight or ClickPick.Intercept or ClickPick.Shadow or ClickPick.Attack or ClickPick.LongShots or ClickPick.Run => Bad,
         ClickPick.StarShell => Theme.Lamp,
         ClickPick.Follow or ClickPick.Screen or ClickPick.Scout or ClickPick.Cover or ClickPick.Join or ClickPick.Station or ClickPick.DivideFrom => Friend,
         _ => Theme.Brass,

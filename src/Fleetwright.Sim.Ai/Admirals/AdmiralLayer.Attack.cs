@@ -42,6 +42,9 @@ public sealed partial class AdmiralLayer
     public (AttackPhase Phase, int Target, int Side) AttackOf(int groupId) =>
         Find(groupId) is int i and >= 0 ? (admirals[i].Attack, admirals[i].AttackTarget, admirals[i].AttackSide) : (AttackPhase.None, 0, 0);
 
+    /// <summary>Whether a group is on an order of long shots, its spread still to go (docs/battle/torpedo-use.md TU7).</summary>
+    public bool LongShotsOf(int groupId) => Find(groupId) is int i and >= 0 && admirals[i].AttackFar;
+
     /// <summary>Whether a group's attack was ordered (an Attack order: the player's, or a layer above's) rather than taken up
     /// by doctrine (tools: docs/battle/torpedo-use.md TU0).</summary>
     public bool AttackOrderedOf(int groupId) => Find(groupId) is int i and >= 0 && admirals[i].AttackOrdered;
@@ -127,7 +130,8 @@ public sealed partial class AdmiralLayer
             (a.Attack, a.AttackMs) = (AttackPhase.None, now);   // lost, or seen going down: chosen again
             return false;
         }
-        var (range, speed) = CaptainLayer.AttackSetting(ctx, guide.Handling.Class, t.Position);   // by day the long setting (BL5)
+        // by day the long setting (BL5); long shots (TU7) all of it
+        var (range, speed) = a.AttackFar ? CaptainLayer.LongSetting(guide.Handling.Class) : CaptainLayer.AttackSetting(ctx, guide.Handling.Class, t.Position);
         var target = Unit.Ship(a.AttackTarget);
         var guideOrder = captains.Of(guide.Entity).Order;
 
@@ -153,7 +157,7 @@ public sealed partial class AdmiralLayer
         double offBow = r > 1 ? Maths.Acos(Math.Clamp(Vec3d.Dot(rel, t.Forward) / r, -1, 1)) * 180 / Math.PI : 0;
         var (q, v, _) = pic!.EstimateAt(pic.IndexOf(a.AttackTarget), now, s);
         double run = TorpedoAim.Intercept(guide.Position, q, v, speed, out _, out double meet) ? meet : double.PositiveInfinity;
-        double gain = s.AttackGainShare * range;
+        double gain = (a.AttackFar ? s.TorpedoFireShare : s.AttackGainShare) * range;
         // a target seen stopped (at anchor, or dead in the water) has no bow to gain and can't turn away: the boats run in
         // from where they are (Port Arthur's roads, 8 February 1904; docs/battle/night.md Q13). Seen so, as she was last
         // seen (no bow wave, no wake: SeenFlags.Stopped), never from the track's speed: its noise on a ship lying still
@@ -175,7 +179,7 @@ public sealed partial class AdmiralLayer
                 Earth.Advance(ref p, ref f, Math.Max(gain, safe));
                 // the gain's budget runs from the attack's first gain, not this one's (a target chosen again, or a run fallen
                 // back to gaining when he turned away, used to start it over: an attack's gain went on for most of an hour)
-                if (still || offBow <= 90 && run <= gain || Earth.Distance(guide.Position, p) < 1_500 || now - a.AttackStartMs > s.AttackGainMaxMs)
+                if (still || (offBow <= 90 || a.AttackFar) && run <= gain || Earth.Distance(guide.Position, p) < 1_500 || now - a.AttackStartMs > s.AttackGainMaxMs)
                 {
                     // ahead of his beam with him in reach of a run in (or there, or no more time): in together
                     (a.Attack, a.AttackMs) = (AttackPhase.Run, now);
@@ -191,11 +195,13 @@ public sealed partial class AdmiralLayer
             }
             case AttackPhase.Run:
             {
-                // in reach, and on a forecast worth a torpedo, as his captains fire by; once he's losing boats on the way in,
-                // from wherever one can still get to her: a torpedo in a sinking boat is worth nothing (docs/battle/
-                // torpedo-use.md TU6)
+                // in reach, and on a forecast worth a torpedo, as his captains fire by; once one more boat lost would have him
+                // beaten off, from wherever one can still get to her: a torpedo taken home or sunk is worth nothing (docs/
+                // battle/torpedo-use.md TU6, TU7). Long shots go from as far as the slow setting runs: he was told to (TU7)
+                bool lastChance = g.Line.Count < a.AttackShips &&
+                                  g.Line.Count - 1 < a.AttackShips * (1 - doctrine.OfGroup(g, guide.Side, DoctrineField.AttackBreakOffShare)) - 1e-9;
                 double forecast = pic.IndexOf(a.AttackTarget) is int ai2 and >= 0 ? CaptainLayer.TorpedoForecast(ctx, pic, ai2, guide) : 0;
-                bool inReach = run <= s.TorpedoFireShare * range && forecast > 0 && (forecast >= s.TorpedoMinHit || g.Line.Count < a.AttackShips);
+                bool inReach = run <= s.TorpedoFireShare * range && (a.AttackFar || forecast > 0 && (forecast >= s.TorpedoMinHit || lastChance));
                 if (!inReach && offBow > 110 && !still)
                 {
                     // he's turned away: abaft his beam, a stern chase; ahead of him again first while the gain's budget lasts,
@@ -219,18 +225,32 @@ public sealed partial class AdmiralLayer
                     for (int i = 0; i < g.Line.Count; i++)
                         ctx.Issue(TorpedoSystem.Train(g.Line[i], a.AttackTubes));
                 }
+                if (inReach && a.AttackFar)
+                {
+                    // long shots (TU7): he isn't running in, so only as much of a turn as brings the aim on the beam, the
+                    // nearer way, and each boat fires as hers bear, on either side
+                    double aim = TorpedoAim.Intercept(guide.Position, q, v, speed, out double at, out _) ? at : Earth.Bearing(guide.Position, q);
+                    double right = Wrap180(aim + 90 - guide.HeadingDeg), left = Wrap180(aim - 90 - guide.HeadingDeg);
+                    double by = Math.Abs(right) <= Math.Abs(left) ? right : left;
+                    (a.Attack, a.AttackMs) = (AttackPhase.Fire, now);
+                    Signal(ctx, g, a.AttackTarget, now, 0, anyhow: true);
+                    if (Math.Abs(by) <= s.ManoeuvreDoneDeg)
+                        break;
+                    StartTurn(ctx, g, a, by, rearFirst: false, keep: true);
+                    return true;
+                }
                 if (inReach)
                 {
                     // the signal: turn together, the beam tubes to bear and every track clear of the line (square to the
                     // line of sight now); each boat fires as hers bear
                     (a.Attack, a.AttackMs) = (AttackPhase.Fire, now);
                     StartTurn(ctx, g, a, turn, rearFirst: false, keep: true);
-                    Signal(ctx, g, a.AttackTarget, now, a.AttackTubes);
+                    Signal(ctx, g, a.AttackTarget, now, a.AttackTubes, anyhow: lastChance);
                     return true;
                 }
                 if (still)
                     (a.AttackMs, a.AttackStartMs) = (now, now);   // one seen stopped can't keep out of reach: the budgets run from when he could
-                if (now - a.AttackMs > s.AttackGainMaxMs)
+                if (now - (a.AttackFar ? a.AttackStartMs : a.AttackMs) > s.AttackGainMaxMs)
                 {
                     (a.Attack, a.AttackMs) = (AttackPhase.Away, now);   // never in reach: given up, away
                     ctx.Issue(o.Run(to, target, Up));
@@ -245,6 +265,27 @@ public sealed partial class AdmiralLayer
                     ctx.Issue(o.Speed(to, kn, Up));
                 break;
             }
+            case AttackPhase.Fire when a.AttackFar:
+            {
+                // until every boat's spread has gone, or she's had her time; none gone, from the start
+                int left = 0, gone = 0;
+                for (int i = 0; i < g.Line.Count; i++)
+                    if (ctx.Ships.SlotOf(g.Line[i]) is int bs and >= 0)
+                        if (CaptainLayer.FiredSince(ctx, bs, a.AttackMs))
+                            gone++;
+                        else if (CaptainLayer.TorpedoesLeft(ctx, ctx.Ships[bs], bs))
+                            left++;
+                if (left > 0 && now - a.AttackMs < s.TorpedoTurnAwayMs)
+                    break;
+                Signal(ctx, g, 0, now, 0);
+                if (gone > 0)
+                {
+                    EndFar(ctx, g, a, to);   // one spread, and away
+                    return false;
+                }
+                (a.Attack, a.AttackMs) = (AttackPhase.Run, now);
+                break;
+            }
             case AttackPhase.Fire:
                 if (now - a.AttackMs >= (long)(s.AttackFireS * 1000))
                 {
@@ -256,6 +297,11 @@ public sealed partial class AdmiralLayer
             case AttackPhase.Away:
                 if (guideOrder != CaptainOrder.Run)
                     ctx.Issue(o.Run(to, target, Up));
+                if (a.AttackFar)
+                {
+                    EndFar(ctx, g, a, to);   // never got in reach: through with it
+                    return false;
+                }
                 if (now - a.AttackMs >= s.TorpedoTurnAwayMs)
                     (a.Attack, a.AttackStartMs) = (AttackPhase.None, 0);   // and in again, from a new position, while there are torpedoes: a new attack
                 break;
@@ -306,10 +352,10 @@ public sealed partial class AdmiralLayer
 
     /// <summary>The signal made, or taken down (target 0), to each boat of the line: each fires her spread at the target
     /// as her tubes bear, once (<see cref="CaptainLayer.Signal"/>), until it comes down.</summary>
-    static void Signal(in AiContext ctx, GroupSystem.Group g, int target, long madeMs, double tubesDeg)
+    static void Signal(in AiContext ctx, GroupSystem.Group g, int target, long madeMs, double tubesDeg, bool anyhow = false)
     {
         for (int i = 0; i < g.Line.Count; i++)
-            ctx.Issue(ctx.Orders.TorpedoSignal(g.Line[i], target, madeMs, tubesDeg));
+            ctx.Issue(ctx.Orders.TorpedoSignal(g.Line[i], target, madeMs, tubesDeg, anyhow));
     }
 
     /// <summary>A boat's torpedoes held for the signal, or hers again (its signal down with them), unless they are so.</summary>
@@ -319,11 +365,20 @@ public sealed partial class AdmiralLayer
             ctx.Issue(ctx.Orders.TorpedoHold(ship, held));
     }
 
+    /// <summary>Long shots over (docs/battle/torpedo-use.md TU7): away from him, their torpedoes the boats' own again.</summary>
+    void EndFar(in AiContext ctx, GroupSystem.Group g, Admiral a, Unit to)
+    {
+        int from = a.AttackTarget;
+        StopAttack(ctx, g, a);
+        (a.Order, a.Target, a.AttackFarDone) = (CaptainOrder.Run, Unit.Ship(from).Id, true);
+        ctx.Issue(ctx.Orders.Run(to, Unit.Ship(from), OrderSource.Superior));
+    }
+
     /// <summary>The attack over (done, given up, or no longer the order): the boats' torpedoes their own again, and the
     /// guide handed his order afresh (Fight: the guns now).</summary>
     void StopAttack(in AiContext ctx, GroupSystem.Group g, Admiral a)
     {
-        (a.Attack, a.AttackTarget, a.AttackOrdered, a.AttackTubes, a.AttackStartMs) = (AttackPhase.None, 0, false, 0, 0);
+        (a.Attack, a.AttackTarget, a.AttackOrdered, a.AttackTubes, a.AttackStartMs, a.AttackFar) = (AttackPhase.None, 0, false, 0, 0, false);
         for (int i = 0; i < g.Line.Count; i++)
             HoldTorpedoes(ctx, g.Line[i], false);
         if (GuideUnit(g) is { Id: not 0 } to)
@@ -357,17 +412,19 @@ public sealed partial class AdmiralLayer
         for (int k = 0; k < a.AttackDoneCount; k++)
             if (a.AttackDone[k] == member)
                 return false;
-        bool beaten = Find(member) is int mi and >= 0 && admirals[mi] is { Whose: Whose.Superior, Order: CaptainOrder.Run };
+        int mi = Find(member);
+        bool ran = mi >= 0 && admirals[mi] is { Whose: Whose.Superior, Order: CaptainOrder.Run };
+        bool fired = ran && a.AttackFar && admirals[mi].AttackFarDone, beaten = ran && !fired;   // long shots over: through, not beaten off
         bool at = Find(member) is int ai and >= 0 && admirals[ai] is { Whose: Whose.Superior, Order: CaptainOrder.Fight, AttackOrdered: true };
         bool no = false;
-        if (!beaten && !at && groups.Get(member) is { } msub && ctx.Ships.SlotOf(groups.GuideShip(msub)) is int gs and >= 0)
+        if (!ran && !at && !a.AttackFar && groups.Get(member) is { } msub && ctx.Ships.SlotOf(groups.GuideShip(msub)) is int gs and >= 0)
         {
             var mg = ctx.Ships[gs];
             if (!Judge.Told(ctx, mg).Any)
                 return false;   // the enemy not in sight yet: judged when he is
             no = !Judge.Attacks(ctx, mg);
         }
-        if (beaten || no || groups.Get(member) is not { } sub || !AnyTorpedoes(ctx, sub))
+        if (beaten || fired || no || groups.Get(member) is not { } sub || !AnyTorpedoes(ctx, sub))
         {
             if (a.AttackDoneCount == a.AttackDone.Length)
             {
@@ -380,7 +437,8 @@ public sealed partial class AdmiralLayer
         }
         if (at)
             return true;   // at it
-        ctx.Issue(ctx.Orders.Attack(Unit.Group(member), new Unit(a.Target).Entity, OrderSource.Superior));
+        var (of, at0) = (Unit.Group(member), new Unit(a.Target).Entity);
+        ctx.Issue(a.AttackFar ? ctx.Orders.LongShots(of, at0, OrderSource.Superior) : ctx.Orders.Attack(of, at0, OrderSource.Superior));
         return true;
     }
 
@@ -390,7 +448,7 @@ public sealed partial class AdmiralLayer
     internal (bool Over, bool BeatenOff) AttackOver(in AiContext ctx, GroupSystem.Group g)
     {
         if (!g.IsForce)
-            return Of(g.GroupId).Order == CaptainOrder.Run ? (true, true) : (!AnyTorpedoes(ctx, g), false);
+            return Find(g.GroupId) is int oi and >= 0 && admirals[oi].AttackFarDone ? (true, false) : Of(g.GroupId).Order == CaptainOrder.Run ? (true, true) : (!AnyTorpedoes(ctx, g), false);
         if (g.Line.Count == 0 || groups.Get(g.Line[0]) is not { } guide)
             return (true, false);
         var (over, beaten) = AttackOver(ctx, guide);

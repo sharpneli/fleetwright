@@ -98,6 +98,7 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
         public double Kn;               // the task's speed (0: as rung, or all it makes)
         public bool Issued;             // its orders given (again after a fight)
         public double CourseDeg;        // the course last given (Intercept, Join)
+        public bool Far;                // Attack: long shots, one spread from afar (docs/battle/torpedo-use.md TU7)
         public int RunFrom;             // Withdraw: the enemy it's running from (0: going home), its course in CourseDeg
         public double DistanceM, OffBowDeg;   // Scout, Cover, Screen, Shadow: how far off; a scout's bearing off the bow
         public int ShadowOf;            // Scout: the enemy it's shadowing (0: scouting)
@@ -297,6 +298,7 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
             Point = kind is TaskKind.GoTo or TaskKind.Patrol or TaskKind.Withdraw or TaskKind.Search ? c.A : 0,
             Target = kind is TaskKind.Intercept or TaskKind.Join or TaskKind.Shadow or TaskKind.Screen or TaskKind.Scout or TaskKind.Cover or TaskKind.Attack ? (int)c.A : 0,
             Kn = kind is TaskKind.GoTo or TaskKind.Intercept ? c.X : 0,
+            Far = kind == TaskKind.Attack && c.X != 0,
             DistanceM = kind switch
             {
                 TaskKind.Scout => c.X > 0 ? c.X : s.ScoutM,
@@ -511,13 +513,14 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
 
     /// <summary>Attack: the flotilla's attack (<see cref="AiCommand.Attack"/>) on its target, or the biggest in sight; done
     /// once no boat has a torpedo left, or no enemy has been in sight of it for <see cref="SimSettings.TaskResumeS"/>;
-    /// can't be once it's beaten off (its admiral runs).</summary>
+    /// can't be once it's beaten off (its admiral runs). Long shots (docs/battle/torpedo-use.md TU7) are done once their one
+    /// spread has gone.</summary>
     void Attack(in AiContext ctx, ref Task t, Unit u, ShipState guide, int slot)
     {
         if (!t.Issued)
         {
             (t.Status, t.Issued) = (TaskState.OnTask, true);
-            ctx.Issue(ctx.Orders.Attack(u, t.Target, OrderSource.Task));
+            ctx.Issue(t.Far ? ctx.Orders.LongShots(u, t.Target, OrderSource.Task) : ctx.Orders.Attack(u, t.Target, OrderSource.Task));
             return;
         }
         if (u.IsGroup && groups.Get(u.GroupId) is { } g)
@@ -526,7 +529,7 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
             if (over)
                 End(ref t, beatenOff ? TaskState.Cant : TaskState.Done, beatenOff ? TaskReason.BeatenOff : TaskReason.Fired);
         }
-        else if (!CaptainLayer.TorpedoesLeft(ctx, guide, slot))
+        else if (!CaptainLayer.TorpedoesLeft(ctx, guide, slot) || t.Far && !Captains!.LongShots(u.Entity))
             End(ref t, TaskState.Done, TaskReason.Fired);
         if (Live(t.Status) && ctx.NowMs - t.QuietMs > (long)(ctx.Settings.TaskResumeS * 1000))
             End(ref t, TaskState.Done, TaskReason.LostContact);
@@ -877,19 +880,26 @@ public sealed class TaskLayer(GroupSystem groups, SeenContacts seen, Homes homes
             h.Add(t.StartMs);
             h.Add(t.QuietMs);
             h.Add(t.Hand);
+            if (t.Far)
+                h.Add(0xFA2u);   // only then
             if (t.Pattern != SearchPattern.Ladder)
                 h.Add((int)t.Pattern);   // only then: worlds whose searches are all ladders hash as before
         }
     }
 
+    /// <summary>The snapshot's kind for an Attack of long shots (docs/battle/torpedo-use.md TU7), so the screens name it.</summary>
+    public const byte LongShotsShown = 100;
+
+    static byte Shown(in Task t) => t.Far ? LongShotsShown : (byte)t.Kind;
+
     public void Fill(Snapshot s)
     {
         var gv = s.Groups;
         for (int k = 0; k < gv.Count; k++)
-            (gv.Task[k], gv.TaskStatus[k]) = Find(Unit.Group(gv.Id[k]).Id) is int i and >= 0 ? ((byte)tasks[i].Kind, (byte)tasks[i].Status) : ((byte)0, (byte)0);
+            (gv.Task[k], gv.TaskStatus[k]) = Find(Unit.Group(gv.Id[k]).Id) is int i and >= 0 ? (Shown(tasks[i]), (byte)tasks[i].Status) : ((byte)0, (byte)0);
         var v = s.Ships;
         for (int k = 0; k < v.Count; k++)
-            (v.Task[k], v.TaskStatus[k]) = Find(v.Entity[k]) is int i and >= 0 ? ((byte)tasks[i].Kind, (byte)tasks[i].Status) : ((byte)0, (byte)0);
+            (v.Task[k], v.TaskStatus[k]) = Find(v.Entity[k]) is int i and >= 0 ? (Shown(tasks[i]), (byte)tasks[i].Status) : ((byte)0, (byte)0);
     }
 
     ref Task Get(int unit)

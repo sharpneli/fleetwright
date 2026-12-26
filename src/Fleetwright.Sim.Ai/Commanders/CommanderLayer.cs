@@ -129,6 +129,10 @@ public enum CommanderWhy : byte
 
     /// <summary>The fast wing on another enemy group, where it does the most for the least.</summary>
     Wing,
+
+    /// <summary>A flotilla sent to cover the others retiring by long shots at the heavy ships after them
+    /// (docs/battle/torpedo-use.md TU7).</summary>
+    LongShots,
 }
 
 /// <summary>The side's commander (docs/battle/command.md 5.1d), the layer above the tasks: one per side, the C-in-C on
@@ -562,11 +566,18 @@ public sealed class CommanderLayer(GroupSystem groups, ShipStore store, SeenCont
         var kind = Tasks!.Of(t.Unit).Kind;
         var given = GivenOf(t.Unit).Why;
         bool declining = kind == TaskKind.Withdraw && given == CommanderWhy.Outmatched || kind == TaskKind.Shadow && given == CommanderWhy.AwaitNight;
-        if (!Attacks.Free(ctx, t.Unit, t.Slot, declining))
-            return false;
-        var why = Attacks.SendIn(ctx, side, s.Phase, s.Reason, t.Unit, store[t.Slot].Position, held);
+        var why = Attacks.Free(ctx, t.Unit, t.Slot, declining)
+            ? Attacks.SendIn(ctx, side, s.Phase, s.Reason, t.Unit, store[t.Slot].Position, held) : CommanderWhy.None;
         if (why == CommanderWhy.None)
-            return false;
+        {
+            // retiring, a pursuit pressing his heavy units: long shots to turn it away (TU7)
+            bool retiring = declining || kind == TaskKind.Withdraw && given == CommanderWhy.BrokenOff;
+            if (!Attacks.Free(ctx, t.Unit, t.Slot, retiring) || Attacks.Pressing(ctx, side, s.Phase, t.Unit, t.Slot, held) is not (int at and not 0))
+                return false;
+            Give(ctx, t, ctx.Orders.LongShots(t.Unit, at, OrderSource.Commander), CommanderWhy.LongShots);
+            Attacks.Sent(t.Unit, CommanderWhy.LongShots);
+            return true;
+        }
         Give(ctx, t, ctx.Orders.Attack(t.Unit, 0, OrderSource.Commander), why);
         Attacks.Sent(t.Unit, why);
         return true;

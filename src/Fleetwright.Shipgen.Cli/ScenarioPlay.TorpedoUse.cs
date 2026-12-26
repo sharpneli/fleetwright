@@ -75,7 +75,7 @@ static partial class ScenarioPlay
             var (why, chance) = ai.Captains.LaunchOf(e.Shooter);
             string by = why.ToString();
             if (why == TorpedoWhy.Signal && w.Groups.Of(e.Shooter) is { } g)
-                by = ai.Admirals.AttackOrderedOf(g.GroupId) ? $"Signal: ordered ({ai.Admirals.Of(g.GroupId).Whose})" : "Signal: by doctrine";
+                by = ai.Admirals.AttackOrderedOf(g.GroupId) ? $"Signal: {(ai.Admirals.LongShotsOf(g.GroupId) ? "long shots" : "ordered")} ({ai.Admirals.Of(g.GroupId).Whose})" : "Signal: by doctrine";
             else if (why == TorpedoWhy.OrderedAttack)
                 by = $"OrderedAttack ({ai.Captains.Of(e.Shooter).Whose})";
             string task = "alone";

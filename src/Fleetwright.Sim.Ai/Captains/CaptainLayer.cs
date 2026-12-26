@@ -132,6 +132,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         public bool Asked;              // held by the player while his superior's orders for him changed: a notice
         public bool FightAway;          // fighting: outmatched, turned away
         public bool AttackOrdered;      // fighting by an Attack order: a torpedo craft presses it home whatever the matchup
+        public bool AttackFar;          // that order one of long shots (docs/battle/torpedo-use.md TU7): one spread from afar, then away
         public bool Met;                // doctrine's Engage taken up in this encounter
         public bool TorpedoHeld;        // his flotilla attacking together: his torpedoes wait for its signal
         public bool TorpedoWait;        // on the coarse fire watch: a torpedo target found, his tubes not bearing yet
@@ -174,6 +175,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
         public Trail? Track;            // following in line ahead: the track of the ship ahead (made once, reused)
         public ShellJudged[]? Shells;   // by battery, what its shell was last judged on (made when first needed)
         public long SignalMs;           // when his flotilla's signal was made
+        public bool SignalAnyhow;       // whatever he makes of the shot: long shots, an attack's last chance (docs/battle/torpedo-use.md TU7)
         public double SignalTubes;      // his tubes' beam it was made for (degrees from ahead, 0 none)
         public double ZigBaseDeg;       // coarse, zigzagging: the course his legs go either side of, as his last think had it (J4)
         public long ZigNextMs, ZigThinkMs;   // when his leg ends (0: not zigzagging coarse), and the think that set it
@@ -495,6 +497,9 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             case AiCommand.Fight or AiCommand.Attack:
                 (cap.Order, cap.Target, cap.DistanceM, cap.AbeamM) = (CaptainOrder.Fight, (int)c.A, code == AiCommand.Fight ? c.X : 0, 0);
                 (cap.FightSide, cap.FightEnemy, cap.FightAway, cap.AttackOrdered) = (0, 0, false, code == AiCommand.Attack);
+                cap.AttackFar = code == AiCommand.Attack && c.X != 0;
+                if (cap.AttackFar)
+                    cap.TorpedoMs = 0;   // his spread for this order still to go
                 break;
             default:
                 throw new ArgumentException($"unknown AI command {c.Code}");
@@ -757,6 +762,8 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
             h.Add(c.FightEnemy);
             h.Add(c.FightAway);
             h.Add(c.AttackOrdered);
+            if (c.AttackFar)
+                h.Add(0xFA2u);   // only then
             h.Add(c.Met);
             h.Add(c.TorpedoMs);
             if (c.TorpedoHeld)
@@ -766,6 +773,7 @@ public sealed partial class CaptainLayer(GroupSystem groups, Encounters encounte
                 h.Add(c.SignalTarget);   // only then, as the hold
                 h.Add(rest.SignalMs);
                 h.Add(rest.SignalTubes);
+                h.Add(rest.SignalAnyhow);
             }
             if (c.Attacking)
                 h.Add(2);      // only then: worlds without a torpedo attack hash as before

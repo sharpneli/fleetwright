@@ -1,6 +1,6 @@
 # Torpedo use: torpedoes for the ships worth them
 
-Agreed with the user 2026-11-22. Steps TU0-TU5; TU6 2026-12-26.
+Agreed with the user 2026-11-22. Steps TU0-TU5; TU6, TU7 2026-12-26.
 
 **The complaint (the user):** "destroyer flotillas tend to spam their torps quite readily against individual small targets
 such as destroyers. What I'd prefer: they should try to use their guns and be careful especially when escorting a force
@@ -62,6 +62,9 @@ and measured again with the same tally.
 - **TU5 The panel again** (balance.md's), each scenario's losses beside the baseline; a row in plan.md's status.
 - **TU6 Too long a range** (the user, 2026-12-26: "I still regularly see ships firing torpedoes from too long of a range.
   Probably using the fast mode when slow one ought to be used"). **Built 2026-12-26**, below.
+- **TU7 Long shots on order** (the user, 2026-12-26: "Let's have them as option for the commander, and thus for the player.
+  As in if I want I want to be able to do so to support retreat etc. But they should not be shot willy nilly").
+  **Built 2026-12-26**, below.
 
 ## TU0 baseline (2026-11-22)
 
@@ -165,7 +168,8 @@ reach (1 hit on the target), and 230 on a true forecast under 2%, past the 4% fl
    hits: the flotilla scenario's boats at 7 km, forecast 0. One forecast (`TorpedoForecast`) and one floor
    (`TorpedoMinHit`) for all now, `TorpedoChance` and its settings gone, and an attack closes in to where a torpedo is
    worth firing (`Matchup.TorpedoReachM`). An attack losing boats on the way in signals from wherever one can still get
-   to her: without it every boat died with its tubes full.
+   to her: without it every boat died with its tubes full (since
+   TU7 only once one more boat lost would have it beaten off).
 4. **The fast setting was taken to the last metre of its range**, nothing left for her turning away. Now within
    `TorpedoFastShare` (0.65) of it, else the slow one.
 
@@ -182,7 +186,7 @@ reach (1 hit on the target), and 230 on a true forecast under 2%, past the 4% fl
 The hits' differences are within chance (seeds swing them by tens); the shares that ran out short aren't. The whole in
 `torpedo-use/tu6-panel.txt`.
 
-- **Against BL5's long shots:** a Great War 21" torpedo (41 kn or 28) is now worth firing by day at a battleship making 18 kn
+- **Against BL5's long shots** (since TU7 an order of their own)**:** a Great War 21" torpedo (41 kn or 28) is now worth firing by day at a battleship making 18 kn
   from 2.3 km, 12 kn from 3.7, lying still from 6.4 (a line counts no more than its target); BL5's test had it at 5 km at 18 kn. By day none of 112 torpedoes at heavy ships from 5 km out hit, 2 of 27 from 4-5.
 - **The battles moved with the tracks (1):** Tsushima is fought to a decision in 5 games of 6 (2), about twice the hits, Japan
   losing 6.0 (3.2) and Russia 10.0 (8.2); the Dogger Bank sees half the hits. The balance and coarse panels are the final
@@ -192,3 +196,48 @@ The hits' differences are within chance (seeds swing them by tens); the shares t
 - **Open:** the matchup still forecasts a day attack fired from `AttackRangeM`'s 4.5 km, where the boats now go in to 2-4.
   Brought in line, it kept the flotillas out of night fights (the 4th flotilla's 144 torpedoes against 237, one game with no
   fight; the Dover Strait's 26 against 100), so it's left as P11 fitted it until its forecast is refitted.
+
+## TU7 built (2026-12-26): long shots, on order only
+
+TU6 ended the captains' own long shots. They're an order now, the player's or a side's commander's; no captain and no
+flotilla's admiral fires one by himself.
+
+- **The order** (`UnitOrders.LongShots`: `AiCommand.Attack` with X 1): one spread a boat (`TorpedoSpread`) from as far as the
+  slow setting runs (`TorpedoFireShare` of its range, she going on as she is), no forecast asked. A flotilla doesn't run in:
+  it turns together only as far as brings the aim on the beam, each boat fires as her tubes bear, and once every spread has
+  gone it turns away and the order is done (`AdmiralLayer.EndFar`), the torpedoes left the boats' own again under TU6's
+  rule. None gone in `TorpedoTurnAwayMs`, it tries again until `AttackGainMaxMs`. A force hands it to its squadrons; a ship
+  alone does the same by herself.
+- **The player:** the task menu's *Long shots…* (T, then Y), then a click on an enemy; any unit with a torpedo left, a
+  flotilla or not. Shift+E on one ship fires at any range the torpedoes reach, as before.
+- **The side's commander, and a force's admiral for its flotillas** (`FlotillaAttacks.Pressing`, `CommanderWhy.LongShots`):
+  only while the side retires, by day, once a flotilla, at a heavy ship made out to her type that's coming on at one of his
+  heavy units within the range the enemy would fight at and the torpedoes' own.
+
+**What they do:** they don't hit, they buy room. Four dreadnoughts and eight destroyers running from six super-dreadnoughts
+3 knots faster, the default doctrine's combing and turning away on both sides, 8 seeds each:
+
+| enemy astern at the start | battleships lost of 4, without > with | destroyers of 8 | range after 45 min, km | torpedoes, hits |
+|---|---|---|---|---|
+| 8 km | 3.0 > 1.2 | 3.8 > 5.4 | 6.9 > 14.3 | 12.5, 0.1 |
+| 12 km | 2.0 > 1.9 | 3.8 > 3.4 | 5.2 > 6.8 | 10.5, 0 |
+| 16 km (sent in 3 of 8) | 0.9 > 0.8 | 2.8 > 2.2 | 11.2 > 10.5 | 4.9, 0.5 |
+
+Sent as soon as the enemy's guns reached (the first build), they went at 14 km for nothing: hence the torpedoes' own range.
+**In the scenarios** the AI hardly uses them: one spread in 120 games over TU6's 20 scenarios, none in three Jutlands.
+
+**And two of TU6's leaks shut** (found in the Jutland's list of what was still fired from beyond 5 km):
+
+- **A long column fired on one signal.** Its guide near enough, two dozen boats astern of him fired too, the rear ones from
+  7-9 km on forecasts of 0. Each captain now fires on the signal only if the shot's worth a torpedo from where he is, unless
+  it's to fire anyhow (long shots, or an attack's last chance).
+- **An attack fired from anywhere once it had lost one boat**, however many it had. Now only when one more would have it
+  beaten off. The flotilla scenario's six boats against four dreadnoughts by day get 12 torpedoes away over 8 games (18) and
+  hit nothing either way.
+
+| | torpedoes | hits, others' too | ran out short | forecast under 2% |
+|---|---|---|---|---|
+| 20 scenarios, 6 seeds, TU6 > TU7 | 1,259 > 1,253 | 125 > 125 | 1.4% > 1.2% | 75 > 53 |
+| the Jutland, 3 seeds, TU6 > TU7 | 702 > 643 | 79 > 90 | 1.0% > 0.0% | 105 > 20 |
+
+The whole in `torpedo-use/tu7-panel.txt`.

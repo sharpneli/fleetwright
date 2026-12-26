@@ -73,6 +73,8 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
         public long ThreatMs { get => Row.ThreatMs; set => Row.ThreatMs = value; }   // when he last saw the attack
         public AttackPhase Attack { get => Row.Attack; set => Row.Attack = value; }   // his flotilla's attack (AdmiralLayer.Attack.cs) on AttackTarget
         public bool AttackOrdered { get => Row.AttackOrdered; set => Row.AttackOrdered = value; }   // told to Attack (else by doctrine)
+        public bool AttackFar { get => Row.AttackFar; set => Row.AttackFar = value; }   // told to by long shots (docs/battle/torpedo-use.md TU7): one spread from afar, then away
+        public bool AttackFarDone { get => Row.AttackFarDone; set => Row.AttackFarDone = value; }   // that order through: running from him, not beaten off
         public int AttackTarget { get => Row.AttackTarget; set => Row.AttackTarget = value; }   // the ship; the boats it came in with; the side of him it gains (±1)
         public int AttackShips { get => Row.AttackShips; set => Row.AttackShips = value; }
         public int AttackSide { get => Row.AttackSide; set => Row.AttackSide = value; }
@@ -135,7 +137,7 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
         public double AwayDeg, AwayCourse;
         public long ThreatMs;
         public AttackPhase Attack;
-        public bool AttackOrdered;
+        public bool AttackOrdered, AttackFar, AttackFarDone;
         public int AttackTarget, AttackShips, AttackSide;
         public int AttackTubes;
         public long AttackMs;
@@ -366,13 +368,15 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
             case AiCommand.Screen:
                 (a.Order, a.Target, a.DistanceM, a.AbeamM) = (CaptainOrder.Screen, (int)c.A, c.X > 0 ? c.X : ctx.Settings.ScreenM, 0);
                 (a.ScreenOn, a.ScreenFight, a.ScreenDivided, a.AttackOrdered) = (0, 0, false, false);
+                (a.AttackFar, a.AttackFarDone) = (false, false);
                 break;
             case AiCommand.Attack:
                 (a.Order, a.Target, a.DistanceM, a.AbeamM) = (CaptainOrder.Fight, Unit.Ship((int)c.A).Id, 0, 0);
                 (a.AttackOrdered, a.Attack, a.AttackTarget, a.AttackDoneCount, a.AttackBeaten) = (true, AttackPhase.None, 0, 0, false);   // from a fresh start
+                (a.AttackFar, a.AttackFarDone) = (c.X != 0, false);
                 break;
             case AiCommand.Follow or AiCommand.Station or AiCommand.Run or AiCommand.Shadow or AiCommand.Fight:
-                a.AttackOrdered = false;
+                (a.AttackOrdered, a.AttackFar, a.AttackFarDone) = (false, false, false);
                 a.Order = code switch
                 {
                     AiCommand.Follow => CaptainOrder.Follow,
@@ -723,7 +727,7 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
                 break;
             case CaptainOrder.Fight:
                 ctx.Issue(a.AttackOrdered && groups.Get(a.GroupId) is { IsForce: true }
-                    ? o.Attack(to, new Unit(a.Target).Entity, Up)   // a force attacking: its guide group attacks too
+                    ? a.AttackFar ? o.LongShots(to, new Unit(a.Target).Entity, Up) : o.Attack(to, new Unit(a.Target).Entity, Up)   // a force attacking: its guide group attacks too
                     : o.Fight(to, new Unit(a.Target), a.DistanceM, Up));
                 break;
             case CaptainOrder.Screen:
@@ -883,6 +887,8 @@ public sealed partial class AdmiralLayer(GroupSystem groups, CaptainLayer captai
             {
                 h.Add((int)a.Attack);
                 h.Add(a.AttackOrdered);
+                if (a.AttackFar)
+                    h.Add(0xFA2u);   // only then
                 h.Add(a.AttackTarget);
                 h.Add(a.AttackShips);
                 h.Add(a.AttackSide);

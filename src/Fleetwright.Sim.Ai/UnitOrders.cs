@@ -119,7 +119,8 @@ public enum AiCommand : ushort
 
     /// <summary>A flotilla's torpedo attack (docs/battle/command.md 5.1b) on A, a ship (an entity, as its navy holds the
     /// contact; 0: the biggest in sight): ahead of its beam, in together, a spread on one signal, away together, and again
-    /// while it has torpedoes. To a ship alone, Fight on it (4.6's attack, for a torpedo craft).</summary>
+    /// while it has torpedoes. To a ship alone, Fight on it (4.6's attack, for a torpedo craft). X 1: long shots
+    /// (docs/battle/torpedo-use.md TU7), one spread a boat from as far as the slow setting runs, then away, the order done.</summary>
     Attack,
 
     /// <summary>Screen a unit (docs/battle/command.md 5.1b): A the unit screened, X how far off it, m (0: the settings').
@@ -220,7 +221,7 @@ public enum AiCommand : ushort
     TorpedoHold,
 
     /// <summary>A flotilla's signal to a boat of its line: fire as her tubes bear at A (a ship, as her navy holds her; 0:
-    /// the signal down), X her tubes' beam (degrees from ahead, 0 none), Y the moment it was made (ms of world time).
+    /// the signal down; negative: whatever her captain makes of the shot), X her tubes' beam (degrees from ahead, 0 none), Y the moment it was made (ms of world time).
     /// Between layers only.</summary>
     TorpedoSignal,
 
@@ -411,6 +412,10 @@ public readonly struct UnitOrders(byte system, bool hand = false)
     /// <summary>A flotilla's torpedo attack on a contact (a ship's entity; 0: the biggest in sight).</summary>
     public Command Attack(Unit u, int contact = 0, OrderSource source = OrderSource.Player) => Make(AiCommand.Attack, u, source, a: contact);
 
+    /// <summary>Long shots at a contact (docs/battle/torpedo-use.md TU7): one spread a boat from as far as the slow setting
+    /// runs, then away. They seldom hit; they make a line turn away and comb, to cover a retreat.</summary>
+    public Command LongShots(Unit u, int contact = 0, OrderSource source = OrderSource.Player) => Make(AiCommand.Attack, u, source, a: contact, x: 1);
+
     /// <summary>What a unit is for (<see cref="UnitRole.None"/>: back to worked out from its ships).</summary>
     public Command Role(Unit u, UnitRole role) => Make(AiCommand.Role, u, OrderSource.Player, a: (long)role);
 
@@ -460,9 +465,10 @@ public readonly struct UnitOrders(byte system, bool hand = false)
     /// <summary>A flotilla's admiral holds a boat's torpedoes for his signal, or lets them go.</summary>
     public Command TorpedoHold(int ship, bool held) => Make(AiCommand.TorpedoHold, Unit.Ship(ship), OrderSource.Superior, x: held ? 1 : 0);
 
-    /// <summary>A flotilla's signal to a boat: fire at a target as her tubes bear (0: the signal down).</summary>
-    public Command TorpedoSignal(int ship, int target, long madeMs, double tubesDeg) =>
-        Make(AiCommand.TorpedoSignal, Unit.Ship(ship), OrderSource.Superior, a: target, x: tubesDeg, y: madeMs);
+    /// <summary>A flotilla's signal to a boat: fire at a target as her tubes bear (0: the signal down), if her captain finds
+    /// the shot worth a torpedo from where she is, or <paramref name="anyhow"/> (long shots; an attack's last chance).</summary>
+    public Command TorpedoSignal(int ship, int target, long madeMs, double tubesDeg, bool anyhow = false) =>
+        Make(AiCommand.TorpedoSignal, Unit.Ship(ship), OrderSource.Superior, a: anyhow ? -target : target, x: tubesDeg, y: madeMs);
 
     /// <summary>A superior raises a notice on a unit the player holds.</summary>
     public Command Ask(Unit u) => Make(AiCommand.Ask, u, OrderSource.Superior);

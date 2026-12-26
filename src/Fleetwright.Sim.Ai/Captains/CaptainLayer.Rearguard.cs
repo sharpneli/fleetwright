@@ -166,7 +166,7 @@ public sealed partial class CaptainLayer
         SetClearance(ctx, ref cap, entity, 0);
         (cap.Order, cap.Target, cap.Whose, cap.Watch, cap.Asked, cap.Reason, cap.Cover) =
             (CaptainOrder.Fight, 0, Whose.Own, false, false, CaptainReason.Rearguard, cover);
-        (cap.DistanceM, cap.AbeamM, cap.FightSide, cap.FightEnemy, cap.FightAway, cap.AttackOrdered, cap.FleeMs) = (0, 0, 0, 0, false, true, 0);
+        (cap.DistanceM, cap.AbeamM, cap.FightSide, cap.FightEnemy, cap.FightAway, cap.AttackOrdered, cap.AttackFar, cap.FleeMs) = (0, 0, 0, 0, false, true, false, 0);
         if (cap.Fire != FireOrder.Hold || cap.FireFrom != 0)
             (cap.Fire, cap.FireTarget, cap.FireFrom) = (FireOrder.AtWill, 0, 0);   // her admiral's fire order stays with his line
         Recount(ref cap);
