@@ -1,11 +1,13 @@
 using System.Runtime.InteropServices;
 
-namespace Fleetwright.Sim;
+namespace Fleetwright.Shipgen.Cli;
 
 /// <summary>Windows 11 runs a process slower while its window isn't the one in front, or when it has none (its "power
 /// throttling", by the scheduler's quality of service): the sim lost a quarter of its speed when the game wasn't focused, and
-/// every headless bench ran so (docs/profiling.md "The game against the sim alone"). A process can ask not to be.</summary>
-public static class FullSpeed
+/// every headless bench runs so (docs/profiling.md "The game against the sim alone"). <c>shipgen ... --full-speed</c> asks not to
+/// be, for a measurement. The game never does: with another window in front the user is doing something else, and a slower sim
+/// that leaves them the machine is what they want (the user, 2026-12-26).</summary>
+static class FullSpeed
 {
     const int ProcessPowerThrottling = 4;
     const uint Version = 1, ExecutionSpeed = 1;

@@ -289,9 +289,10 @@ public static class Program
             Console.WriteLine(Usage);
             return args.Length == 0 ? 1 : 0;
         }
-        FullSpeed.Ask();   // or Windows runs every bench a quarter slower, having no window (docs/profiling.md)
         Console.OutputEncoding = System.Text.Encoding.UTF8;   // ships' names: Lützow, Fürst Bismarck
         var a = new Args(args.Skip(1));
+        if (a.Has("full-speed") && !FullSpeed.Ask())   // a measurement's; else a bench gives way to what the user is doing
+            Console.Error.WriteLine("--full-speed: Windows didn't grant it; the figures may be a quarter low");
         try
         {
             return args[0] switch
@@ -483,7 +484,7 @@ public static class Program
                 int eq = s.IndexOf('=');
                 if (eq > 0)
                     flags[s[2..eq]] = s[(eq + 1)..];
-                else if (s is "--no-limits" or "--cost" or "--captured" or "--no-sprites" or "--previews" or "--gratings" or "--no-land" or "--replay" or "--research" or "--trace" or "--damage" or "--cells" or "--play" or "--dry" or "--loadouts" or "--summary" or "--rooms" or "--write" or "--materials" or "--fire-trace" or "--race" or "--smoke" or "--no-smoke" or "--fire-table" or "--developed" or "--hashes" or "--wet" or "--held" or "--girder" or "--volumes" or "--slices" or "--passes" or "--anchors" or "--explain" or "--ammo" or "--torpedo-use")   // the switches
+                else if (s is "--no-limits" or "--cost" or "--captured" or "--no-sprites" or "--previews" or "--gratings" or "--no-land" or "--replay" or "--research" or "--trace" or "--damage" or "--cells" or "--play" or "--dry" or "--loadouts" or "--summary" or "--rooms" or "--write" or "--materials" or "--fire-trace" or "--race" or "--smoke" or "--no-smoke" or "--fire-table" or "--developed" or "--hashes" or "--wet" or "--held" or "--girder" or "--volumes" or "--slices" or "--passes" or "--anchors" or "--explain" or "--ammo" or "--torpedo-use" or "--full-speed")   // the switches
                     flags[s[2..]] = null;
                 else if (i + 1 < list.Count)
                     flags[s[2..]] = list[++i];

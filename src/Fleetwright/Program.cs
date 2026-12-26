@@ -5,7 +5,6 @@ public static unsafe class Program
     public static int Main(string[] args)
     {
         AppLog.Start(args);   // the log and the crash handlers before anything else
-        Sim.FullSpeed.Ask();   // or Windows runs the sim a quarter slower whenever another window is in front
         // Parse command line arguments
         int screenshotFrame = -1;
         TimeSpan? screenshotAt = null;
